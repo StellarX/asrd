@@ -1,11 +1,16 @@
 // ============================================================================
-//  [AS:RD] /fh 复活 + /tp 传送 + 管理员 /smfh 复活 + /asft 开关
+//  [AS:RD] /fh 复活 + /zs 自杀 + 管理员 /smfh 复活 + /asft 开关
+//  （/tp 传送到最近队友：已暂时禁用，见 ::g_ASRD_TP_Enabled）
 //  部署: 替换 <游戏目录>\reactivedrop\scripts\vscripts\mapspawn.nut
 //  （单文件自包含; 不在运行时 Include 其它脚本, 避免多脚本加载不可靠）
 //
 //  规则:
 //    - /fh 、/tp  每名玩家每局各一次; 本关重新开始(任务重开)时自动重置
+//    - /zs 自杀: 存活且未倒地 -> 变为倒地; 已倒地 -> 血量扣至 1 并走引擎死亡流程
+//      （/zs 不受 /asft 开关限制, 不限次数）
+//    - 每 90 秒全服广播一次 "输入 /fh 可复活一次，输入 /zs 自杀。"
 //    - /tp 只传送到最近的"存活且未倒地"队友旁（倒地可被扶起的状态不算有效目标）
+//      【当前已暂时禁用, 恢复: 把 ::g_ASRD_TP_Enabled 改回 true】
 //      落点由 ASRD_FindSafeStandPos 定：照抄引擎刷怪的 ValidSpawnPoint + DropToFloor
 //      （碰撞盒扫掠 1 单位验空 + 向下 64 整盒找地），不会被塞进墙体 / 地板里
 //      （/fh、/tp1、/tp2 的落点同样走这套）
@@ -53,6 +58,9 @@ try {
         _fhSwitchRead = "1";
 } catch(e) {}
 ::g_ASRD_PlayerCommandsEnabled <- (_fhSwitchRead == "1");
+// /tp（传送到最近队友）总开关；false = 暂时禁用，改回 true 即恢复。
+// 只影响普通玩家 /tp; 管理员定向传送 /tp1 /tp2 不受影响。
+::g_ASRD_TP_Enabled <- false;
 // /fhb 恶搞复活的音效（留空则不播放）。
 // 命名要不含 sound/ 前缀、不含扩展名, 全英文小写为佳（中文/特殊符号易失声）。
 // 示例: 文件放 sound/rd/fhb.mp3 → 这里填 "rd/fhb"
@@ -724,8 +732,14 @@ function CreateParticleFunc(flAliveTime, VecOrigin, VecAngles, strParticleClass)
 }
 
 // /tp：传送到最近的"存活且未倒地"队友旁。普通玩家每局一次；管理员无限次。
+// 【已暂时禁用】保留完整实现，恢复只需把 ::g_ASRD_TP_Enabled 改回 true。
 function DoTP(hPlayer)
 {
+    if (!::g_ASRD_TP_Enabled)
+    {
+        Chat(hPlayer.GetPlayerName() + "：/tp 已暂时禁用");
+        return;
+    }
     if (!IsAlive(hPlayer))
     {
         Chat(hPlayer.GetPlayerName() + "：当前状态不可传送，请先输入 /fh 复活");
@@ -762,6 +776,49 @@ function DoTP(hPlayer)
     ApplyRespawnEffect(tpPos);   // 与 /fh 相同的复活特效风格
     if (!isAdmin) ::g_ASRD_TP_Used[hPlayer] <- true;
     Chat(hPlayer.GetPlayerName() + "：已传送到最近队友旁");
+}
+
+// /zs：自杀。
+//  - 存活且未倒地 -> 变为倒地（引擎口径 asw_marine.cpp:1229:
+//    SetHealth(GetMaxHealth()-10) + SetKnockedOut(true)，会触发 marine_incapacitated）
+//  - 已倒地       -> 血量扣至 1，再用致命伤走引擎死亡流程
+//    （直接 SetHealth(0) 不会触发 Event_Killed / 阵亡结算，所以必须 TakeDamage）
+//  - 已阵亡       -> 提示用 /fh
+// 不受 /asft 开关限制，不限次数。
+function DoZS(hPlayer)
+{
+    if (!IsAlive(hPlayer))
+    {
+        Chat(hPlayer.GetPlayerName() + "：当前已阵亡，输入 /fh 可复活一次");
+        return;
+    }
+    local my = ::g_tPlayerMarineList[hPlayer];
+    if (my == null || !my.IsValid() || my.GetHealth() <= 0)
+    {
+        Chat(hPlayer.GetPlayerName() + "：当前已阵亡，输入 /fh 可复活一次");
+        return;
+    }
+
+    if (IsDowned(my))
+    {
+        my.SetHealth(1);
+        // 64 = DMG_BLAST；引擎对已倒地者会 SetKnockedOut(false) 后 Event_Killed
+        try { my.TakeDamage(99999.0, 64, null); } catch(e) {}
+        Chat(hPlayer.GetPlayerName() + "：已阵亡，输入 /fh 可复活一次");
+        return;
+    }
+
+    local hp = my.GetMaxHealth() - 10;
+    if (hp < 1) hp = 1;
+    my.SetHealth(hp);
+    try { my.SetKnockedOut(true); } catch(e) {}
+    // 兜底：脚本函数不可用时直接写网络字段，并登记事件表，保证第二次 /zs 能识别倒地
+    if (!IsDowned(my))
+    {
+        try { NetProps.SetPropInt(my, "m_bKnockedOut", 1); } catch(e) {}
+        ::g_ASRD_DownedFallback[my] <- true;
+    }
+    Chat(hPlayer.GetPlayerName() + "：已倒地，再次输入 /zs 将阵亡");
 }
 
 // 遍历所有玩家实体, 由回调处理; classname 兼容 "player"/"asw_player", 集合去重
@@ -1262,6 +1319,12 @@ function OnGameEvent_player_say(params)
     {
         DoJoin(hPlayer, trimmed.slice("/joi".len()));
     }
+    // /zs 自杀：所有已加入对局的玩家可用，不受 /asft 开关限制
+    else if (trimmed.find("/zs") == 0 || trimmed.find("!zs") == 0)
+    {
+        if (!HasJoinedMatch(hPlayer)) return;   // 未加入对局的观战者无响应
+        DoZS(hPlayer);
+    }
     // 玩家命令（管理员也用它，且无限次）
     else if (trimmed.find("/fh") == 0 || trimmed.find("!fh") == 0)
     {
@@ -1282,3 +1345,36 @@ function OnGameEvent_player_say(params)
     else if (trimmed.find("/test") == 0 || trimmed.find("!test") == 0)
         DoTest(hPlayer);
 }
+
+// ============================================================================
+//  定时提示：每 90 秒全服广播一次 /fh /zs 用法
+//  本文件原本没有周期性的 FH 提示（只有 /fh /smfh 触发时的即时公告），此处补上。
+//  用 logic_timer + OnTimer，回调放实体脚本作用域（不依赖闭包变量）。
+// ============================================================================
+::g_ASRD_FH_HINT_INTERVAL <- 90.0;
+::g_ASRD_FH_HINT_TEXT    <- "输入 /fh 可复活一次，输入 /zs 自杀。";
+
+function ASRD_SetupHintTimer()
+{
+    try
+    {
+        // 防重复：同图内脚本万一被重跑，先清掉上一轮挂的同名计时器
+        local old = Entities.FindByName(null, "asrd_fh_hint_timer");
+        if (old != null && old.IsValid())
+            DoEntFire("!self", "Kill", "", 0, null, old);
+
+        local timer = Entities.CreateByClassname("logic_timer");
+        if (timer == null) return;
+        timer.__KeyValueFromString("targetname", "asrd_fh_hint_timer");
+        timer.__KeyValueFromFloat("RefireTime", ::g_ASRD_FH_HINT_INTERVAL);
+        timer.ValidateScriptScope();
+        timer.GetScriptScope().OnHintTick <- function() {
+            try { ClientPrint(null, 3, ::g_ASRD_FH_HINT_TEXT); } catch(e) {}
+        };
+        timer.ConnectOutput("OnTimer", "OnHintTick");
+        DoEntFire("!self", "Enable", "", 0.0, null, timer);
+    }
+    catch(e) {}
+}
+
+ASRD_SetupHintTimer();
