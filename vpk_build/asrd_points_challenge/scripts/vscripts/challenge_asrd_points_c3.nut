@@ -44,7 +44,7 @@ POWER_HP_STEP     <- 50;    // 每级 +50 最大血量
 POWER_SCALE_STEP  <- 0.1;   // 每级体型 +0.1
 POWER_SPEED_STEP  <- 0.1;   // 每级移速 +0.1
 CAM_BASE          <- 412;   // 视角高度基准相机距离 (游戏原生默认)
-CAM_STEP          <- 25;    // 每级视角抬升 (asw_cam_marine_dist, 全服统一)
+CAM_STEP          <- 15;    // 每级视角抬升 (asw_cam_marine_dist, 全服统一)
 MELEE_MULT        <- [1.0, 1.0, 2.0, 4.0, 8.0, 16.0];   // 等级 0~5 近战倍率 (Lv1 无近战加成)
 
 // ── 核弹 ────────────────────────────────────────────────
@@ -72,13 +72,13 @@ SHIELD_PUSH_SPEED   <- 1000.0;  // 弹开虫族的速度
 ESCORT_HP_RATIO           <- 0.5;   // 开局 VIP 最大血量 = 原生血量 x 0.5 (保留, 爆发见 TickVipBurst)
 // ── 保镖全灭后的 VIP 爆发 (叠加在开局血量减半之上) ──
 VIP_BURST_HP_MULT   <- 4;       // 最大血量倍率 (x4 并补满)
-VIP_BURST_SPEED     <- 1.3;     // 爆发后移速 (m_fSpeedScale)
+VIP_BURST_SPEED     <- 1.2;     // 爆发后移速 (m_fSpeedScale)
 // 护送期 VIP 移速倍率。不写死具体速度值: m_fSpeedScale 只是 MaxSpeed() 的乘数
 // (asw_marine_shared.cpp:355: 本人敏捷技能移速 x m_fSpeedScale), 所以 0.8
 // 天然等于"该角色自己移速的 0.8 倍", 各角色(及个人技能点)的移速差异都会等比保留。
 VIP_SLOW_SPEED      <- 0.8;     // 保镖全灭前 VIP 移速 = 本人原生 0.8 倍
 // ── 肾上腺素 (asw_weapon_stim) 改造 ──
-STIM_SPEED_MULT     <- 2.0;     // 全队移速倍率 (注射期间所有存活队员)
+STIM_SPEED_MULT     <- 1.5;     // 全队移速倍率 (注射期间所有存活队员)
 STIM_MAX_START_AGE  <- 30.0;    // 只认可最近 30 秒内发生的注射, 挡住跨局残留的旧时间戳
 // 实际持续时间跟随引擎 m_flStimEndTime (txt 里 asw_skill_drugs_base 10 / step 1.6, 原版 5/0.8 的 2 倍)
 // ── 本挑战是否 revive 模式: 倒地保镖算存活、不补刀 ──
@@ -292,7 +292,7 @@ ZAP_INTERVAL    <- 1.0;     // 同一只电甲虫的触电间隔
 
 // ── 护甲 ────────────────────────────────────────────────
 ARMOR_CLASS       <- "asw_weapon_normal_armor";
-ARMOR_LAYERS      <- 5;    // 与 txt 的 rd_marine_passive_armor_layers_amount 必须一致 (引擎回层上限)
+ARMOR_LAYERS      <- 3;    // 与 txt 的 rd_marine_passive_armor_layers_amount 必须一致 (引擎回层上限)
 ARMOR_HIT_SCALE   <- 0.2;   // 有层时实受伤害倍率 (减伤 80%); 0 层实受 100%
 ARMOR_SPEED_BONUS <- 1.3;
 ARMOR_REGEN       <- 2.0;
@@ -597,6 +597,7 @@ g_poAt         <- 0.0;      // 回填节流时刻
 // V45 电力护甲 "真激活" 登记: marine entindex -> 结束时刻 (见 TickShockArmor)
 // 不用 m_flElectrifiedArmorEndTime 直接判, 因为挑战会给动力护甲续期该字段防寄生
 g_shockArmor   <- {};
+g_shockArmorW  <- {};       // marine entindex -> 触发的那把 V45 武器 entindex (校验记录归属)
 g_shockArmorAt <- 0.0;      // 下次放电时刻
 g_shockClip    <- {};       // V45 武器 entindex -> 上一拍弹匣数 (识别"按下使用")
 // 夜视镜强化状态
@@ -1882,6 +1883,7 @@ function TickShockArmor(now)
 		if (until > cur)
 		{
 			g_shockArmor[oidx] <- until;   // 中途又吃一颗 -> 顺延
+			g_shockArmorW[oidx] <- widx;  // 记下触发的那把 V45, 供 ② 校验记录归属
 		}
 	}
 	g_shockClip = clipNow;
@@ -1896,29 +1898,34 @@ function TickShockArmor(now)
 			continue;
 		}
 		local idx = m.entindex();
-		local end = 0.0;
-		try { end = NetProps.GetPropFloat(m, "m_flElectrifiedArmorEndTime"); } catch (e) { end = 0.0; }
 		if (!(idx in g_shockArmor))
 		{
-			// 只登记"玩家真的用了电甲": end 必须明显超出动力护甲续期出来的虚构值 (now+2)。
-			// 眩晕雷写 now+6、V45 本体写 now+12, 都 > now+ARMOR_ELEC_SECS+1 = now+3 -> 能登记;
-			// 只穿动力护甲的队员身上只有 now+2 的虚构值 -> 不登记。
-			// (不这么区分的话, 穿一次动力护甲就会白吃 12 秒持续放电 + 90% 减伤, 与 V45 冲突。)
-			if (end > now + ARMOR_ELEC_SECS + 1.0)
-			{
-				g_shockArmor[idx] <- end;
-				live[idx] <- m;   // 必须进 live, 否则下面的清理会立刻把刚登记的记录删掉
-			}
+			// 不再用 m_flElectrifiedArmorEndTime 反推"玩家是否主动开电甲"。
+			// 那个字段是多方共用的: 动力护甲为防寄生每拍把它续到 now+2, 眩晕雷写 now+6,
+			// 都不是"主动开 V45", 却会被阈值判成持续放电 —— 于是穿动力护甲 / 挨一颗眩晕雷
+			// 就白吃主动电击 + 90% 减伤 (多人混战时最明显)。
+			// 现在只有 ① (V45 弹匣真的少一颗) 才登记, 语义唯一:
+			//   动力护甲 -> 只有引擎的被动效果 (被近战打时反伤 20 + 击退、寄生立即治愈);
+			//   眩晕雷   -> 只有 6 秒防寄生 + 电弧视觉;
+			//   V45      -> 12 秒主动电击 + 90% 减伤。
+			continue;
+		}
+		// marine 实体被引擎回收后 entindex 会复用给新队员, 旧记录会"传染"给对方。
+		// 用"当初触发的那把 V45 武器是否还在、且仍属于该队员"来判定记录归属。
+		local wz = (idx in g_shockArmorW) ? g_shockArmorW[idx] : -1;
+		local wzEnt = (wz >= 0) ? EntIndexToHScript(wz) : null;
+		local wzOwner = (wzEnt != null && wzEnt.IsValid()) ? MarineOfWeapon(wzEnt) : null;
+		if (wzOwner == null || !wzOwner.IsValid() || wzOwner.entindex() != idx)
+		{
+			delete g_shockArmor[idx];
+			delete g_shockArmorW[idx];
 			continue;
 		}
 		if (now >= g_shockArmor[idx])
 		{
 			delete g_shockArmor[idx];   // 到期 -> 电击与减伤同时结束
+			delete g_shockArmorW[idx];
 			continue;
-		}
-		if (end > g_shockArmor[idx])
-		{
-			g_shockArmor[idx] = end;    // 期间又用了一颗 -> 顺延
 		}
 		live[idx] <- m;
 	}
@@ -1933,6 +1940,7 @@ function TickShockArmor(now)
 	foreach (idx in del)
 	{
 		delete g_shockArmor[idx];
+		delete g_shockArmorW[idx];
 	}
 
 	// ── ③ 周期放电 ──
@@ -1960,7 +1968,7 @@ function TickShockArmor(now)
 //   因此倒地保镖自然算存活, 只有流血耗尽/补刀阵亡才算死 (见 TickDownedRule)。
 //   VIP 倒地同理算存活; VIP 全死则任务失败, 不会触发。
 // 效果 (一次性): 每位存活 VIP 最大血量 x VIP_BURST_HP_MULT 并补满, 移速 x VIP_BURST_SPEED,
-//   广播指定文案。TickPower 每秒会重置 VIP 的 m_fSpeedScale, 那里读 g_vipBurstDone 续上 1.3。
+//   广播指定文案。TickPower 每秒会重置 VIP 的 m_fSpeedScale, 那里读 g_vipBurstDone 续上 1.2。
 function TickVipBurst()
 {
 	if (g_vipBurstDone || g_escortDone || g_escortSolo || g_escorts.len() == 0)
@@ -6254,8 +6262,8 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	}
 
 	// ── V45 电力护甲减伤 90% ──────────────────────────────
-	// 只对"玩家主动使用"的电甲生效 (g_shockArmor 由 TickShockArmor 登记, 剩 12 秒那次),
-	// 不认挑战自身为动力护甲/眩晕雷写的 now+2 / now+6 续期值。
+	// 只对"玩家主动使用 V45"生效 (g_shockArmor 只由 TickShockArmor ① 登记, 即弹匣真少一颗),
+	// 不认挑战自身为动力护甲/眩晕雷写的 now+2 / now+6 续期值 —— 那些只是引擎的被动判定。
 	// 与动力护甲层层叠加: 有层 20% x 10% = 2%, 无层 100% x 10% = 10%。
 	if (isMarine)
 	{

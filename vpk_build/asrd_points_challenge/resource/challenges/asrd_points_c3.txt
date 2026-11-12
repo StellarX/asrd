@@ -36,11 +36,11 @@
 
 		// 强化护甲: 引擎减伤设中性 (scale=1/每层值=0), 减伤与扣层由挑战脚本接管:
 		// 有层实受 20%, 0 层实受 100%; 火焰/寄生免疫与层数无关
-		// 层数 5 (与引擎默认值相同)。该 convar 同时是引擎的回层上限
+		// 层数 3 (原版默认 10, 本挑战改为 3)。该 convar 同时是引擎的回层上限
 		// (asw_weapon_normal_armor.cpp:104 / :120), 必须与脚本常量 ARMOR_LAYERS 一致,
-		// 否则会出现「引擎回满 10 层但脚本只认 5 层」的错位。
+		// 否则会出现「引擎回满 5 层但脚本只认 3 层」的错位。
 		"asw_marine_passive_armor_scale"			"1.0"
-		"rd_marine_passive_armor_layers_amount"			"5"
+		"rd_marine_passive_armor_layers_amount"			"3"
 		"rd_marine_passive_armor_layer_protection_value"	"0.0"
 		"rd_marine_passive_armor_layer_update_interval_initial"	"8.0"
 		"rd_marine_passive_armor_layer_update_interval"		"1.0"
@@ -133,18 +133,21 @@
 		// 不动 sk_plr_dmg_asw_r_g: 它是 Vindicator / 集束手雷共用的弹药表值。
 		"asw_skill_grenades_dmg_base"	"2500"
 		"asw_skill_grenades_dmg_step"	"0"
-		// ── FG-01 手雷 (asw_weapon_grenades, 投掷物 asw_grenade_cluster) 单发 2500 ──
+		// ── FG-01 手雷 (asw_weapon_grenades, 投掷物 asw_grenade_cluster) 单发 3000 ──
 		// GetBoomDamage() = rd_grenades_dmg_base(>0 时替换装备表基础 80)
 		//   + GetSkillBasedValueByMarine(GRENADES, GRENADE_CLUSTER_DMG)
 		// 见 asw_weapon_grenades.cpp:78-90; cluster_dmg 默认 base=0/step=10
-		// (asw_marine_skills.cpp:268), 满级会 +50, 写死 0/0 保证恒定 2500。
+		// (asw_marine_skills.cpp:268), 满级会 +50, 写死 0/0 保证恒定 3000。
 		// 注意它与 22A3-1 下挂用的 GRENADE_DMG 是两个不同子技能。
-		"rd_grenades_dmg_base"				"2500"
+		"rd_grenades_dmg_base"				"3000"
 		"asw_skill_grenades_cluster_dmg_base"	"0"
 		"asw_skill_grenades_cluster_dmg_step"	"0"
-		// 去掉主爆后的附加集束子弹: 集束数量 = asw_skill_grenades_clusters_base + step * 技能点
-		// (asw_marine_skills.cpp:269, base 默认 0 / step 默认 1)。满级 2 点 -> 2 颗子弹,
-		// 就是玩家看到的那两个附加集束炸弹。step 写 0 后主爆直接结束, 不再分裂。
+		// 主爆后分裂 1 枚集束弹: 集束数量 = asw_skill_grenades_clusters_base + step * 技能点
+		// (asw_marine_skills.cpp:269, base 默认 0 / step 默认 1)。这里 base=1 / step=0 -> 恒定 1 枚。
+		// 子弹伤害与主爆完全一致: asw_grenade_cluster.cpp:387 分裂时直接沿用父弹的 m_flDamage
+		// 与 m_DmgRadius, 子弹自身 SetClusters(0) 不再二次分裂。
+		// 只影响 FG-01 手雷: 22A3-1 下挂榴弹 (asw_grenade_vindicator) 不读这个技能。
+		"asw_skill_grenades_clusters_base"	"1"
 		"asw_skill_grenades_clusters_step"	"0"
 
 		// ── TG-05 毒气手雷 (asw_weapon_gas_grenades) 每秒伤害 150 ──
@@ -190,11 +193,11 @@
 		// 起爆时按该值 RadiusDamage (:254-256)。
 		"rd_laser_mine_dmg"			"2000"
 
-		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 x2 ──
+		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 10 秒 ──
 		// m_flPower 的上限就是 asw_night_vision_duration (asw_weapon_night_vision.cpp:61/:176),
-		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 40 即原版 20 秒的两倍。
+		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 10 秒。
 		// 解禁见 rd_weapons_extra_allowed (15 = 夜视 已从黑名单移除)。
-		"asw_night_vision_duration"		"40"
+		"asw_night_vision_duration"		"10"
 
 		// ── PS50 斗牛犬手枪 (asw_weapon_deagle) 伤害 ──
 		// 单发 300: asw_weapon_deagle_shared.cpp:103-106 重写 GetWeaponBaseDamageOverride()
