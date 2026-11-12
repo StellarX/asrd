@@ -6,6 +6,9 @@
 //  规则:
 //    - /fh 、/tp  每名玩家每局各一次; 本关重新开始(任务重开)时自动重置
 //    - /tp 只传送到最近的"存活且未倒地"队友旁（倒地可被扶起的状态不算有效目标）
+//      落点由 ASRD_FindSafeStandPos 定：照抄引擎刷怪的 ValidSpawnPoint + DropToFloor
+//      （碰撞盒扫掠 1 单位验空 + 向下 64 整盒找地），不会被塞进墙体 / 地板里
+//      （/fh、/tp1、/tp2 的落点同样走这套）
 //    - /smfh <目标> 仅白名单管理员可用, 不限次数
 //    - /asft on|off 管理员开关普通玩家 /fh /tp（持久化到文件, 换图后保持, 管理员不受限）
 //    - /fhb <目标> 管理员恶搞复活: 全服大字+红光闪+音效(占位)
@@ -187,19 +190,176 @@ function FindNearestAlly(hPlayer)
     return best;
 }
 
-// 计算复活落点：优先最近队友位置，兜底任意陆战队员；失败 null
+// ---------------------------------------------------------------------------
+//  安全落点（修 /tp 传进墙体 / 地下）
+//
+//  这里不自己发明算法，而是照抄引擎刷虫时"为什么不会卡墙"的那一套。
+//  引擎事实（reference/reactivedrop_public_src-reactivedrop_beta 源码）：
+//
+//   A) CASW_Spawn_Manager::ValidSpawnPoint   swarm/asw_spawn_manager.cpp:1059
+//        1) UTIL_TraceHull(pos, pos + (0,0,1), mins, maxs, MASK_NPCSOLID)
+//           要求 fraction == 1.0 且 !startsolid
+//           —— 用怪自己的碰撞盒整体"扫掠" 1 个单位，任何一处蹭到就判放不下。
+//              这是它可靠的原因：不是投点采样，而是整盒扫掠。
+//        2) UTIL_TraceHull(pos + (0,0,1), pos - (0,0,64), mins, maxs, ...)
+//           要求 fraction != 1.0（脚下 64 单位内必须有地）
+//   B) CASW_Spawn_Manager::SpawnAlienAt      swarm/asw_spawn_manager.cpp:1034
+//        DispatchSpawn 后调 UTIL_DropToFloor(pEntity, PhysicsSolidMaskForEntity())
+//        （server/util.cpp:286）：零长度 hull trace，fraction == 0 → 已埋在实体里，失败；
+//        再向下 256 hull trace，fraction == 1 → 下面没地；否则 SetOrigin(trace.endpos)
+//        —— 精确贴面，没有"往上抬 N 单位再试"这种补丁。
+//   C) CASW_Spawn_Manager::SpawnAlienBatch   swarm/asw_spawn_manager.cpp:816
+//        位置不够时从中心点向外扩 5x5 网格逐格重试，每格仍要过
+//        ValidHordeShiftedSpawnPoint —— 所以"参考点附近由近到远逐点严判"
+//        本身就是引擎的做法，不是补丁。
+//
+//  VScript 侧的对应能力：ScriptTraceLineTable（game/server/vscript_server.cpp:1150）
+//    mins != maxs 时内部就走 UTIL_TraceHull，即引擎的 hull trace；
+//    回填字段只有 pos / fraction / hit / enthit / startsolid / normal，没有 allsolid，
+//    所以 (A1) 用 fraction + startsolid 判，(B) 用 fraction == 0 判。
+//
+//  陆战队员碰撞盒：asw_marine.cpp:826-830
+//    SetHullType(HULL_HUMAN) + SetHullSizeNormal() + SetSolid(SOLID_BBOX)
+//    → VEC_HUMAN_HULL_MIN(-16,-16,0) ~ VEC_HUMAN_HULL_MAXS(16,16,72)
+//    mask 用 MASK_PLAYERSOLID（含 CONTENTS_PLAYERCLIP），和玩家本体同一套。
+//
+//  hIgnore 的语义：即将被挪到该点的那具 asw_marine（它是 SOLID_BBOX，
+//  不忽略的话零长度 trace 永远 startsolid）。队友的 marine 不忽略 ——
+//  落点本来就要和队友错开，第一圈过不去自然扩到下一圈，不需要额外 gap 参数。
+// ---------------------------------------------------------------------------
+::g_ASRD_HULL_MINS    <- Vector(-16, -16, 0);   // VEC_HUMAN_HULL_MIN
+::g_ASRD_HULL_MAXS    <- Vector( 16,  16, 72);  // VEC_HUMAN_HULL_MAXS
+::g_ASRD_TP_SWEEP     <- 1.0;    // 空位检测的扫掠高度（引擎同值）
+::g_ASRD_TP_GROUND    <- 64.0;   // 地面探测深度（引擎同值）
+::g_ASRD_TP_STEP_UP   <- 18.0;   // 起点相对参照点抬高的容差（= 玩家台阶高度）
+::g_ASRD_TP_RING_STEP <- 36.0;   // 每圈外扩距离（半宽 16+16 再留 4 余量）
+::g_ASRD_TP_RING_MAX  <- 5;      // 最多 5 圈（对齐引擎 5x5 网格）
+::g_ASRD_TP_RING_DIRS <- 8;      // 每圈方向数
+
+// 玩家碰撞盒 hull trace。拿不到结果表就返回 null，调用方一律当"不可用"，绝不猜。
+function ASRD_HullTrace(start, end, hIgnore)
+{
+    local tr = {};
+    tr.mask <- MASK_PLAYERSOLID;
+    tr.collisiongroup <- COLLISION_GROUP_NONE;
+    if (hIgnore != null && hIgnore.IsValid())
+    {
+        tr.ignore <- hIgnore;
+    }
+    try
+    {
+        ScriptTraceLineTable(tr, start, end, ::g_ASRD_HULL_MINS, ::g_ASRD_HULL_MAXS);
+        if ("fraction" in tr)
+        {
+            return tr;
+        }
+    }
+    catch(e) {}
+    return null;
+}
+
+// 等价 CASW_Spawn_Manager::ValidSpawnPoint + UTIL_DropToFloor：
+//   脚下 64 单位内有地、且"贴地后"的碰撞盒放得下 → 返回落点；否则 null。
+//   顺序是"先落地再验空"：人真正占用的是贴地后的那个盒子，在半空中验空没有意义
+//   （半空验得过、落地后顶到横梁才是常见的穿模来源）。
+function ASRD_ValidStandPoint(pos, hIgnore)
+{
+    // (1) 整盒向下 64 找地（起点抬 1 单位，避开零长度 trace 的边界毛刺）
+    local top = pos + Vector(0, 0, ::g_ASRD_TP_SWEEP);
+    local tr = ASRD_HullTrace(top, top - Vector(0, 0, ::g_ASRD_TP_GROUND), hIgnore);
+    if (tr == null)
+    {
+        return null;
+    }
+    if (("startsolid" in tr) && tr.startsolid)
+    {
+        return null;    // 起点就埋在实体里
+    }
+    if (("fraction" in tr) && tr.fraction >= 1.0)
+    {
+        return null;    // 悬空
+    }
+    local hit = ("pos" in tr) ? tr.pos : null;
+    if (hit == null)
+    {
+        return null;
+    }
+
+    // (2) 贴地高度上整盒扫掠 1 单位验空（引擎 ValidSpawnPoint 的第一道检查）。
+    //     抬 1 单位：hull 底面与地面相切容易出浮点毛刺；这 1 单位由引擎自己落地补回，
+    //     与引擎刷怪后 SF_NPC_FALL_TO_GROUND / UTIL_DropToFloor 的口径一致。
+    local stand = Vector(pos.x, pos.y, hit.z + ::g_ASRD_TP_SWEEP);
+    tr = ASRD_HullTrace(stand, stand + Vector(0, 0, ::g_ASRD_TP_SWEEP), hIgnore);
+    if (tr == null)
+    {
+        return null;
+    }
+    if (("startsolid" in tr) && tr.startsolid)
+    {
+        return null;
+    }
+    if (("fraction" in tr) && tr.fraction < 1.0)
+    {
+        return null;
+    }
+    return stand;
+}
+
+// 在 refPos 附近找一个站得住的点：圈 0 是参照点本身，之后每圈 8 个方向外扩。
+// 逐点走 ASRD_ValidStandPoint 严判，第一个通过即返回；全不通过返回 null。
+// 这个"由近到远 + 每点严判"的顺序与引擎 SpawnAlienBatch 的网格外扩一致。
+function ASRD_FindSafeStandPos(refPos, hIgnore)
+{
+    if (refPos == null)
+    {
+        return null;
+    }
+    local baseZ = refPos.z + ::g_ASRD_TP_STEP_UP;
+    for (local ring = 0; ring <= ::g_ASRD_TP_RING_MAX; ring++)
+    {
+        local rad = ring * ::g_ASRD_TP_RING_STEP;
+        local dirs = (ring == 0) ? 1 : ::g_ASRD_TP_RING_DIRS;
+        for (local i = 0; i < dirs; i++)
+        {
+            local ang = (2.0 * M_PI * i) / ::g_ASRD_TP_RING_DIRS;
+            local p = Vector(refPos.x + cos(ang) * rad,
+                             refPos.y + sin(ang) * rad,
+                             baseZ);
+            local ok = ASRD_ValidStandPoint(p, hIgnore);
+            if (ok != null)
+            {
+                return ok;
+            }
+        }
+    }
+    return null;
+}
+
+// 计算复活落点：优先最近队友位置，兜底任意陆战队员；失败 null（绝不硬塞）
 function FindRespawnPos(hPlayer)
 {
     local target = FindNearestAlly(hPlayer);
     local pos = null;
-    if (target != null) pos = target.GetOrigin();
+    if (target != null)
+    {
+        pos = target.GetOrigin();
+    }
     else
     {
         local m = Entities.FindByClassname(null, "asw_marine");
-        if (m != null) pos = m.GetOrigin();
+        if (m != null)
+        {
+            target = m;
+            pos = m.GetOrigin();
+        }
     }
-    if (pos == null) return null;
-    return pos + Vector(40, 40, 0);
+    if (pos == null)
+    {
+        return null;
+    }
+    // 复活时场上没有"即将落位"的既有 marine（实体是新建的），所以不忽略任何人。
+    // 队友的 marine 不忽略：落点必须和队友错开，第一圈过不去会自然扩到下一圈。
+    return ASRD_FindSafeStandPos(pos, null);
 }
 
 // 在指定位置播复活特效（火花 + 无伤光爆）
@@ -584,8 +744,21 @@ function DoTP(hPlayer)
         return;
     }
     local my = ::g_tPlayerMarineList[hPlayer];
-    local tpPos = target.GetOrigin() + Vector(40, 40, 0);
+    if (my == null || !my.IsValid())
+    {
+        Chat(hPlayer.GetPlayerName() + "：无法取得你的陆战队员");
+        return;
+    }
+    // 落点走引擎同款校验（ValidSpawnPoint + DropToFloor 口径），参照点是队友脚底；
+    // 忽略自己（要被挪走的那具），队友不忽略 —— 落点必须和队友错开
+    local tpPos = ASRD_FindSafeStandPos(target.GetOrigin(), my);
+    if (tpPos == null)
+    {
+        Chat(hPlayer.GetPlayerName() + "：队友附近找不到安全落点（墙 / 悬崖 / 空间不足），本次传送不消耗次数");
+        return;
+    }
     my.SetOrigin(tpPos);
+    try { my.SetVelocity(Vector(0, 0, 0)); } catch(e) {}
     ApplyRespawnEffect(tpPos);   // 与 /fh 相同的复活特效风格
     if (!isAdmin) ::g_ASRD_TP_Used[hPlayer] <- true;
     Chat(hPlayer.GetPlayerName() + "：已传送到最近队友旁");
@@ -743,17 +916,31 @@ function DoSMTP(dir, hAdmin, targetText)
 
     if (dir == 1)
     {
-        // 把目标拉到自己身边
-        local pos = hAdmMarine.GetOrigin() + Vector(40, 40, 0);
+        // 把目标拉到自己身边。要被挪的是 hTgtMarine，所以忽略它；自己不忽略 ——
+        // 落点必须和自己错开，找不到就不动（绝不硬塞 +40/+40）
+        local pos = ASRD_FindSafeStandPos(hAdmMarine.GetOrigin(), hTgtMarine);
+        if (pos == null)
+        {
+            ClientPrint(hAdmin, 3, "你身边找不到能站人的空位，未传送（目标位置未变）");
+            return;
+        }
         hTgtMarine.SetOrigin(pos);
+        try { hTgtMarine.SetVelocity(Vector(0, 0, 0)); } catch(e) {}
         ApplyRespawnEffect(pos);
         ClientPrint(hAdmin, 3, "已将 " + hTarget.GetPlayerName() + " 传送到你身边");
     }
     else
     {
-        // 传送到目标位置
-        local pos = hTgtMarine.GetOrigin() + Vector(40, 40, 0);
+        // 传送到目标位置。要被挪的是 hAdmMarine，所以忽略它；目标不忽略 ——
+        // 落点必须和目标错开，找不到就不动（绝不硬塞 +40/+40）
+        local pos = ASRD_FindSafeStandPos(hTgtMarine.GetOrigin(), hAdmMarine);
+        if (pos == null)
+        {
+            ClientPrint(hAdmin, 3, hTarget.GetPlayerName() + " 附近找不到能站人的空位，未传送（你的位置未变）");
+            return;
+        }
         hAdmMarine.SetOrigin(pos);
+        try { hAdmMarine.SetVelocity(Vector(0, 0, 0)); } catch(e) {}
         ApplyRespawnEffect(pos);
         ClientPrint(hAdmin, 3, "已传送到 " + hTarget.GetPlayerName() + " 位置");
     }
