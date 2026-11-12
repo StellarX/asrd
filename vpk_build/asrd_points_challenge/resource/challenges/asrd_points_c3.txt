@@ -188,10 +188,10 @@
 		"asw_ammo_count_hornet_barrage"		"4"
 		"asw_ammo_count_smart_bomb"		"2"
 
-		// ── ML30 激光式跳雷 (asw_laser_mine) 单发 2000 ──
+		// ── ML30 激光式跳雷 (asw_laser_mine) 单发 1500 ──
 		// rd_laser_mine_dmg 默认 100 (asw_laser_mine.cpp:31), Spawn 时写进 m_flDamage (:79),
 		// 起爆时按该值 RadiusDamage (:254-256)。
-		"rd_laser_mine_dmg"			"2000"
+		"rd_laser_mine_dmg"			"1500"
 
 		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 10 秒 ──
 		// m_flPower 的上限就是 asw_night_vision_duration (asw_weapon_night_vision.cpp:61/:176),

@@ -111,6 +111,7 @@ RED_GIANT_HP          <- 1000;    // 武斗虫血量
 BLUE_GIANT_HP         <- 3000;    // 重甲虫血量
 BLUE_GIANT_SPEED_MULT <- 0.5;     // 重甲虫移速倍率 (m_fSpeedScale, 原速 50%)
 BLUE_GIANT_SCALE      <- 1.5;     // 重甲虫体型倍数
+BLUE_GIANT_DMG        <- 50.0;    // 重甲虫近战固定伤害 (原版爪虫 15; 直接写绝对值, 不吃难度缩放)
 BRAWLER_SPEED_MULT    <- 1.5;     // 武斗虫移速倍率 (原速 150%)
 BRAWLER_SCALE         <- 1.2;     // 武斗虫体型倍数 (沿用原红巨爪的 1.2)
 // 武斗虫攻击力: 近战伤害 x BRAWLER_DMG_MULT (在 OnTakeDamage_Alive_Any 里按实体 entindex 放大)。
@@ -394,8 +395,8 @@ PO_INF_WEAPON <- {
 // 慢速回填: 数值 = 补满一次弹匣需要的秒数 (每发间隔 = 0.1 + 数值 / 总备弹)
 PO_REGEN_INTERVAL <- {
 	asw_weapon_mines = 125, asw_weapon_electrified_armor = 95, asw_weapon_freeze_grenades = 70,
-	asw_weapon_grenades = 30, asw_weapon_laser_mines = 150, asw_weapon_tesla_trap = 40,
-	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 40,
+	asw_weapon_grenades = 75, asw_weapon_laser_mines = 150, asw_weapon_tesla_trap = 40,
+	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 60,
 	asw_weapon_heal_grenade = 60, asw_weapon_gas_grenades = 125,
 	asw_weapon_stim = 130, asw_weapon_buff_grenade = 105, asw_weapon_devastator = 10,
 	asw_weapon_pistol = 20, asw_weapon_grenade_launcher = 50, asw_weapon_shotgun = 10,
@@ -444,10 +445,13 @@ PO_REFILL_TICK         <- 0.1;    // 回填检查间隔 (秒)
 PO_SINGLE_CLIP_PENALTY <- 0.55;   // 单弹匣武器弹匣容量惩罚
 PO_NOCLIP_PENALTY      <- 4;      // 弹匣数低于该值时套用上面的惩罚
 // 精确"每发恢复秒数"覆盖。表里的 PO_REGEN_INTERVAL 是"补满整匣的总秒数",
-// 每发间隔 = 总秒数 / maxAmmo, 弹匣容量一变间隔就漂; 这两件装备要求固定 15 秒/个。
+// 每发间隔 = 总秒数 / maxAmmo, 弹匣容量一变间隔就漂; 这几件装备要求固定的每发秒数,
+// 所以在这里写死 (FG-01 手雷 15 秒/颗、MTD6 智能炸弹 30 秒/个、线圈与蜂窝各 15 秒/个)。
 PO_REGEN_PERSHOT <- {
-	asw_weapon_tesla_trap    = 15.0,
-	asw_weapon_hornet_barrage = 15.0
+	asw_weapon_tesla_trap     = 15.0,
+	asw_weapon_hornet_barrage = 15.0,
+	asw_weapon_grenades      = 15.0,   // FG-01 手雷: 15 秒/颗 (与 PO_REGEN_INTERVAL 的 75 = 15x5 同口径)
+	asw_weapon_smart_bomb    = 30.0    // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
 };
 
 // ── IAF 电磁哨戒线圈 / ML30 激光式跳雷 ──────────────────────────
@@ -461,7 +465,7 @@ PO_REGEN_PERSHOT <- {
 TESLA_DMG            <- 44.0;    // 每次放电伤害 (原版 5)
 TESLA_RADIUS         <- 400.0;   // 作用半径, 原版 m_flRadius 200 的两倍
 TESLA_TICK           <- 0.5;     // 钳制间隔 (秒)
-LASER_MINE_DMG_MULT  <- 20.0;    // 跳雷兜底倍率: 默认 100 -> 2000
+LASER_MINE_DMG_MULT  <- 15.0;    // 跳雷兜底倍率: 默认 100 -> 1500
 g_teslaAt            <- 0.0;     // 下次钳制时刻
 
 // #buy 4 购买列表 (4 把)。AVK-36 神射手步枪已由 rd_weapons_regular_allowed 解禁为
@@ -6131,7 +6135,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	}
 
 	// ML30 激光式跳雷: m_flDamage 是 datamap 字段, NetProps 摸不到; 而
-	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 2000 在实机上
+	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 1500 在实机上
 	// 不生效 (仍是默认 100)。这里按起爆实体类名兜底放大: 100 x 20 = 2000。
 	// damage <= 500 时才乘, 避免 convar 哪天生效了(已经是 2000)再乘一次。
 	// 只放大虫族等非角色目标, 友军(marine / 要员)照旧吃原版伤害。
@@ -6396,7 +6400,8 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		catch (e) {}
 	}
 
-	// 精英重甲虫: 伤害保持原版, 但命中玩家按概率撞倒 (它本身是 3000 血的肉盾, 撞人最合逻辑)
+	// 精英重甲虫: 近战固定 50 点 (原版爪虫 15 -> BLUE_GIANT_DMG), 命中玩家按概率撞倒
+	// (它本身是 3000 血的肉盾, 撞人最合逻辑)。伤害写绝对值, 不随难度缩放。
 	if (attacker != null && attacker.IsValid())
 	{
 		try
@@ -6404,7 +6409,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 			if (attacker.entindex() in g_heavies)
 			{
 				TryKnockdownMarine(victim, attacker);
-				return FinishDamage(victim, attacker, damage * armorMul);
+				return FinishDamage(victim, attacker, BLUE_GIANT_DMG * armorMul);
 			}
 		}
 		catch (e) {}

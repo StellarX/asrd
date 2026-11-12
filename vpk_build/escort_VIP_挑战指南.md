@@ -321,12 +321,12 @@
 
 | 道具 | 类名 | 单发伤害 | 携带量 | 回填（补满一匣） | 关键 convar |
 |---|---|---|---|---|---|
-| FG-01 手雷 | `asw_weapon_grenades` | **3000**（主爆与集束弹同伤害） | 5 | 30 秒 | `rd_grenades_dmg_base 3000`＋`asw_skill_grenades_cluster_dmg_base/_step 0/0`＋`asw_skill_grenades_clusters_base 1` |
+| FG-01 手雷 | `asw_weapon_grenades` | **3000**（主爆与集束弹同伤害） | 5 | **15 秒/颗**（补满 5 颗 75 秒） | `rd_grenades_dmg_base 3000`＋`asw_skill_grenades_cluster_dmg_base/_step 0/0`＋`asw_skill_grenades_clusters_base 1` |
 | TG-05 毒气手雷 | `asw_weapon_gas_grenades` | **150 / 秒**（毒云持续伤害） | 原版 | 原版 | `asw_gas_grenade_damage 45`（原 20；interval 0.3s 不变 → 150 DPS） |
 | IAF 电磁哨戒线圈 | `asw_weapon_tesla_trap` | **44**（每次电击 / 每次连锁） | 8 | **15 秒/个** | `rd_tesla_trap_dmg 44`（原 5）＋`asw_ammo_count_tesla_trap 8`（原 3）＋脚本兜底；作用半径 **400**（原 200 ×2） |
 | 蜂窝飞弹 | `asw_weapon_hornet_barrage` | **200**（每发火箭） | **4** | **15 秒/个** | `asw_skill_grenades_hornet_dmg_base 200`＋`_step 0`、`asw_ammo_count_hornet_barrage 4` |
-| MTD6 智能炸弹 | `asw_weapon_smart_bomb` | **200**（每发火箭） | **2** | 40 秒（即 20 秒/发） | 与蜂窝共用伤害 convar；`asw_ammo_count_smart_bomb 2` |
-| ML30 激光式跳雷 | `asw_weapon_laser_mines` | **2000** | 9 | 150 秒（原 75 ×2） | `rd_laser_mine_dmg 2000`（原 100）＋伤害钩子 ×20 兜底 |
+| MTD6 智能炸弹 | `asw_weapon_smart_bomb` | **200**（每发火箭） | **2** | **30 秒/个**（补满 2 个 60 秒） | 与蜂窝共用伤害 convar；`asw_ammo_count_smart_bomb 2` |
+| ML30 激光式跳雷 | `asw_weapon_laser_mines` | **1500** | 9 | 150 秒（原 75 ×2） | `rd_laser_mine_dmg 1500`（原 100）＋伤害钩子 ×15 兜底 |
 | V45 电力护甲 | `asw_weapon_electrified_armor` | 电击每虫 5 点 × 每 0.5 秒 | **4（初始就是 4）** | 95 秒 | `asw_ammo_count_electrified_armor 4`（原版 3）；见下方"持续电击" |
 | 夜视镜 | `asw_weapon_night_vision` | 见下方"范围轰炸" | — | — | `asw_night_vision_duration 10` |
 | IAF 治愈信标 | `asw_weapon_heal_grenade` | —（治疗） | 6 | 60 秒 | 治疗半径 ×2（脚本 `TickHealBeacon()` 把投射物 `m_flRadius` 128→256） |
@@ -338,7 +338,7 @@
   `m_flDamage = 44`、`m_flRadius = 400`（原版 200 的两倍）——两者都是 `IMPLEMENT_SERVERCLASS_ST` 里的 `SendPropFloat`，`NetProps` 可写。
   携带数量走 `asw_ammo_count_tesla_trap 8`（装备表 `ammo1/ammo2` 都指向它，`asw_equipment_list.cpp:669`，引擎默认 3）。
 - **蜂窝飞弹 / MTD6 智能炸弹共用伤害**：两者都走 `CASW_Rocket::Create(fGrenadeDamage, ...)`，伤害取 `GRENADES / GRENADE_HORNET_DMG` 技能值（`asw_weapon_hornet_barrage.cpp:176-184`）；`CASW_Weapon_Smart_Bomb` 继承蜂窝只重写发射数与间隔（`asw_weapon_smart_bomb.h:16-27`），所以一处 convar 同时决定两者伤害。携带量各自有 convar（装备表 `ammo1/ammo2` 指向它们）。
-- **ML30 激光式跳雷 2000**：`rd_laser_mine_dmg`（默认 100）Spawn 时写进 `m_flDamage`（`asw_laser_mine.cpp:79`），起爆按该值 `RadiusDamage`；回填从 75 秒改为 150 秒，**每发约 17 秒**。
+- **ML30 激光式跳雷 1500**：`rd_laser_mine_dmg`（默认 100）Spawn 时写进 `m_flDamage`（`asw_laser_mine.cpp:79`），起爆按该值 `RadiusDamage`；实机伤害由伤害钩子按 `LASER_MINE_DMG_MULT 15` 兜底（100 × 15 = **1500**）；回填从 75 秒改为 150 秒，**每发约 17 秒**。
   同样因为 convar 只有 `FCVAR_CHEAT`，实机上一直是 100。而 `m_flDamage` 在跳雷里是 **datamap 字段**（`BEGIN_DATADESC` 的 `DEFINE_FIELD`），`NetProps` 只认网络属性、脚本改不到，所以改走伤害钩子：
   `OnTakeDamage_Alive_Any` 里判断起爆实体类名 `asw_laser_mine`，对**非玩家目标**把伤害 ×20（100 → 2000），并保留距离衰减形状。`damage <= 500` 时才乘，避免哪天 convar 生效再乘一次。
 
@@ -372,7 +372,7 @@
 | 追踪虫 | 普通虫（工蜂/跳虫/红跑者） | 250 | 1.0 | 青色 `0 255 255` | 移速 ×2，近战伤害 ×2，**优先咬 VIP** |
 | 武斗虫 | 新建 `asw_drone_uber`（`flinchable=0`） | 1000 | 1.2 | 红色 `255 0 0` | **不会硬直**，移速 ×1.5，近战伤害 ×1.5，命中玩家约 **45%** 撞倒 |
 | 电甲虫 | 普通虫 | 300 | 1.2 | 不染色 + 电环绕材质 | 每秒电击半径 70 内队员 8 点，自身免疫电击 |
-| 重甲虫 | 普通虫 | 3000 | 1.5 | 蓝色 `0 80 255` | 高血量肉盾，移速 ×0.5（很慢），命中玩家约 **45%** 撞倒 |
+| 重甲虫 | 普通虫 | 3000 | 1.5 | 蓝色 `0 80 255` | 高血量肉盾，移速 ×0.5（很慢）；近战固定 **50** 点（原版爪虫 15），命中玩家约 **45%** 撞倒 |
 | 泰坦自爆虫 | `asw_boomer` | 8000 | 2.0 | 原版 | 脚本自定义的精英自爆虫（不改原版血量）；脚踢固定 200，死亡补 54 只炮弹，炮弹引信 3 秒 |
 | 寄生虫 | `asw_parasite` | 原版 25（受难度加成） | 1.0 | 原版 | 无额外强化，**每波最多 60 只**虫潮压制（人数倍率放大后硬封顶） |
 | 潜猎虫 | 普通虫 | 250 | 1.0 | **完全隐身** | 受击显形 2 秒后重新隐身，**追杀 VIP** |
@@ -409,7 +409,8 @@
 
 - **血量** 3000，**体型** ×1.5，蓝色染色。
 - **移速** 原版 ×0.5（`m_fSpeedScale`，直接乘进 `GetIdealSpeed()`）——又大又慢的肉盾，适合放风筝。
-- **撞倒玩家**：与武斗虫同一套规则——命中玩家操控的陆战队时 **45%** 概率原地摔倒，同一玩家 4 秒内最多一次；伤害本身不放大。
+- **近战伤害 50**：原版爪虫近战是 15（`sk_asw_drone_damage`），脚本在伤害钩子里按 `g_heavies` 改写成固定 **50** 点（`BLUE_GIANT_DMG`，绝对值、不随难度缩放）。受击方的 L3a 护甲层减伤照常叠乘。
+- **撞倒玩家**：与武斗虫同一套规则——命中玩家操控的陆战队时 **45%** 概率原地摔倒，同一玩家 4 秒内最多一次。
 - **每波数量** 2 ~ 5 只（`HEAVY_WAVE_MIN/MAX`，与泰坦自爆虫同为低量波），同样按在场人数倍率缩放（见 5.3）。
 
 ### 4.6 泰坦自爆虫
@@ -569,7 +570,7 @@
 | `asw_skill_grenades_hornet_dmg_base` / `_step` | 200 / 0 | 蜂窝飞弹 + MTD6 智能炸弹共用火箭伤害（原 base 50 / step 1） |
 | `asw_ammo_count_hornet_barrage` | 4 | 蜂窝飞弹携带量 |
 | `asw_ammo_count_smart_bomb` | 2 | MTD6 智能炸弹携带量 |
-| `rd_laser_mine_dmg` | 2000 | ML30 激光式跳雷起爆伤害（原 100）；该 convar 实机不生效，实际由伤害钩子按 `asw_laser_mine` 类名 ×20 兜底 |
+| `rd_laser_mine_dmg` | 1500 | ML30 激光式跳雷起爆伤害（原 100）；该 convar 实机不生效，实际由伤害钩子按 `asw_laser_mine` 类名 ×15 兜底 |
 | `asw_night_vision_duration` | 10 | 夜视镜电量上限 = 可用时长（原版 20 秒，本挑战改为 10 秒） |
 | `rd_deagle_dmg_base` | 300 | PS50 斗牛犬单发伤害（覆盖装备表基础 104，deagle 专属） |
 | `asw_skill_accuracy_deagle_dmg_base` / `_step` | 0 / 0 | 去掉精度技能浮动，保证斗牛犬恒定 300 |
@@ -651,7 +652,7 @@
 | 夜视镜（3.7.4） | `NV_BOMB_INTERVAL` / `_RADIUS` / `_DMG` | 3.0 / 280 / 500 | 轰炸间隔（秒）/ 爆炸半径（= FG-01 默认）/ 对虫族伤害（只打虫族白名单，玩家天然免伤） |
 | | `NV_BOMB_RANGE` / `_NEAR` / `_COS` | 800 / 320 / 0.42 | 最大距离 / 近身免朝向半径 / 视野锥半角余弦（≈65°） |
 | IAF 治愈信标（3.7.4） | `HEAL_BEACON_RADIUS_BASE` / `_MULT` | 128 / 2.0 | 引擎基准半径与倍率（飞行中就改写 `m_flRadius`，落地触发电筒才按 256 建） |
-| 弹药回填（3.7） | `PO_REGEN_INTERVAL`（相关项） | 手雷 30 / 蜂窝 40 / 智能炸弹 40 / 激光跳雷 150 / 线圈 40 | 数值 = 补满一次弹匣的秒数；智能炸弹 = 40 秒 2 发即 20 秒/发，跳雷 = 原 75 ×2 |
+| 弹药回填（3.7） | `PO_REGEN_INTERVAL`（相关项） | 手雷 75 / 蜂窝 40 / 智能炸弹 60 / 激光跳雷 150 / 线圈 40 | 数值 = 补满一次弹匣的秒数；手雷 = 75 秒 5 颗即 **15 秒/颗**、智能炸弹 = 60 秒 2 个即 **30 秒/个**（这两件另由 `PO_REGEN_PERSHOT` 写死每发秒数，不随弹匣容量漂移），跳雷 = 原 75 ×2 |
 | 游戏小贴士（3.2） | `HINT_INTERVAL` | 60.0 | 随机广播间隔（秒）；首条 = 开局 60 秒后，12 条双语轮换、不连续重复（`HINTS` / `TickHints()`） |
 | 近战倍率（3.3） | `MELEE_MULT` | 1 / 1 / 2 / 4 / 8 / 16 | 等级 0~5 的近战伤害倍率（索引 0 为等级 0）；只作用于普通近战 DMG_CLUB，电锯 DMG_SLASH 不受影响 |
 | 相机距离（2.5） | `CAM_STEP` | 15 | 全队强化每提升一级，视角相机距离 +15（`asw_cam_marine_dist`，全队共享，412 起） |
@@ -667,7 +668,7 @@
 3. **武斗虫不要贴脸硬砍**：它不会硬直、移速 1.5 倍、近战伤害 1.5 倍，而且命中还有 45% 概率把人撞倒（原地摔 2 秒左右站不起来），贴身对拼会被它反复打断，用导轨/AVK/炮塔远程处理。
 4. **电甲虫别用群站**：它每秒对半径 70 内所有人扣血，队伍要拉开。
 5. **泰坦自爆虫的 3 秒炮弹**：看到大片炮弹落地不要急着往前踩，先清路或绕开爆炸半径（240）。
-6. **重甲虫不要恋战**：3000 血 + 1.5 倍体型 + 半速，撞人还有 45% 概率倒地，绕过去推任务比硬打划算。
+6. **重甲虫不要恋战**：3000 血 + 1.5 倍体型 + 半速，近战 50 点，撞人还有 45% 概率倒地，绕过去推任务比硬打划算。
 7. **潜猎虫靠听**：完全隐身没有任何视觉提示，被打中才显形 2 秒；注意脚步声并扫射试探，优先集火免得它贴到 VIP 身上。
 8. **积分优先级建议**：前期 `#1` 强化（视野 + 血 + 移速）→ 中期带好护甲 → 后期 `#3` 哨戒塔 + `#2` 核弹解场。
 9. **哨戒塔弹药无限**：`#3` 放一座就能一直打，但塔的击杀不计分，别指望靠塔刷分。
