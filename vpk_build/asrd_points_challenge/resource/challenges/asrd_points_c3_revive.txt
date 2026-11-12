@@ -311,7 +311,7 @@
 		// 17 燃烧哨戒 / 20 榴弹发射器。
 		// 已解禁 (从黑名单移除): 16 = ASW_EQUIP_SNIPER_RIFLE, AVK-36「神射手」步枪
 		// (itemdefid 2016); 19 = ASW_EQUIP_SENTRY_CANNON, IAF 高速型哨戒炮 (itemdefid 2019)。
-		// 两件都改为开局可常规携带; 因此积分购买列表 (#buy 6) 同步移除 AVK-36,
+		// 两件都改为开局可常规携带; 因此积分购买列表 (#buy 4) 同步移除 AVK-36,
 		// 避免「能免费带还花 300 分买」, 见 challenge_*.nut 的 WEAPONS / ShowHelp。
 		"rd_weapons_regular_allowed"		"4 7 10 17 20"
 		"rd_weapons_regular_allowed_inverted"	"1"

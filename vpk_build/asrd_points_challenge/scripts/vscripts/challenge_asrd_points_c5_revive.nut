@@ -19,10 +19,10 @@
 //  命令:
 //    #buy           显示帮助
 //    #buy 1 / #1    全队强化等级 +1        (500)
-//    #buy 2 / #2    强化核弹 (全图)        (200, 30s 冷却)
-//    #buy 4 [0/1]   哨戒塔箱 0=机枪 1=炮塔 (300)
-//    #buy 6 [1-4]   武器                   (300)
-//    #buy 9         弹药掉落               (100)
+//    #buy 2 / #2    战术核弹 (全图)        (500, 30s 冷却)
+//    #buy 3 [0/1]   哨戒塔箱 0=机枪 1=炮塔 (300)
+//    #buy 4 [1-4]   武器                   (300)
+//    #buy 5         弹药掉落               (100)
 // ============================================================
 
 // ── 积分 ────────────────────────────────────────────────
@@ -32,7 +32,7 @@ POINTS_AUTO_INTERVAL<- 90.0;      // 自动空投间隔(秒)
 
 // ── 价格 ────────────────────────────────────────────────
 COST_POWER   <- 500;
-COST_NUKE    <- 200;
+COST_NUKE    <- 500;
 COST_SENTRY  <- 300;
 COST_WEAPON  <- 300;
 COST_ARMOR   <- 300;
@@ -45,7 +45,7 @@ POWER_SCALE_STEP  <- 0.1;   // 每级体型 +0.1
 POWER_SPEED_STEP  <- 0.1;   // 每级移速 +0.1
 CAM_BASE          <- 412;   // 视角高度基准相机距离 (游戏原生默认)
 CAM_STEP          <- 25;    // 每级视角抬升 (asw_cam_marine_dist, 全服统一)
-MELEE_MULT        <- [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];   // 等级 0~5 近战倍率
+MELEE_MULT        <- [1.0, 1.0, 2.0, 4.0, 8.0, 16.0];   // 等级 0~5 近战倍率 (Lv1 无近战加成)
 
 // ── 核弹 ────────────────────────────────────────────────
 NUKE_DELAY    <- 3.0;
@@ -160,10 +160,9 @@ SLEEPER_RAGE_SHAKE      <- 6.0;                // 发怒时给附近玩家的屏
 SLEEPER_WAKE_DMG       <- 500.0;   // 累计受到玩家伤害 >= 该值才惊醒
 SLEEPER_ATTACK_POWER   <- 100.0;   // 攻击力 (对门 / 非玩家目标, 与玩家同值 100)
 SLEEPER_MARINE_DMG     <- 100.0;   // 攻击玩家一下实受 100 伤害
-// 【测试期临时值】MIN == MAX == 30 -> 固定每 30 秒刷 1 只, 方便实机验证。
-// 正式生效时把这两个数改回 120 / 240 即可 (其余逻辑不用动)。
-SLEEPER_SPAWN_MIN      <- 30.0;    // 两次刷新之间的间隔下限 (秒); 正式值 120
-SLEEPER_SPAWN_MAX      <- 30.0;    // 间隔上限 (秒); 每次到点后在 [MIN, MAX] 里重掷下一次; 正式值 240
+// 两次刷新之间的间隔在 [MIN, MAX] 之间随机 (到点后重掷下一次)。
+SLEEPER_SPAWN_MIN      <- 120.0;   // 两次刷新之间的间隔下限 (秒)
+SLEEPER_SPAWN_MAX      <- 240.0;   // 间隔上限 (秒); 每次到点后在 [MIN, MAX] 里重掷下一次
 SLEEPER_FIRST_VISIBLE   <- 10.0;   // 惊醒后先显形 10 秒, 之后进入隐身/显形交替
 SLEEPER_INVIS_DURATION  <- 2.0;    // 每段隐身持续 2 秒
 SLEEPER_VISIBLE_DURATION<- 5.0;    // 每段显形持续 5 秒 (隐身 2 + 显形 5 = 7 秒一轮, 无限交替)
@@ -207,7 +206,7 @@ SLEEPER_HARD_FREEZE    <- true;
 SLEEPER_BGM_ENABLED  <- true;   // 总开关
 SLEEPER_BGM_GAP      <- 2.0;    // 两首之间的静默间隔 (秒)
 SLEEPER_BGM_VOLUME   <- 1.0;    // 音量倍率 0.0~1.0 (1.0 = 原音量, 嫌吵就调 0.6 左右)
-SLEEPER_BGM_DELAY    <- 0.8;    // 惊醒后延迟起播, 先让发怒吼叫响完
+SLEEPER_BGM_DELAY    <- 0.0;    // 0 = 惊醒(攻击行为触发)当帧立刻起播, 不等发怒动作
 SLEEPER_BGM_SONGS <- [
 	// soundscript 名 / 时长(秒, 按 mp3 帧数实算) / 对应文件
 	{ name = "tilarus.YanaurusBattleMusic",     dur = 78.0  },   // vlvx_song11
@@ -397,8 +396,8 @@ PO_INF_WEAPON <- {
 // 慢速回填: 数值 = 补满一次弹匣需要的秒数 (每发间隔 = 0.1 + 数值 / 总备弹)
 PO_REGEN_INTERVAL <- {
 	asw_weapon_mines = 125, asw_weapon_electrified_armor = 95, asw_weapon_freeze_grenades = 70,
-	asw_weapon_grenades = 50, asw_weapon_laser_mines = 150, asw_weapon_tesla_trap = 40,
-	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 60,
+	asw_weapon_grenades = 30, asw_weapon_laser_mines = 150, asw_weapon_tesla_trap = 40,
+	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 40,
 	asw_weapon_heal_grenade = 60, asw_weapon_gas_grenades = 125,
 	asw_weapon_stim = 130, asw_weapon_buff_grenade = 105, asw_weapon_devastator = 10,
 	asw_weapon_pistol = 20, asw_weapon_grenade_launcher = 50, asw_weapon_shotgun = 10,
@@ -467,7 +466,7 @@ TESLA_TICK           <- 0.5;     // 钳制间隔 (秒)
 LASER_MINE_DMG_MULT  <- 20.0;    // 跳雷兜底倍率: 默认 100 -> 2000
 g_teslaAt            <- 0.0;     // 下次钳制时刻
 
-// #buy 6 购买列表 (4 把)。AVK-36 神射手步枪已由 rd_weapons_regular_allowed 解禁为
+// #buy 4 购买列表 (4 把)。AVK-36 神射手步枪已由 rd_weapons_regular_allowed 解禁为
 // 常规可携带武器, 不再花积分购买; 自动空投 AUTO_DROPS 仍保留它 (增强属性表 WEAPON_ENH 同源)。
 WEAPONS      <- ["asw_weapon_chainsaw", "asw_weapon_ar2", "asw_weapon_flechette", "asw_weapon_railgun"];
 WEAPON_NAMES <- ["增强型电锯", "守望者脉冲步枪", "增强型黏弹发射器", "导轨步枪"];
@@ -777,9 +776,51 @@ function OnMissionStart()
 	g_vipDownCause = {};
 	g_vipAlienDown = {};
 	g_booted       = false;   // 重新走一次开局广播 + 重建购买说明 (ResetPowerLevels 幂等)
+	g_hintNext     = 0.0;      // 小贴士重新计时
+	g_hintLastIdx  = -1;
 }
 
 // ============================================================
+// ── 游戏小贴士: 任务进行中每 60 秒随机全服广播一条 (双语) ──
+HINT_INTERVAL <- 60.0;   // 两条提示的间隔 (秒), 也是开局第一条的延迟
+g_hintNext    <- 0.0;    // 下次广播时刻 (0 = 未初始化, 首个 Update 定为 now+间隔)
+g_hintLastIdx <- -1;     // 上一条编号 (避免连续重复同一条)
+
+HINTS <- [
+	["EC-02 眩晕手雷能解除寄生感染，并短暂防寄生", "EC-02 stun grenades cure infestation and block it briefly"],
+	["夜视仪能看见隐身虫族", "Night vision reveals cloaked aliens"],
+	["夜视仪开启期间会自动轰炸视野内的目标", "Night vision also auto-bombards targets in your view"],
+	["想要保命？携带 L3a 重型护甲吧", "Want to survive? Carry the L3a heavy armor"],
+	["V45 电力护甲激活后会持续电击周围的虫族", "V45 electrified armor continuously shocks nearby aliens"],
+	["输入 #2 呼叫战术核弹", "Type #2 to call a tactical nuke"],
+	["输入 #buy 查看全部支援武器与道具", "Type #buy to see all support weapons and gear"],
+	["输入 #1 花积分提升全队等级", "Type #1 to spend points on team upgrades"],
+	["击杀虫族获得积分，全队共享", "Killing aliens earns shared team points"],
+	["哨戒塔弹药无限、射速翻倍", "Sentries have infinite ammo and double fire rate"],
+	["输入 #3 掉落哨戒塔", "Type #3 to drop a sentry gun"],
+	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"]
+];
+
+function TickHints(now)
+{
+	if (g_hintNext <= 0.0)
+	{
+		g_hintNext = now + HINT_INTERVAL;   // 首条 = 开局后一个间隔
+		return;
+	}
+	if (now < g_hintNext)
+	{
+		return;
+	}
+	g_hintNext = now + HINT_INTERVAL;
+	local idx = RandomInt(0, HINTS.len() - 1);
+	if (idx == g_hintLastIdx)
+	{
+		idx = (idx + 1) % HINTS.len();      // 与上一条相同则顺移一位
+	}
+	g_hintLastIdx = idx;
+	BroadcastBN("小贴士：" + HINTS[idx][0], "Tip: " + HINTS[idx][1]);
+}
 //  主循环 (返回下一次调用间隔, 秒)
 // ============================================================
 function Update()
@@ -850,6 +891,7 @@ function Update()
 	try { TickStalkers(now); } catch (e) { ErrOnce("stalkers", e); }
 	try { TickNightVision(now); } catch (e) { ErrOnce("nightvision", e); }
 	try { TickZappers(now); } catch (e) { ErrOnce("zappers", e); }
+	try { TickHints(now); } catch (e) { ErrOnce("hints", e); }
 
 	g_lastTick = now;
 	return 0.001;   // 远小于 tick 间隔 (0.0303s), 保证每 tick 都执行:
@@ -2266,7 +2308,7 @@ function TickX33Buff(now)
 // ============================================================
 //  梦魇虫 (第 8 种精英, 独立刷新)
 // ============================================================
-// 独立刷新: 两次刷新间隔在 SLEEPER_SPAWN_MIN~MAX 之间随机 (测试期两者都是 30 -> 固定 30 秒);
+// 独立刷新: 两次刷新间隔在 SLEEPER_SPAWN_MIN~MAX 之间随机 (120~240 秒);
 // 不再判断场上是否已有存活 -> 多只梦魇虫可以同时存在, 各自独立计时/刷点/惊醒。
 // 刷点用 Director.FindHordePosition (引擎验证过的合法远点), 底材 asw_drone (普通爪虫)
 // 并在 Spawn 前写 flinchable=0 免硬直 (与武斗虫同款, m_bFlinchable 非网络属性)。
@@ -2412,6 +2454,13 @@ function StartSleeperBgm(now)
 	{
 		return;                        // 已经在倒计时里
 	}
+	if (SLEEPER_BGM_DELAY <= 0.0)
+	{
+		// 梦魇虫一旦进入攻击行为 (索敌 + 发怒) 就当场起播, 不等 roar 音效播完
+		g_bgmPlayAt = now;
+		SleeperBgmPlayNext(now);
+		return;
+	}
 	g_bgmPlayAt = now + SLEEPER_BGM_DELAY;
 }
 
@@ -2513,12 +2562,12 @@ function WakeSleeper(rec, now)
 	{
 		try { NetProps.SetPropEntity(a, "m_hEnemy", best); } catch (e) {}
 	}
+	// BGM 立刻起播: 攻击行为触发的同一刻就压上音乐, 不等发怒动作 / roar 音效播完
+	StartSleeperBgm(now);
 	// 先原地发怒 (爪虫模型的 roar 序列) 再冲, 见 StartSleeperRage
 	StartSleeperRage(rec, now);
 	// 红色字广播: TextColor(R,G,B) 是引擎 VScript 全局函数 (vscript_server.cpp:1224)
 	ClientPrint(null, 3, TextColor(255, 0, 0) + "你惊扰了梦魇虫，有什么遗言吗？？？\nYou disturbed the Nightmare. Any last words???");
-	// 起播 BGM: 延迟 SLEEPER_BGM_DELAY 秒, 先让上面那句 roar 吼完再压音乐
-	StartSleeperBgm(now);
 }
 
 // 惊醒瞬间先做一个"发怒"动作, 再进入追逐/攻击。
@@ -3649,7 +3698,7 @@ function BuyWeapon(hPlayer, opt)
 	{
 		for (local i = 0; i < WEAPONS.len(); i++)
 		{
-			ReplyBN(hPlayer, "#buy 6 " + (i + 1) + " = " + WEAPON_NAMES[i],
+			ReplyBN(hPlayer, "#buy 4 " + (i + 1) + " = " + WEAPON_NAMES[i],
 				WEAPON_NAMES_EN[i]);
 		}
 		return;
@@ -6633,9 +6682,9 @@ function OnGameEvent_player_say(params)
 	}
 	if (cmd == "1") { BuyPower(hPlayer); return; }
 	if (cmd == "2") { BuyNuke(hPlayer); return; }
-	if (cmd == "4") { BuySentry(hPlayer, opt); return; }
-	if (cmd == "6") { BuyWeapon(hPlayer, opt); return; }
-	if (cmd == "9") { BuyAmmo(hPlayer); return; }
+	if (cmd == "3") { BuySentry(hPlayer, opt); return; }
+	if (cmd == "4") { BuyWeapon(hPlayer, opt); return; }
+	if (cmd == "5") { BuyAmmo(hPlayer); return; }
 
 	if (cmd == "points")
 	{
@@ -6667,9 +6716,9 @@ function Buy(cat, opt, hPlayer)
 	{
 		case 1: BuyPower(hPlayer); return;
 		case 2: BuyNuke(hPlayer); return;
-		case 4: BuySentry(hPlayer, opt); return;
-		case 6: BuyWeapon(hPlayer, opt); return;
-		case 9: BuyAmmo(hPlayer); return;
+		case 3: BuySentry(hPlayer, opt); return;
+		case 4: BuyWeapon(hPlayer, opt); return;
+		case 5: BuyAmmo(hPlayer); return;
 	}
 	ReplyBN(hPlayer, "未知购买分类：" + cat + "（#buy 查看帮助）",
 		"Unknown buy category: " + cat + " (type #buy for help)");
@@ -6681,14 +6730,14 @@ function ShowHelp(hPlayer)
 		"Points: " + g_points + "  |  type #buy <category> [index] to buy");
 	ReplyBN(hPlayer, "#1 全队强化 +1 (500)  ※护送目标不参与强化",
 		"#1 Team upgrade +1 (500)  * VIPs excluded");
-	ReplyBN(hPlayer, "#2 强化核弹 (200)", "#2 Enhanced nuke (200)");
-	ReplyBN(hPlayer, "#4 [0/1] 哨戒塔箱 (300):", "#4 [0/1] Sentry box (300):");
+	ReplyBN(hPlayer, "#2 强化核弹 (" + COST_NUKE + ")", "#2 Enhanced nuke (" + COST_NUKE + ")");
+	ReplyBN(hPlayer, "#3 [0/1] 哨戒塔箱 (300):", "#3 [0/1] Sentry box (300):");
 	ReplyBN(hPlayer, "　　0机枪 1炮塔", "    0 machine gun  1 cannon");
-	ReplyBN(hPlayer, "#6 [1-4] 武器 (300):", "#6 [1-4] Weapons (300):");
+	ReplyBN(hPlayer, "#4 [1-4] 武器 (300):", "#4 [1-4] Weapons (300):");
 	ReplyBN(hPlayer, "　　1增强型电锯 2守望者脉冲步枪 3增强黏弹发射器",
 		"    1 Enhanced Chainsaw  2 Warden Pulse Rifle  3 Enhanced Flechette Launcher");
 	ReplyBN(hPlayer, "　　4导轨步枪", "    4 Railgun");
-	ReplyBN(hPlayer, "#9 弹药掉落 (100)", "#9 Ammo drop (100)");
+	ReplyBN(hPlayer, "#5 弹药掉落 (100)", "#5 Ammo drop (100)");
 	ReplyBN(hPlayer, "#points 查询积分 | 血量低于30自动开力场护盾 (全队120秒冷却)",
 		"#points check points | auto force shield below 30 HP (120s team cooldown)");
 }
@@ -6704,12 +6753,12 @@ function SpawnBuyHelpObjectives()
 {
 	local d1 = "#buy 1 全队强化+1级 (" + COST_POWER + "分) ※护送目标除外 Team upgrade +1 level (" + COST_POWER + "pts), VIPs excluded\n"
 		+ "#buy 2 战术核弹 (" + COST_NUKE + "分, 冷却" + NUKE_COOLDOWN.tointeger() + "秒) Tactical nuke (" + COST_NUKE + "pts, " + NUKE_COOLDOWN.tointeger() + "s cooldown)";
-	local d2 = "#buy 4 0/1 哨戒塔箱 (" + COST_SENTRY + "分): 0机枪 1炮塔 Sentry box (" + COST_SENTRY + "pts): 0 machine gun, 1 cannon\n"
-		+ "#buy 6 1 增强型电锯 (" + COST_WEAPON + "分) Enhanced Chainsaw (" + COST_WEAPON + "pts)\n"
-		+ "#buy 6 2 守望者脉冲步枪 (" + COST_WEAPON + "分) Warden Pulse Rifle (" + COST_WEAPON + "pts)";
-	local d3 = "#buy 6 3 增强型黏弹发射器 (" + COST_WEAPON + "分) Enhanced Flechette Launcher (" + COST_WEAPON + "pts)\n"
-		+ "#buy 6 4 导轨步枪 (" + COST_WEAPON + "分) Railgun (" + COST_WEAPON + "pts)";
-	local d4 = "#buy 9 掉落弹药 (" + COST_AMMO + "分) Ammo drop (" + COST_AMMO + "pts)\n"
+	local d2 = "#buy 3 0/1 哨戒塔箱 (" + COST_SENTRY + "分): 0机枪 1炮塔 Sentry box (" + COST_SENTRY + "pts): 0 machine gun, 1 cannon\n"
+		+ "#buy 4 1 增强型电锯 (" + COST_WEAPON + "分) Enhanced Chainsaw (" + COST_WEAPON + "pts)\n"
+		+ "#buy 4 2 守望者脉冲步枪 (" + COST_WEAPON + "分) Warden Pulse Rifle (" + COST_WEAPON + "pts)";
+	local d3 = "#buy 4 3 增强型黏弹发射器 (" + COST_WEAPON + "分) Enhanced Flechette Launcher (" + COST_WEAPON + "pts)\n"
+		+ "#buy 4 4 导轨步枪 (" + COST_WEAPON + "分) Railgun (" + COST_WEAPON + "pts)";
+	local d4 = "#buy 5 掉落弹药 (" + COST_AMMO + "分) Ammo drop (" + COST_AMMO + "pts)\n"
 		+ "积分来源: 击杀虫族 (血量越多积分越多) Points come from killing aliens (more HP = more points)";
 
 	local ent = Entities.CreateByClassname("asw_objective_dummy");
