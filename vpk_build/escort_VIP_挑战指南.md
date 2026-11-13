@@ -13,14 +13,17 @@
 | 版本 | 刷怪量 | 倒地机制 | 说明 |
 |---|---|---|---|
 | Escort VIP C3 WB | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | 标准虫量 |
+| Escort VIP C3 WB Beta | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | 标准虫量 + **独立僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12） |
 | Escort VIP C3 WB Revive | `rd_carnage_scale 3` | 开启（`rd_allow_revive 1`） | 脚本与 C3 仅差 `ESCORT_REVIVE_MODE true`（倒地保镖可被扶起），配置上允许玩家倒地 |
+| Escort VIP C3 WB Hordes | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | 标准虫量，精英波间隔 10~15 秒 |
+| Escort VIP C3 WB Hordes Revive | `rd_carnage_scale 3` | 开启（`rd_allow_revive 1`） | 标准虫量，精英波间隔 10~15 秒，倒地可救援 |
 | Escort VIP C5 WB | `rd_carnage_scale 5` | 关闭（`rd_allow_revive 0`） | 高虫量 |
 | Escort VIP C5 WB Revive | `rd_carnage_scale 5` | 开启（`rd_allow_revive 1`） | 高虫量，护送目标倒地后可救援 |
 | Escort VIP C5 WB Hordes Revive | `rd_carnage_scale 5` | 开启（`rd_allow_revive 1`） | 与上一版仅差**精英波间隔改为 5~15 秒**（原 20~40 秒） |
 
 核心循环：**击杀虫族 → 全队共享积分 → 用积分买强化/火力 → 保住护送目标走完关卡**。
 
-五个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行。
+八个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12）。
 
 ### 消息语言（中英双语）
 
@@ -404,16 +407,18 @@
 | 精英 | 底材 | 血量 | 体型 | 外观 | 核心特性 |
 |---|---|---|---|---|---|
 | 追踪虫 | 普通虫（工蜂/跳虫/红跑者） | 250 | 1.0 | 青色 `0 255 255` | 移速 ×2，近战伤害 ×2，**优先咬 VIP** |
-| 武斗虫 | 新建 `asw_drone_uber`（`flinchable=0`） | 1000 | 1.2 | 红色 `255 0 0` | **不会硬直**，移速 ×1.5，近战伤害 ×1.5，命中玩家约 **45%** 撞倒 |
+| 武斗虫 | 新建 `asw_drone_uber`（`flinchable=0`） | 1200 | 1.2 | 红色 `255 0 0` | **不会硬直**，移速 ×1.5，近战伤害 ×1.5，命中玩家约 **45%** 撞倒 |
 | 电甲虫 | 普通虫 | 300 | 1.2 | 不染色 + 电环绕材质 | 每秒电击半径 70 内队员 8 点，自身免疫电击 |
 | 重甲虫 | 普通虫 | 5000 | 1.5 | 蓝色 `0 80 255` | 高血量肉盾，移速 ×0.5（很慢）；近战固定 **50** 点（原版爪虫 15），命中玩家约 **45%** 撞倒 |
 | 泰坦自爆虫 | `asw_boomer` | 8000 | 2.0 | 原版 | 脚本自定义的精英自爆虫（不改原版血量）；脚踢固定 200，死亡补 54 只炮弹，炮弹引信 3 秒 |
 | 寄生虫 | `asw_parasite` | 原版 25（受难度加成） | 1.0 | 原版 | 无额外强化，**每波最多 60 只**虫潮压制（人数倍率放大后硬封顶） |
 | 潜猎虫 | 普通虫 | 250 | 1.0 | **完全隐身** | 受击显形 2 秒后重新隐身，**追杀 VIP** |
+| 暗影蚁狮 | `npc_antlionguard_normal` | 500 | 1.15 | 深紫罗兰 `50 20 80` | **生成即完全隐身，仅受伤时显形**；移速为普通蚁狮守卫 **×2**；**冲撞 80 / 近战 30**（原版 20/10），撞倒水平力度 700；每波 2~5 只 |
+| 超级收割者 | `asw_harvester` | 3000 | 1.8 | 原版（放大） | 接触 **20**；产崽上限 **40**、脚本每 **0.3s** 直产一只；崽（xenomite）血量/伤害 **×2**；死亡爆崽 **10~20 只**（散布半径 ×2.5）；每波 1~3 只 |
 | 梦魇虫 | 新建 `asw_drone`（`flinchable=0`） | 20000 | 1.3 | 纯黑 `0 0 0`（乘色三通道归零 → 纯黑剪影） | **独立刷 1 只、可多只并存**（120~240 秒随机；不进波次轮换）；未惊醒时不攻击、**原地静止 + 完全冻结**，累计挨打 500 才暴走（解冻并恢复 1.1 倍移速）；惊醒后先显形 10 秒，之后隐身 2 秒 / 显形 5 秒交替；**血量跌破 10000 后每 3 秒召 1~4 只梦魇幼虫**（见 4.9） |
 
 > 所有精英生成后都会强制锁定最近的存活队员为仇恨目标，避免远距生成时原地发呆。 **梦魇虫例外**：未惊醒时每帧清空仇恨（不攻击，**已实机验证**），把移速压 0，再写 `m_flFrozen=1` 完全冻结 → 原地静止、不跟随玩家（代价是冰霜材质盖掉黑色，详见 4.9）。
-> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？
+> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 暗影蚁狮来袭！小心它的重击！
 
 ### 4.2 追踪虫
 
@@ -425,7 +430,7 @@
 
 ### 4.3 武斗虫
 
-- **血量** 1000，**体型** ×1.2，红色染色。
+- **血量** 1200，**体型** ×1.2，红色染色。
 - **移速** 原版 ×1.5（`m_fSpeedScale`）。
 - **近战伤害 ×1.5**（`BRAWLER_DMG_MULT`，在伤害钩子里按实体 entindex 放大，不依赖 classname）。
 - **攻击速度保持原版**：爪虫近战间隔由攻击动画长度决定，而播放倍率每帧被引擎用全局 convar `asw_drone_attack_speed`（1.25）重写，脚本抢写不可靠，已放弃该方案。
@@ -495,9 +500,42 @@
 - **梦魇幼虫召唤**：惊醒后血量跌破 **10000**（`SLEEPER_MINION_HP_GATE`，正好半血）起，每 **3 秒**（`SLEEPER_MINION_INTERVAL`）在它周围 **160** 单位半径内（`SLEEPER_MINION_RADIUS`，比精英波用的 `Director.FindHordePosition` 远点近得多）召出一波 **1~4 只**梦魇幼虫（`SLEEPER_MINION_MIN` / `_MAX`，每次在区间里随机）；跌破阈值的第一拍立刻召一波，之后按 3 秒节奏一直召到精英死亡。场上存活幼虫硬上限 **40** 只（`SLEEPER_MINION_CAP`，防无限叠加卡服），死亡句柄每帧清理、不占额度。
 - **梦魇幼虫属性**：血量 **100**、体型 **0.9 倍**（接近普通虫大小，一眼能认出但不再是小点）、移速 **1.1 倍**、**纯黑**（沿用 `SLEEPER_TINT` = `0 0 0`）、**免疫硬直**（底材 `asw_drone` + Spawn 前写 `flinchable=0`）、**不会隐身**（不写任何 `m_nRenderMode`，与精英的隐身循环无关）。攻击力固定 **30**（`SLEEPER_MINION_DMG`，伤害钩子里直接改写，对玩家 / 门 / 任何目标都是 30）。
 - **挡路的哨戒塔会先被拆**：每 **0.25 秒**（`SLEEPER_SENTRY_CHECK`）判一次「它到最近存活玩家的水平连线」是否被哨戒塔挡住 —— 判定用的是几何距离：塔中心到这条线段**垂直距离 ≤ 70**（`SLEEPER_SENTRY_WIDTH`）、投影落在两人之间（两端各让开 48，`SLEEPER_SENTRY_NEAR`）、高度差 ≤ 120（`SLEEPER_SENTRY_Z_TOL`，避免跨楼层误判）。命中就把仇恨改成那座 `asw_sentry_base`（每拍重申 `m_hEnemy`，防止引擎清掉），塔死掉或不再挡路则把仇恨还给最近的玩家。拆塔伤害走伤害钩子：塔不是 `asw_marine` → `SLEEPER_ATTACK_POWER` **100**（默认 300 血的塔需 3 下，开了 `sm_asrd_sentry_health_mult 5.0` 的 1500 血塔需 15 下）。
-- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与 20~40 秒的 7 种精英波完全独立。
+- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与 20~40 秒的 9 种精英波完全独立。
 
 ---
+
+### 4.10 暗影蚁狮（HL2 系 NPC，第 8 种波次精英）
+
+- **底材**：`npc_antlionguard_normal`（模型 `models/antlion_guard.mdl`，引擎注册为 `CNPC_AntlionGuard`）。RD 已在其代码里做了 `CASW_Marine::AsMarine()` 适配（`npc_antlionguard.cpp:1408`），会正常把陆战队当敌人。
+- **隐身（核心特性）**：生成即**完全隐身**（`m_nRenderMode = 10` / kRenderNone，连影子都没有）；**只有受伤时才显形 0.15 秒**（`SHADOW_REVEAL_SECS`），随后由 `TickShadowAntlion()` 每帧检查、到点**立刻恢复隐身**。夜视镜不会让它显形（刻意不复用潜猎虫的 `SetStalkerHidden`，那个会被夜视强制显形）。
+- **血量** 500（`ANTGUARD_HP`，原版 `sk_antlionguard_health` = 500），**体型** ×1.15，**深色（深紫罗兰 `50 20 80`）染色**——显形那 0.15 秒里是暗色轮廓，暗图里更不容易被认出来。
+- **移速 ×2**：`CNPC_AntlionGuard::GetIdealSpeed()` = `boost × Base::GetIdealSpeed × m_flPlaybackRate`，脚本把 `m_flPlaybackRate` 写成 **2.0**；该字段可能被逐段动作重写，`TickMeleeTables` 每 0.5 秒补写一次。注意它同时会加快动作播放速度。
+- **伤害**：**冲撞 80 / 近战 30**（原版 `sk_antlionguard_dmg_charge` = 20、`dmg_shove` = 10）。由 `EnsureAntlionConvars()` 开局把这两个引擎 ConVar 下发为 80 / 30，**由引擎自己区分冲撞与近战**；注意引擎里这两者的伤害类型**都是 `DMG_CLUB`(128)**，VScript 钩子无法区分，所以钩子只负责叠加护甲层/V45 减伤，不再改写数值。物理撞击、爆炸按原版走。
+- **撞倒力度**：命中陆战队后引擎调用 `Knockdown`，水平力度取 `asw_shieldbug_knockdown_force`（脚本设为 **700**，原版 500）、上抛取 `asw_shieldbug_knockdown_lift`（原版 300）。**这个 ConVar 是全局的，电甲虫（盾虫）近战撞倒也会一起变成 700。**
+- **冲撞的起手距离是引擎写死的 256~2048**（`npc_antlionguard.cpp` 的 `ANTLIONGUARD_CHARGE_MIN/MAX` 宏），没有对应 ConVar，VScript 改不了。
+- **刷怪**：与其它精英同一套 `SpawnEliteDirect` + `Director.FindHordePosition` 远点生成；由于体型大，每波单独压低到 **2~5 只**（`ANTGUARD_WAVE_MIN/MAX`），同样吃人数倍率。
+- **注意**：它是 HL2 AI，不认 AS 异形的 `ChaseNearestMarine()`（该调用会被 try/catch 吞掉），依赖引擎自身索敌；若地图 nav 不连通，大体型可能卡门。
+
+### 4.11 超级收割者（`asw_harvester` 底材，第 9 种波次精英）
+
+- **底材**：`asw_harvester`（原版血量 200）。它会主动与陆战队保持距离、原地"产崽"，本身只有接触伤害。
+- **血量** 3000（`HARVESTER_HP`），体型 **×1.8**（`HARVESTER_SCALE`），外观保持原版。
+- **接触伤害** 20（原版 `asw_harvester_touch_damage` = 5），伤害钩子按 `g_harvesters` 精确改写，地图里的普通收割者仍是 5。
+- **产崽上限 40 / 间隔 0.3 秒**：`asw_harvester_max_critters` 是引擎全局 ConVar（无 per-entity 字段），脚本 `EnsureHarvesterConvars()` 开局写入。**0.3 秒不能只靠 `asw_harvester_spawn_interval`** —— 引擎每次产仔要播完 `laying_egg` 动画（约 1~2 秒），ConVar 只能去掉动画后的冷却。因此脚本改为：`asw_harverter_suppress_children=1` 关掉引擎自动产仔，再由 `TickSuperHarvester()` **每 0.3 秒直接生成一只 xenomite**，并用 `g_harvKids` 跟踪存活数量、上限 40。
+  - 产崽点必须落在**外壳之外**（`HARVESTER_KID_RMIN/RMAX` = 60~90 单位圆周散布，`HARVESTER_KID_LIFT` = 抬高 40 靠重力落地）。早期版本按收割者原点 ±24 生成，1.8 倍体型下崽子会生成在体内被挤住，表现就是"完全不产崽"。
+  - 若脚本连续 8 次创建失败（控制台打印 `[护送][收割者] 脚本产崽连续失败`），会自动把 `asw_harverter_suppress_children` 改回 0，**交还引擎原生产仔（约 1 秒 1 只）**，保证至少有虫。前 6 只成功产崽会打印 `[护送][收割者] 产崽 #idx`，方便实机确认。
+- **崽的属性 ×2**：崽是 `asw_parasite_defanged`（xenomite），原版 10 血 / 15 酸液伤害；脚本把 `rd_parasite_defanged_health` 设为 20、`asw_parasite_defanged_damage` 设为 30（同样全局）。
+- **死亡爆崽 10~20 只**：引擎 `Event_Killed` 硬编码爆 4~6 只，脚本在伤害钩子里补到总量 10~20（被大爆炸击杀时引擎不爆，脚本补满目标）。4~6 只的低量是引擎写死的，脚本只能"补"不能"减"。**散布半径 ×2.5**（原 8~28 → `HARVESTER_BURST_R_MIN/MAX` 20~70）。
+- **每波 1~3 只**（`HARVESTER_WAVE_MIN/MAX`）：产崽型单位，少量就足以滚起虫潮。
+
+### 4.12 僵尸（仅 `Escort VIP C3 WB Beta`，独立刷怪轨）
+
+- **底材**：`npc_zombie`（模型 `models/zombie/classic.mdl`，HL2 僵尸）。RD 的 `npc_BaseZombie.cpp` 已做 AS 适配（伤害走 `ModifyAlienDamageBySkillLevel`），且 `IsAlienClass(CLASS_ZOMBIE)=true`。
+- **血量不变**：原版 **50**（`sk_zombie_health`），脚本不写 `SetHealth`。
+- **伤害**：单手爪击 **30**（原版 10）、双手重击 **60**（原版 25）。注意：引擎源码里三种攻击（左/右手、双手）**都读 `sk_zombie_dmg_one_slash`**，`sk_zombie_dmg_both_slash` 定义了但从未被读取；脚本在 `OnTakeDamage_Alive_Any` 里按攻击序列名区分——`attackC` / `attackD` 视为双手 → 60，其余 → 30（`ZOMBIE_BOTH_SEQ`，实测不对可直接改这个列表）。
+- **独立刷怪**：不参与 `ELITE_NAMES` 轮换，独立计时器 **每 20~60 秒**刷一波 **20~30 只**（`ZOMBIE_WAVE_MIN/MAX`、`ZOMBIE_SPAWN_MIN/MAX`），刷点同样用 `Director.FindHordePosition`。
+- **广播**：`僵尸来袭！ Zombie incoming!`
+- **仅存在于 `Escort VIP C3 WB Beta`**；其余 7 个版本没有这条轨。
 
 ## 五、刷怪机制
 
@@ -509,7 +547,7 @@
    - `FindHordePosition` 内部 `UpdateCandidateNodes` + `FindHordePos`：带距离区间（`asw_horde_min/max_distance`）、路线校验、防"刷在不可破坏门后"；**不碰 director 的 horde 计时器**，所以"每 5 秒一波"可精确生效。
    - **只动本次生成的虫，不扫描场上已有实体**：早期版本用 `Entities.FindByClassname` 全场找普通虫来变异/替换，会误伤地图预刷虫（`rm_prespawn_num_uber_drones 15` / `boomers 5`）和引擎自然刷的虫，导致精英在玩家附近"突然冒出来"。现已废弃该机制。
    - 生成后引擎自动设 `AOT_MoveToNearestMarine`，虫会主动朝队员移动。
-3. **梦魇虫独立刷新**（第 8 种精英，见 4.9）：与上面两轨完全解耦的独立计时器（**120~240 秒随机**），到点就刷 **1 只**（不判断场上是否已有存活，可多只并存），刷点同样用 `Director.FindHordePosition`。只受任务结束标志 `g_escortDone` 约束，**单人模式下照常刷**；不参与 5.3 的人数倍率、不参与 5.4 的种类轮换与波次广播，有自己的专属刷新广播。
+3. **梦魇虫独立刷新**（不进波次轮换，见 4.9）：与上面两轨完全解耦的独立计时器（**120~240 秒随机**），到点就刷 **1 只**（不判断场上是否已有存活，可多只并存），刷点同样用 `Director.FindHordePosition`。只受任务结束标志 `g_escortDone` 约束，**单人模式下照常刷**；不参与 5.3 的人数倍率、不参与 5.4 的种类轮换与波次广播，有自己的专属刷新广播。
 
 ### 5.2 任务节点加速
 
@@ -547,8 +585,8 @@
 ### 5.4 种类规则与来袭广播
 
 - 每波**只用一种**精英。
-- 种类从 7 种（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫）中随机，且**不会与上一波重复**。
-- **第 8 种精英「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上表 7 条来袭文案都不适用。
+- 种类从 9 种（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者）中随机，且**不会与上一波重复**。
+- **独立刷新的「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上表 9 条来袭文案都不适用。
 - 各类型（含寄生虫/泰坦自爆虫）均在 `FindHordePosition` 返回的合法远点直接生成，保证出生点合法、不卡墙，且不会误伤地图预刷虫。
 - 每波**至少成功刷出 1 只**时，全服广播该类型的专属提示（`ELITE_SPAWN_MSG` + `ELITE_SPAWN_MSG_EN`，两张表同下标，输出为「中文 英文」）；一只都没刷出（找不到合法点）就不喊。
 
@@ -561,6 +599,8 @@
 | 泰坦自爆虫 | 检测到泰坦自爆虫！ Titan Boomer detected! |
 | 寄生虫 | 寄生虫潮来袭！ Parasite swarm incoming! |
 | 潜猎虫 | 潜猎虫来袭！猜猜它在哪？？ Stalker incoming! Guess where it is?? |
+| 暗影蚁狮 | 暗影蚁狮来袭！小心它的重击！ Shadow Antlion incoming! Beware its heavy strike! |
+| 超级收割者 | 检测到超级收割者！ Super Harvester detected! |
 
 ---
 

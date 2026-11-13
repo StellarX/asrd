@@ -38,9 +38,9 @@ COST_AMMO    <- 100;
 
 // ── 强化等级 ────────────────────────────────────────────
 POWER_MAX_LEVEL   <- 5;
-POWER_HP_STEP     <- 25;    // 每级 +25 最大血量
-POWER_SCALE_STEP  <- 0.1;   // 每级体型 +0.1
-POWER_SPEED_STEP  <- 0.1;   // 每级移速 +0.1
+POWER_HP_STEP     <- 10;    // 每级 +10 最大血量
+POWER_SCALE_STEP  <- 0.05;  // 每级体型 +0.05
+POWER_SPEED_STEP  <- 0.02;  // 每级移速 +0.02 (0级1.0 / 5级1.1)
 CAM_BASE          <- 412;   // 视角高度基准相机距离 (游戏原生默认)
 CAM_STEP          <- 15;    // 每级视角抬升 (asw_cam_marine_dist, 全服统一)
 MELEE_MULT        <- [1.0, 1.0, 2.0, 4.0, 8.0, 16.0];   // 等级 0~5 近战倍率 (Lv1 无近战加成)
@@ -107,7 +107,7 @@ RUSH_WINDOW_SECONDS    <- 15.0;  // 事件型节点 (按钮/焊接门) 触发的
 //  OnGameEvent_button_area_used / door_welded / door_unwelded 事件开窗口。
 //  门的 m_eDoorState 非 SendProp, VScript 读不到"正在开门", 故纯等待用事件窗口近似。
 ELITE_HP              <- 300;     // 电甲虫血量
-RED_GIANT_HP          <- 1000;    // 武斗虫血量
+RED_GIANT_HP          <- 1200;    // 武斗虫血量
 BLUE_GIANT_HP         <- 5000;    // 重甲虫血量
 BLUE_GIANT_SPEED_MULT <- 0.5;     // 重甲虫移速倍率 (m_fSpeedScale, 原速 50%)
 BLUE_GIANT_SCALE      <- 1.5;     // 重甲虫体型倍数
@@ -134,6 +134,41 @@ TRACKER_HP            <- 250;     // 追踪虫血量
 TRACKER_SPEED_MULT    <- 2.0;     // 追踪虫移速倍率 (m_fSpeedScale, 原版 2 倍)
 TRACKER_DMG_MULT      <- 2.0;     // 追踪虫攻击力倍数 (近战伤害, 走 OnTakeDamage_Alive_Any 钩子)
 STALKER_DMG_MULT      <- 1.2;     // 潜猎虫攻击力倍数 (近战伤害 = 普通爪虫 x1.2, 走同钩子)
+
+// ── 暗影蚁狮精英 (npc_antlionguard_normal 底材) ──
+// 速度 = 普通蚁狮守卫 x2: CNPC_AntlionGuard::GetIdealSpeed = boost * Base::GetIdealSpeed * m_flPlaybackRate
+// (npc_antlionguard.cpp:273-278), m_flPlaybackRate 默认 1.0, 写 2.0 即整体速度翻倍。
+// 伤害: 由引擎原生 ConVar 给出 (EnsureAntlionConvars 下发)
+//   冲撞 = ANTGUARD_CHARGE_DMG (sk_antlionguard_dmg_charge, 原版 20)
+//   近战 = ANTGUARD_MELEE_DMG  (sk_antlionguard_dmg_shove,  原版 10)
+ANTGUARD_HP           <- 500;   // 暗影蚁狮血量 (原版 sk_antlionguard_health=500)
+ANTGUARD_PLAYBACK     <- 2.0;    // 移速倍率 (m_flPlaybackRate, 2.0 = 普通蚁狮守卫两倍)
+ANTGUARD_CHARGE_DMG   <- 80.0;     // 冲撞伤害 (原版 20)
+ANTGUARD_MELEE_DMG    <- 30.0;     // 近战/推撞伤害 (原版 10)
+ANTGUARD_KNOCK_FORCE  <- 700.0;    // 撞倒水平力度 (asw_shieldbug_knockdown_force, 原版 500)
+ANTGUARD_SCALE        <- 1.15;   // 体型倍率 (略微放大以便辨识)
+ANTGUARD_TINT         <- "50 20 80";   // 深紫罗兰色调 (深色, 与普通蚁狮守卫区分)
+ANTGUARD_WAVE_MIN     <- 2;      // 暗影蚁狮体型大, 每波压低数量 (2~5)
+ANTGUARD_WAVE_MAX     <- 5;
+SHADOW_REVEAL_SECS <- 0.15;  // 暗影蚁狮受击显形时长 (秒), 到点立刻恢复隐身
+
+// ── 收割者精英 (asw_harvester 底材) ──
+HARVESTER_HP           <- 3000;   // 超级收割者血量 (原版 rd_harvester_health=200)
+HARVESTER_SCALE        <- 1.8;    // 体型倍数 (原版 1.0)
+HARVESTER_BURST_R_MIN <- 20.0;   // 死亡爆崽散布半径下限 (原 8, x2.5)
+HARVESTER_BURST_R_MAX <- 70.0;   // 散布半径上限 (原 28, x2.5)
+HARVESTER_TOUCH_DMG    <- 20.0;   // 接触伤害 (原版 asw_harvester_touch_damage=5)
+HARVESTER_MAX_CRITTERS <- 40;     // 产崽上限 (原版 5, 引擎全局 ConVar)
+HARVESTER_SPAWN_INT    <- 0.3;    // 产崽间隔 (原版 1.0, 引擎全局 ConVar)
+HARVESTER_CHILD_HP     <- 20;     // 崽血量 = 原版 rd_parasite_defanged_health 10 x2
+HARVESTER_CHILD_DMG    <- 30.0;   // 崽酸液伤害 = 原版 asw_parasite_defanged_damage 15 x2
+HARVESTER_DEATH_MIN    <- 10;     // 死亡爆崽总量下限 (引擎自带 4~6)
+HARVESTER_DEATH_MAX    <- 20;     // 死亡爆崽总量上限
+HARVESTER_KID_RMIN    <- 60.0;   // 产崽水平散布半径下限 (必须超出 1.8 倍体型外壳)
+HARVESTER_KID_RMAX    <- 90.0;   // 上限
+HARVESTER_KID_LIFT    <- 40.0;   // 生成高度 (靠重力落地, 避免卡在体内)
+HARVESTER_WAVE_MIN     <- 1;      // 产崽型, 每波少量
+HARVESTER_WAVE_MAX     <- 3;
 // 追踪虫色调 (EntFire "Color" 输入写的是 m_clrRender, 引擎按**乘色**渲染,
 // 只能压通道不能提亮 —— 所以"白里偏黄"几乎看不出差别, 是方向错了)。
 // 虫族本体贴图大约 (120,110,70) 暖橄榄绿, 乘色后:
@@ -217,8 +252,8 @@ SLEEPER_BGM_SONGS <- [
 ];
 
 // 精英种类索引 (每波同一种, 波次随机不重复):
-//   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫
-ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫"];
+//   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者
+ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者"];
 // 每波刷出时的全服广播 (下标与 ELITE_NAMES 一一对应)
 ELITE_SPAWN_MSG       <- [
 	"追踪虫来袭！请保护VIP！",
@@ -227,7 +262,9 @@ ELITE_SPAWN_MSG       <- [
 	"重甲虫来袭！不要恋战！",
 	"检测到泰坦自爆虫！",
 	"寄生虫潮来袭！",
-	"潜猎虫来袭！猜猜它在哪？？"
+	"潜猎虫来袭！猜猜它在哪？？",
+	"暗影蚁狮来袭！小心它的重击！",
+	"检测到超级收割者！"
 ];
 // 上表对应的英文 (同为一行一条, 播报时中文 + 空格 + 英文)
 ELITE_SPAWN_MSG_EN    <- [
@@ -237,7 +274,9 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Heavy Armor incoming! Do not get bogged down!",
 	"Titan Boomer detected!",
 	"Parasite swarm incoming!",
-	"Stalker incoming! Guess where it is??"
+	"Stalker incoming! Guess where it is??",
+	"Antlion Guard incoming! Beware its heavy strike!",
+	"Super Harvester detected!"
 ];
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
@@ -571,6 +610,16 @@ g_huntTarget   <- {};       // entindex -> 上次下令追击的要员句柄 (�
 g_trackersAt   <- 0.0;      // 追杀仇恨刷新节流
 g_brawlers     <- {};       // 武斗虫 entindex -> 实体句柄 (伤害钩子按它放大近战伤害)
 g_heavies      <- {};       // 重甲虫 entindex -> 实体句柄 (命中玩家按概率撞倒)
+g_antlions     <- {};       // 暗影蚁狮 entindex -> 实体句柄 (近战固定 50 / 移速 x2)
+g_antlionReveal <- {};       // 暗影蚁狮 entindex -> 显形截止时刻 (0=隐身中)
+g_harvesters   <- {};       // 收割者 entindex -> 实体句柄 (接触伤害/死亡爆崽)
+g_harvCvarsSet <- false;    // 收割者全局 ConVar 是否已下发
+g_antCvarsSet  <- false;    // 暗影蚁狮全局 ConVar 是否已下发
+g_harvKidNext  <- {};       // 收割者 entindex -> 下次手动产崽时刻
+g_harvSpawnFail <- 0;       // 连续产崽失败次数 (达到阈值就回退引擎产仔)
+g_harvSpawnLogged <- 0;     // 已打印的产崽诊断行数 (只打前几行)
+g_harvManualOff <- false;   // 脚本直产已放弃, 交还引擎
+g_harvKids     <- {};       // 收割者 entindex -> 已产崽句柄数组 (上限 40)
 g_beaconDone   <- {};       // 信标投掷物 entindex -> 已处理 (避免重复部署传送)
 g_beaconTarget <- {};       // 信标投掷物 entindex -> 目标点 (同步已落地的治疗圈 trigger)
 g_knockCd      <- {};       // 玩家陆战队 entindex -> 下次允许被撞倒的时刻 (防围殴锁死)
@@ -735,6 +784,16 @@ function CleanupOnMissionEnd()
 	g_huntTarget  = {};
 	g_brawlers    = {};
 	g_heavies     = {};
+	g_antlions    = {};
+	g_antlionReveal = {};
+	g_harvesters  = {};
+	g_harvCvarsSet = false;
+	g_antCvarsSet = false;
+	g_harvKidNext = {};
+	g_harvSpawnFail = 0;
+	g_harvSpawnLogged = 0;
+	g_harvManualOff = false;
+	g_harvKids    = {};
 	g_beaconDone  = {};
 	g_beaconTarget = {};
 	g_knockCd     = {};
@@ -912,6 +971,10 @@ function Update()
 	try { UpdateHud(now); } catch (e) { ErrOnce("hud", e); }
 	// 弹药系统排在前面: 它只负责补弹匣, 不依赖其它子系统
 	try { TickPotatoAmmo(now); } catch (e) { ErrOnce("potatoammo", e); }
+	// 收割者精英的引擎全局 ConVar (产崽上限/间隔、崽血量/伤害): 一次性下发
+	try { EnsureHarvesterConvars(); } catch (e) { ErrOnce("harvcvars", e); }
+	// 暗影蚁狮的冲撞/近战伤害与撞倒力度: 一次性下发
+	try { EnsureAntlionConvars(); } catch (e) { ErrOnce("antcvars", e); }
 	try { TickPower(now); } catch (e) { ErrOnce("power", e); }
 	Guard("stimspeed", TickStimSpeed);
 	try { TickArmor(now); } catch (e) { ErrOnce("armor", e); }
@@ -933,6 +996,7 @@ function Update()
 	try { TickVipSlip(now); } catch (e) { ErrOnce("vipslip", e); }
 	Guard("downed", TickDownedRule);
 	try { TickPressure(now); } catch (e) { ErrOnce("pressure", e); }
+	try { TickSuperHarvester(now); } catch (e) { ErrOnce("superharv", e); }
 	try { TickSleeperSpawn(now); } catch (e) { ErrOnce("sleeperspawn", e); }
 	try { TickSleepers(now); } catch (e) { ErrOnce("sleepers", e); }
 	try { TickSleeperBgm(now); } catch (e) { ErrOnce("sleeperbgm", e); }
@@ -945,6 +1009,7 @@ function Update()
 	Guard("stungrenade", TickStunGrenade);
 	try { TickTrackers(now); } catch (e) { ErrOnce("trackers", e); }
 	try { TickMeleeTables(now); } catch (e) { ErrOnce("meleetables", e); }
+	try { TickShadowAntlion(now); } catch (e) { ErrOnce("shadowantlion", e); }
 	try { TickStalkers(now); } catch (e) { ErrOnce("stalkers", e); }
 	try { TickNightVision(now); } catch (e) { ErrOnce("nightvision", e); }
 	try { TickZappers(now); } catch (e) { ErrOnce("zappers", e); }
@@ -1455,7 +1520,7 @@ function ApplyPower(hMarine)
 	local applied = GetAppliedLvl(hMarine);
 	if (lvl > applied)
 	{
-		// 每级只加 POWER_HP_STEP (25) 点, 4->5 级同样只加 25
+		// 每级只加 POWER_HP_STEP (10) 点, 4->5 级同样只加 10
 		local add = POWER_HP_STEP * (lvl - applied);
 		hMarine.SetMaxHealth(hMarine.GetMaxHealth() + add);
 		hMarine.SetHealth(hMarine.GetHealth() + add);
@@ -4285,17 +4350,15 @@ function TickEscort(now)
 			return;
 		}
 
-		// 玩家掉线但 marine 还在 (变 AI): 尝试刷新操控者显示
+		// 玩家掉线 (其陆战队转为 AI): 该 VIP 已无人类操控, 移除名额并稍后补选
 		if (e.player == null || !e.player.IsValid())
 		{
-			local np = null;
-			try { np = hVip.GetCommander(); } catch (ex) { np = null; }
-			if (np != null && np.IsValid())
-			{
-				e.player = np;
-				try { e.name = np.GetPlayerName(); } catch (ex2) {}
-			}
+			BroadcastBN("护送对象 " + e.name + " 已离开服务器，其陆战队转为 AI，护送名额移除",
+				"VIP " + e.name + " left the server; their marine turned into AI, escort slot removed");
+			dropList.append(hVip);
+			continue;
 		}
+
 
 		// ── 倒地 (VIP 特权: 仅第一次血量归零时倒地; 倒地后由引擎原生流血, 耗尽即阵亡) ──
 		if (TryGetInt(hVip, "m_bKnockedOut", 0) != 0)
@@ -4387,20 +4450,17 @@ function TickEscort(now)
 			return;
 		}
 	}
-	foreach (h in dropList)
+		foreach (h in dropList)
 	{
 		g_escorts.rawdelete(h);
 	}
 
-	// 陈旧归属记录清理: 预测致死但实际没倒地 (同帧治疗/护甲免疫等) 的残留, 10 秒后丢弃
-	local staleFF = [];
-	foreach (vidx, rec in g_vipDownCause)
+	// 掉线 (陆战队转 AI) 导致 VIP 名额空缺: 按当前在线人数补选到满额
+	if (g_escorts.len() < VipCount(CountPlayers()))
 	{
-		if (now - rec.t > 10.0)
-		{
-			staleFF.append(vidx);
-		}
+		RefillEscorts();
 	}
+
 	foreach (vidx in staleFF)
 	{
 		delete g_vipDownCause[vidx];
@@ -4449,6 +4509,77 @@ function FailEscort()
 	// 不立即 MissionComplete: 引擎会当场 SetGameState(ASW_GS_DEBRIEF) 直接切结算界面,
 	// 改为延迟结算, 由 TickEscortFail 到点触发
 	g_escortFailAt = Time() + ESCORT_FAIL_DELAY;
+}
+
+// VIP 掉线 (陆战队转为 AI) 后补选: 把名额补到当前在线人数对应的满额 (VipCount)
+// 只从"非 VIP 的在线玩家"里随机选, 不重复选已有的 VIP, 也不会选中已转 AI 的陆战队
+function RefillEscorts()
+{
+	local target = VipCount(CountPlayers());
+	local names = [];
+	while (g_escorts.len() < target)
+	{
+		local list = [];
+		local hPlayer = null;
+		while ((hPlayer = Entities.FindByClassname(hPlayer, "player")) != null)
+		{
+			local m = GetMarineOfPlayer(hPlayer);
+			if (m == null || m.GetHealth() <= 0)
+			{
+				continue;
+			}
+			if (TryGetInt(m, "m_bKnockedOut", 0) != 0)
+			{
+				continue;
+			}
+			if (m in g_escorts)
+			{
+				continue;	// 已经是 VIP, 跳过
+			}
+			list.append({ player = hPlayer, marine = m });
+		}
+		if (list.len() == 0)
+		{
+			break;	// 没有更多可补选的玩家
+		}
+		local j = RandomInt(0, list.len() - 1);
+		local pick = list[j];
+		local pname = "陆战队员";
+		try { pname = pick.player.GetPlayerName(); } catch (e2) {}
+		g_escorts[pick.marine] <- {
+			player = pick.player,
+			name = pname,
+			downAt = 0.0,
+			downHp = 0,
+			usedDown = false,
+			origMax = 0,
+			downCause = "other"
+		};
+		local appliedLvl = GetAppliedLvl(pick.marine);
+		local baseHp = pick.marine.GetMaxHealth() - POWER_HP_STEP * appliedLvl;
+		if (baseHp < 1)
+		{
+			baseHp = pick.marine.GetMaxHealth();
+		}
+		g_escorts[pick.marine].origMax = pick.marine.GetMaxHealth();
+		local newMax = (baseHp * ESCORT_HP_RATIO).tointeger();
+		if (newMax < 1)
+		{
+			newMax = 1;
+		}
+		pick.marine.SetMaxHealth(newMax);
+		if (pick.marine.GetHealth() > newMax)
+		{
+			pick.marine.SetHealth(newMax);
+		}
+		TrySetFloat(pick.marine, "m_fSpeedScale", VIP_SLOW_SPEED);
+		names.append(pname);
+	}
+	if (names.len() > 0)
+	{
+		BroadcastBN("护送对象掉线，其陆战队已转为 AI，重新选择新护送目标：" + JoinStrings(names, "、") + "（血量减半）",
+			"A VIP disconnected (their marine turned into AI). New escort target picked: " + JoinStrings(names, ", ") + " (half health)");
+	}
 }
 
 // VIP 阵亡延迟结算: 到点后才真正结束任务
@@ -4845,6 +4976,16 @@ function TickPressure(now)
 		// 重甲虫波: 与泰坦自爆虫同为 2~5 只基础量, 同样吃人数倍率
 		count = ScaledWaveCount(HEAVY_WAVE_MIN, HEAVY_WAVE_MAX, scale, 0);
 	}
+	else if (g_mutateType == 7)
+	{
+		// 暗影蚁狮波: 大体型 NPC, 每波压低数量 (2~5), 同样吃人数倍率
+		count = ScaledWaveCount(ANTGUARD_WAVE_MIN, ANTGUARD_WAVE_MAX, scale, 0);
+	}
+	else if (g_mutateType == 8)
+	{
+		// 收割者波: 产崽型, 少量即可滚成虫潮
+		count = ScaledWaveCount(HARVESTER_WAVE_MIN, HARVESTER_WAVE_MAX, scale, 0);
+	}
 	// 实时生成精英波: 在引擎验证过的合法远点直接生成目标精英 (SpawnEliteDirect)。
 	// 关键: 不再用 Entities.FindByClassname 全场扫描普通虫来变异 —— 那会把地图预刷虫
 	// (txt 的 rm_prespawn_num_uber_drones / boomers 等) 和引擎自然刷的虫一起变异,
@@ -4897,6 +5038,14 @@ function SpawnEliteDirect(t)
 	else if (t == 1)  // 武斗虫: 必须生成前写 flinchable=0 (免硬直)
 	{
 		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
+	}
+	else if (t == 7)  // 暗影蚁狮 (HL2 系 NPC, 已注册为 npc_antlionguard_normal)
+	{
+		a = SpawnAlien("npc_antlionguard_normal", pos);
+	}
+	else if (t == 8)  // 收割者
+	{
+		a = SpawnAlien("asw_harvester", pos);
 	}
 	else              // 追踪/电甲/重甲/潜猎: 普通爪虫底材
 	{
@@ -5141,6 +5290,27 @@ function MutateElite(a, t)
 		g_vipHunters[sidx] <- true;
 		SetStalkerHidden(a, true);
 	}
+	else if (t == 7)
+	{
+		// 暗影蚁狮: 血量 ANTGUARD_HP + 移速 x2 (m_flPlaybackRate 直接乘进 GetIdealSpeed)
+		// + 攻击固定 50 (伤害钩子按 g_antlions 改写); 体型略放大 + 青蓝染色便于辨识
+		a.SetMaxHealth(ANTGUARD_HP);
+		a.SetHealth(ANTGUARD_HP);
+		TrySetModelScale(a, ANTGUARD_SCALE);
+		try { EntFireByHandle(a, "Color", ANTGUARD_TINT, 0, a, a); } catch (e) {}
+		try { NetProps.SetPropFloat(a, "m_flPlaybackRate", ANTGUARD_PLAYBACK); } catch (e) {}
+		g_antlions[a.entindex()] <- a;
+		g_antlionReveal[a.entindex()] <- 0.0;
+		SetShadowAntlionHidden(a, true);
+	}
+	else if (t == 8)
+	{
+		// 超级收割者: 血量 HARVESTER_HP; 产崽上限/间隔/崽属性由 EnsureHarvesterConvars 全局下发
+		a.SetMaxHealth(HARVESTER_HP);
+		a.SetHealth(HARVESTER_HP);
+		TrySetModelScale(a, HARVESTER_SCALE);
+		g_harvesters[a.entindex()] <- a;
+	}
 	else
 	{
 		// 泰坦自爆虫 (asw_boomer 底材): 体型 2 倍, 脚踢固定 200 (OnTakeDamage 钩子按 g_eliteIdx 改写),
@@ -5175,6 +5345,135 @@ function MutateElite(a, t)
 	if (best != null)
 	{
 		try { NetProps.SetPropEntity(a, "m_hEnemy", best); } catch (e) {}
+	}
+}
+
+
+// 收割者的引擎全局 ConVar: 产崽上限/间隔、崽血量/伤害 (无 per-entity 字段, 只能全局下发)
+function EnsureHarvesterConvars()
+{
+	if (g_harvCvarsSet)
+	{
+		return;
+	}
+	g_harvCvarsSet = true;
+	try { Convars.SetValue("asw_harvester_max_critters", HARVESTER_MAX_CRITTERS); } catch (e) {}
+	try { Convars.SetValue("asw_harvester_spawn_interval", HARVESTER_SPAWN_INT); } catch (e) {}
+	try { Convars.SetValue("asw_harverter_suppress_children", 1); } catch (e) {}
+	try { Convars.SetValue("rd_parasite_defanged_health", HARVESTER_CHILD_HP); } catch (e) {}
+	try { Convars.SetValue("asw_parasite_defanged_damage", HARVESTER_CHILD_DMG); } catch (e) {}
+}
+
+// 暗影蚁狮相关全局 ConVar (引擎侧没有 per-entity 字段)
+//   sk_antlionguard_dmg_charge / dmg_shove: 冲撞 / 近战伤害 (FCVAR_CHEAT, 挑战允许写)
+//   asw_shieldbug_knockdown_force: 撞倒的水平力度 —— 同一个 ConVar 也被电甲虫(盾虫)
+//   的近战撞倒使用, 所以电甲虫撞人也会一起变强 (全局副作用)。
+function EnsureAntlionConvars()
+{
+	if (g_antCvarsSet)
+	{
+		return;
+	}
+	g_antCvarsSet = true;
+	try { Convars.SetValue("sk_antlionguard_dmg_charge", ANTGUARD_CHARGE_DMG); } catch (e) {}
+	try { Convars.SetValue("sk_antlionguard_dmg_shove", ANTGUARD_MELEE_DMG); } catch (e) {}
+	try { Convars.SetValue("asw_shieldbug_knockdown_force", ANTGUARD_KNOCK_FORCE); } catch (e) {}
+}
+
+// 精英收割者死亡爆崽: 在尸体周围圆形撒 count 只 xenomite (asw_parasite_defanged)
+function SpawnHarvesterDeathBurst(pos, count)
+{
+	for (local i = 0; i < count; i++)
+	{
+		local ang = RandomFloat(0.0, 6.2831853);
+		local r = RandomFloat(HARVESTER_BURST_R_MIN, HARVESTER_BURST_R_MAX);
+		local cpos = Vector(pos.x + cos(ang) * r, pos.y + sin(ang) * r, pos.z + 24.0);
+		local c = SpawnAlien("asw_parasite_defanged", cpos);
+		if (c != null)
+		{
+			try { c.ChaseNearestMarine(); } catch (e) {}
+		}
+	}
+}
+
+// 超级收割者手动产崽: 引擎产仔动画 (laying_egg) 本身有 1~2 秒, 光改
+// asw_harvester_spawn_interval 只能去掉动画后的冷却, 达不到 0.3 秒;
+// 这里抑制引擎自动产仔 (asw_harverter_suppress_children=1), 由脚本每 0.3 秒直产一只, 上限 40。
+function TickSuperHarvester(now)
+{
+	if (g_escortDone) { return; }
+	if (g_harvManualOff) { return; }   // 已回退引擎原生产仔
+
+	// 清理已不属于任何活收割者的孤儿产仔计时/句柄表
+	local orphan = [];
+	foreach (hidx, t in g_harvKidNext)
+	{
+		if (!(hidx in g_harvesters)) { orphan.append(hidx); }
+	}
+	foreach (hidx in orphan)
+	{
+		delete g_harvKidNext[hidx];
+		if (hidx in g_harvKids) { delete g_harvKids[hidx]; }
+	}
+
+	local dead = [];
+	foreach (hidx, h in g_harvesters)
+	{
+		if (h == null || !h.IsValid() || h.GetHealth() <= 0)
+		{
+			dead.append(hidx);
+			continue;
+		}
+		local kids = (hidx in g_harvKids) ? g_harvKids[hidx] : [];
+		local alive = [];
+		foreach (k in kids)
+		{
+			if (k != null && k.IsValid() && k.GetHealth() > 0) { alive.append(k); }
+		}
+		g_harvKids[hidx] = alive;
+		if (!(hidx in g_harvKidNext))
+		{
+			g_harvKidNext[hidx] = now + HARVESTER_SPAWN_INT;
+			continue;
+		}
+		if (now < g_harvKidNext[hidx]) { continue; }
+		g_harvKidNext[hidx] = now + HARVESTER_SPAWN_INT;
+		if (alive.len() >= HARVESTER_MAX_CRITTERS) { continue; }
+		// 产崽点必须落在 1.8 倍体型的外壳之外: 原来 ±24 单位会生成在收割者体内,
+		// 崽被挤在碰撞体里, 看起来就像"根本没产崽"。改为圆周散布 + 抬高靠重力落地。
+		local org = h.GetOrigin();
+		local ang = RandomFloat(0.0, 6.2831853);
+		local rad = RandomFloat(HARVESTER_KID_RMIN, HARVESTER_KID_RMAX);
+		local cpos = Vector(org.x + cos(ang) * rad, org.y + sin(ang) * rad, org.z + HARVESTER_KID_LIFT);
+		local c = SpawnAlien("asw_parasite_defanged", cpos);
+		if (c != null)
+		{
+			alive.append(c);
+			g_harvSpawnFail = 0;
+			if (g_harvSpawnLogged < 6)
+			{
+				g_harvSpawnLogged++;
+				try { printl("[护送][收割者] 产崽 #" + c.entindex() + " hp=" + c.GetHealth() + " 存活=" + alive.len()); } catch (e) {}
+			}
+			try { c.ChaseNearestMarine(); } catch (e) {}
+		}
+		else
+		{
+			// 脚本创建不出来 -> 关掉抑制, 交还引擎原生产仔 (动画节奏, 约 1 秒 1 只)
+			g_harvSpawnFail++;
+			if (g_harvSpawnFail >= 8)
+			{
+				try { Convars.SetValue("asw_harverter_suppress_children", 0); } catch (e) {}
+				g_harvManualOff = true;
+				try { printl("[护送][收割者] 脚本产崽连续失败, 已回退引擎原生产仔"); } catch (e) {}
+			}
+		}
+	}
+	foreach (hidx in dead)
+	{
+		delete g_harvesters[hidx];
+		if (hidx in g_harvKidNext) { delete g_harvKidNext[hidx]; }
+		if (hidx in g_harvKids) { delete g_harvKids[hidx]; }
 	}
 }
 
@@ -5508,6 +5807,40 @@ function TickMeleeTables(now)
 		{
 			delK.append(idx);
 		}
+	}
+
+	// 暗影蚁狮: m_flPlaybackRate 会被逐段动作重写, 每 0.5 秒补写一次 2 倍速;
+	// 同时清理已死亡 / 失效句柄
+	local delA = [];
+	foreach (idx, a in g_antlions)
+	{
+		if (a == null || !a.IsValid() || a.GetHealth() <= 0)
+		{
+			delA.append(idx);
+		}
+		else
+		{
+			try { NetProps.SetPropFloat(a, "m_flPlaybackRate", ANTGUARD_PLAYBACK); } catch (e) {}
+		}
+	}
+	foreach (idx in delA)
+	{
+		delete g_antlions[idx];
+		if (idx in g_antlionReveal) { delete g_antlionReveal[idx]; }
+	}
+
+	// 收割者: 清理死亡/失效句柄
+	local delHr = [];
+	foreach (idx, a in g_harvesters)
+	{
+		if (a == null || !a.IsValid() || a.GetHealth() <= 0)
+		{
+			delHr.append(idx);
+		}
+	}
+	foreach (idx in delHr)
+	{
+		delete g_harvesters[idx];
 	}
 	foreach (idx in delK)
 	{
@@ -5960,6 +6293,33 @@ function TickBeaconDeploy(now)
 //   STALKER_ALPHA == 0 -> kRenderNone(10) 完全不渲染 (连阴影都没有)
 //   STALKER_ALPHA >  0 -> kRenderTransAlpha(4) + 半透明, 隐约可见轮廓
 // 显形由伤害钩子调 SetStalkerHidden(a, false) 触发, TickStalkers 到点后重新隐身。
+// 暗影蚁狮隐身: kRenderNone(10) 完全不可见; 受击时切回 0 显形, 到点再隐藏。
+// 不复用 SetStalkerHidden —— 后者在夜视镜开启时会强制显形, 而暗影蚁狮要求"只有受伤才显形"。
+function SetShadowAntlionHidden(a, hidden)
+{
+	if (a == null || !a.IsValid()) { return; }
+	local mode = hidden ? 10 : 0;
+	local alpha = hidden ? 0 : 255;
+	try { NetProps.SetPropInt(a, "m_nRenderMode", mode); } catch (e) {}
+	try { EntFireByHandle(a, "Alpha", "" + alpha, 0, a, a); } catch (e) {}
+}
+
+// 暗影蚁狮: 受击显形 SHADOW_REVEAL_SECS 秒后恢复隐身 (主循环每帧检查, 做到"立刻")
+function TickShadowAntlion(now)
+{
+	if (g_antlions.len() == 0) { return; }
+	foreach (idx, a in g_antlions)
+	{
+		if (a == null || !a.IsValid() || a.GetHealth() <= 0) { continue; }
+		local rt = (idx in g_antlionReveal) ? g_antlionReveal[idx] : 0.0;
+		if (rt > 0.0 && now >= rt)
+		{
+			g_antlionReveal[idx] = 0.0;
+			SetShadowAntlionHidden(a, true);
+		}
+	}
+}
+
 function SetStalkerHidden(a, hidden)
 {
 	if (a == null || !a.IsValid())
@@ -6466,6 +6826,18 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	{
 		return damage;
 	}
+	// 暗影蚁狮: 受击立刻显形 (到点由 TickShadowAntlion 恢复隐身)
+	try
+	{
+		local avidx = victim.entindex();
+		if (avidx in g_antlions)
+		{
+			g_antlionReveal[avidx] = Time() + SHADOW_REVEAL_SECS;
+			SetShadowAntlionHidden(victim, false);
+		}
+	}
+	catch (eA) {}
+
 	// 记录本击来源 (哨戒塔/哨戒炮 -> entity_killed 跳过计分)。
 	// 必须放在最前面: 下面多个伤害倍率分支会提前 return, 放后面会漏记。
 	try
@@ -6763,6 +7135,37 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		catch (e) {}
 	}
 
+	// 暗影蚁狮: 伤害数值由引擎原生 ConVar 给出 (EnsureAntlionConvars 下发)
+	//   冲撞 = ANTGUARD_CHARGE_DMG(80, 原版 20) / 近战 = ANTGUARD_MELEE_DMG(30, 原版 10)
+	// 引擎里冲撞与近战都打 DMG_CLUB(128), 钩子内无法区分, 所以这里不改写数值, 只把
+	// 护甲层/V45 减伤乘上去 (写死一个数会把 80 和 30 抹平成同一个值)。
+	if (attacker != null && attacker.IsValid())
+	{
+		try
+		{
+			if (attacker.entindex() in g_antlions)
+			{
+				if (((damageType & 4) != 0) || ((damageType & 128) != 0))
+				{
+					return FinishDamage(victim, attacker, damage * armorMul);
+				}
+			}
+		}
+		catch (e) {}
+	}
+
+	// 精英收割者: 接触伤害固定 20 (原版 5; 走 DMG_SLASH=4)
+	if (attacker != null && attacker.IsValid())
+	{
+		try
+		{
+			if ((attacker.entindex() in g_harvesters) && ((damageType & 4) != 0))
+			{
+				return FinishDamage(victim, attacker, HARVESTER_TOUCH_DMG * armorMul);
+			}
+		}
+		catch (e) {}
+	}
 	// 潜猎虫: 伤害 = 普通爪虫 x1.2, 打错人同样立刻纠偏仇恨 (与追踪虫同一套"优先咬 VIP"口径)
 	if (attacker != null && attacker.IsValid())
 	{
@@ -6916,6 +7319,22 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		}
 	}
 
+	// 精英收割者死亡: 引擎自带 4~6 只 xenomite, 这里补到总量 10~20
+	try
+	{
+		local hvidx = victim.entindex();
+		if ((hvidx in g_harvesters) && (victim.GetHealth() - damage) <= 0)
+		{
+			delete g_harvesters[hvidx];
+			local isBigBlast = (((damageType & 64) != 0) && (damage > 125.0));
+			local targetN = RandomInt(HARVESTER_DEATH_MIN, HARVESTER_DEATH_MAX);
+			local extra = isBigBlast ? targetN : (targetN - 5);
+			if (extra < 0) { extra = 0; }
+			SpawnHarvesterDeathBurst(victim.GetOrigin(), extra);
+		}
+	}
+	catch (e) {}
+
 	// 哨戒塔伤害不折算积分 (哨戒塔消耗靠购买时的积分, 击杀也不给分, 见 IsPlayerSource)
 
 	return damage * armorMul;
@@ -7017,6 +7436,19 @@ function OnGameEvent_player_say(params)
 	local hPlayer = GetPlayerFromUserID(params["userid"]);
 	if (hPlayer == null || !hPlayer.IsValid())
 	{
+		return;
+	}
+
+	// 购买限制: 阵亡 / 倒地 / 观战(含中途加入未获得陆战队) 一律禁止发出任何购买或操作指令
+	local buyMarine = GetMarineOfPlayer(hPlayer);
+	if (buyMarine == null || !buyMarine.IsValid())
+	{
+		ReplyBN(hPlayer, "你当前无法操作（已阵亡或正在观战）", "You cannot act right now (dead or spectating)");
+		return;
+	}
+	if (buyMarine.GetHealth() <= 0 || TryGetInt(buyMarine, "m_bKnockedOut", 0) != 0)
+	{
+		ReplyBN(hPlayer, "你当前无法购买（阵亡或倒地中）", "You cannot buy right now (dead or downed)");
 		return;
 	}
 

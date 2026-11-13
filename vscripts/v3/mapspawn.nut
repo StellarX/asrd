@@ -1,14 +1,15 @@
 // ============================================================================
-//  [AS:RD] /fh 复活 + /zs 自杀 + 管理员 /smfh 复活 + /asft 开关
-//  （/tp 传送到最近队友：已暂时禁用，见 ::g_ASRD_TP_Enabled）
+//  [AS:RD] /zs 自杀 + 管理员 /asft 开关（FH 复活与 /tp 均已禁用）
+//  （FH: /fh /smfh /fhb 见 ::g_ASRD_FH_Enabled；/tp 见 ::g_ASRD_TP_Enabled）
 //  部署: 替换 <游戏目录>\reactivedrop\scripts\vscripts\mapspawn.nut
 //  （单文件自包含; 不在运行时 Include 其它脚本, 避免多脚本加载不可靠）
 //
 //  规则:
+//    - 【当前已禁用】FH 复活 /fh /smfh /fhb + /tp 传送；实现保留，改开关常量即恢复
 //    - /fh 、/tp  每名玩家每局各一次; 本关重新开始(任务重开)时自动重置
 //    - /zs 自杀: 存活且未倒地 -> 变为倒地; 已倒地 -> 血量扣至 1 并走引擎死亡流程
 //      （/zs 不受 /asft 开关限制, 不限次数）
-//    - 每 90 秒全服广播一次 "输入 /fh 可复活一次，输入 /zs 自杀。"
+//    - 每 90 秒全服广播一次 "输入/zs可自杀"
 //    - /tp 只传送到最近的"存活且未倒地"队友旁（倒地可被扶起的状态不算有效目标）
 //      【当前已暂时禁用, 恢复: 把 ::g_ASRD_TP_Enabled 改回 true】
 //      落点由 ASRD_FindSafeStandPos 定：照抄引擎刷怪的 ValidSpawnPoint + DropToFloor
@@ -58,6 +59,9 @@ try {
         _fhSwitchRead = "1";
 } catch(e) {}
 ::g_ASRD_PlayerCommandsEnabled <- (_fhSwitchRead == "1");
+// FH 复活功能总开关；false = 禁用 /fh、/smfh、/fhb（含 ! 前缀），改回 true 即恢复。
+// 只拦聊天命令入口，底层 ResurrectMarine 仍供 /joi 中途加入使用。
+::g_ASRD_FH_Enabled <- false;
 // /tp（传送到最近队友）总开关；false = 暂时禁用，改回 true 即恢复。
 // 只影响普通玩家 /tp; 管理员定向传送 /tp1 /tp2 不受影响。
 ::g_ASRD_TP_Enabled <- false;
@@ -742,7 +746,7 @@ function DoTP(hPlayer)
     }
     if (!IsAlive(hPlayer))
     {
-        Chat(hPlayer.GetPlayerName() + "：当前状态不可传送，请先输入 /fh 复活");
+        Chat(hPlayer.GetPlayerName() + "：当前状态不可传送");
         return;
     }
     local isAdmin = IsAdmin(hPlayer);
@@ -783,19 +787,19 @@ function DoTP(hPlayer)
 //    SetHealth(GetMaxHealth()-10) + SetKnockedOut(true)，会触发 marine_incapacitated）
 //  - 已倒地       -> 血量扣至 1，再用致命伤走引擎死亡流程
 //    （直接 SetHealth(0) 不会触发 Event_Killed / 阵亡结算，所以必须 TakeDamage）
-//  - 已阵亡       -> 提示用 /fh
+//  - 已阵亡       -> 提示已阵亡（FH 已禁用，不再引导 /fh）
 // 不受 /asft 开关限制，不限次数。
 function DoZS(hPlayer)
 {
     if (!IsAlive(hPlayer))
     {
-        Chat(hPlayer.GetPlayerName() + "：当前已阵亡，输入 /fh 可复活一次");
+        Chat(hPlayer.GetPlayerName() + "：当前已阵亡（复活功能已禁用）");
         return;
     }
     local my = ::g_tPlayerMarineList[hPlayer];
     if (my == null || !my.IsValid() || my.GetHealth() <= 0)
     {
-        Chat(hPlayer.GetPlayerName() + "：当前已阵亡，输入 /fh 可复活一次");
+        Chat(hPlayer.GetPlayerName() + "：当前已阵亡（复活功能已禁用）");
         return;
     }
 
@@ -804,7 +808,7 @@ function DoZS(hPlayer)
         my.SetHealth(1);
         // 64 = DMG_BLAST；引擎对已倒地者会 SetKnockedOut(false) 后 Event_Killed
         try { my.TakeDamage(99999.0, 64, null); } catch(e) {}
-        Chat(hPlayer.GetPlayerName() + "：已阵亡，输入 /fh 可复活一次");
+        Chat(hPlayer.GetPlayerName() + "：已阵亡（复活功能已禁用）");
         return;
     }
 
@@ -904,6 +908,7 @@ function DoAdminResurrect(hAdmin, targetText)
 }
 
 // /asft on|off：控制普通玩家 /fh /tp 是否可用；管理员自己不受限
+// 注意：/fh /tp 另有脚本总开关（g_ASRD_FH_Enabled / g_ASRD_TP_Enabled），总开关关闭时此设置不生效
 function DoASFT(hAdmin, arg)
 {
     arg = arg.tolower();
@@ -911,7 +916,7 @@ function DoASFT(hAdmin, arg)
     {
         ::g_ASRD_PlayerCommandsEnabled = true;
         try { StringToFile("asrd_fh_switch.txt", "1"); } catch(e) {}
-        ClientPrint(hAdmin, 3, "开启 fh tp");
+        ClientPrint(hAdmin, 3, "开启 fh tp（总开关当前禁用，此设置暂不生效）");
     }
     else if (arg == "off" || arg == "0" || arg == "disable")
     {
@@ -921,7 +926,7 @@ function DoASFT(hAdmin, arg)
     }
     else
     {
-        ClientPrint(hAdmin, 3, hAdmin.GetPlayerName() + "：当前普通玩家 /fh /tp = " + (::g_ASRD_PlayerCommandsEnabled ? "开" : "关") + "（用法 /asft on | off）");
+        ClientPrint(hAdmin, 3, hAdmin.GetPlayerName() + "：当前普通玩家 /fh /tp = " + (::g_ASRD_PlayerCommandsEnabled ? "开" : "关") + "（用法 /asft on | off；/fh /tp 总开关当前禁用）");
     }
 }
 
@@ -1255,6 +1260,17 @@ function OnGameEvent_player_say(params)
 
     local trimmed = TrimSpace(params["text"].tolower());
 
+    // FH 复活功能总禁用：/fh、/smfh、/fhb（含 ! 前缀）统一在此拦截，
+    // 不再进入任何复活分支；其余命令不受影响。
+    if (!::g_ASRD_FH_Enabled &&
+        (trimmed.find("/fh") == 0    || trimmed.find("!fh") == 0 ||
+         trimmed.find("/smfh") == 0  || trimmed.find("!smfh") == 0 ||
+         trimmed.find("/fhb") == 0   || trimmed.find("!fhb") == 0))
+    {
+        ClientPrint(hPlayer, 3, hPlayer.GetPlayerName() + "：FH 复活功能已禁用");
+        return;
+    }
+
     // 管理员命令
     if (trimmed.find("/smfh") == 0 || trimmed.find("!smfh") == 0)
     {
@@ -1347,12 +1363,11 @@ function OnGameEvent_player_say(params)
 }
 
 // ============================================================================
-//  定时提示：每 90 秒全服广播一次 /fh /zs 用法
-//  本文件原本没有周期性的 FH 提示（只有 /fh /smfh 触发时的即时公告），此处补上。
+//  定时提示：每 90 秒全服广播一次 /zs 用法（FH 已禁用，文案不再提 /fh）
 //  用 logic_timer + OnTimer，回调放实体脚本作用域（不依赖闭包变量）。
 // ============================================================================
 ::g_ASRD_FH_HINT_INTERVAL <- 90.0;
-::g_ASRD_FH_HINT_TEXT    <- "输入 /fh 可复活一次，输入 /zs 自杀。";
+::g_ASRD_FH_HINT_TEXT    <- "输入/zs可自杀";
 
 function ASRD_SetupHintTimer()
 {
