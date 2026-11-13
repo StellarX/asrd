@@ -8,7 +8,7 @@
 //      倒地是 VIP 特权 (仅第一次血量归零时倒地, 倒地后引擎原生流血, 耗尽则任务失败;
 //      其他玩家血量归零直接阵亡, 不存在倒地状态); VIP 彻底阵亡 = 任务失败
 //    - 护送激励: 全队 HUD 实时血量
-//    - 定向刷虫: 每隔 5~15 秒 (随机) 刷一波精英 (任务节点期间 5 秒),
+//    - 定向刷虫: 每隔 10~15 秒 (随机) 刷一波精英 (任务节点期间 5 秒),
 //      从 6 种精英中随机一种 (红巨/电甲/蓝巨/追踪/自爆/寄生);
 //      用 SpawnAlienAuto 实时生成于引擎合法 nav 点, 与原版 horde 节奏解耦;
 //      刷怪点远离玩家且不在视线内
@@ -40,7 +40,7 @@ COST_AMMO    <- 100;
 
 // ── 强化等级 ────────────────────────────────────────────
 POWER_MAX_LEVEL   <- 5;
-POWER_HP_STEP     <- 50;    // 每级 +50 最大血量
+POWER_HP_STEP     <- 25;    // 每级 +25 最大血量
 POWER_SCALE_STEP  <- 0.1;   // 每级体型 +0.1
 POWER_SPEED_STEP  <- 0.1;   // 每级移速 +0.1
 CAM_BASE          <- 412;   // 视角高度基准相机距离 (游戏原生默认)
@@ -99,7 +99,7 @@ SLIP_PUSH_UP              <- 300.0;  // 上抛速度 (slip.nut 原值 300)
 // 用 Director.SpawnAlienAuto 在引擎合法 nav 点实时生成普通虫 (不碰 horde 计时器,
 // 与原版刷怪解耦; 引擎选点带路线校验, 绝不卡墙/卡地板), 再把虫变异成精英
 // (改染色/体型/血量/特效, 见 drone_mutation 同款做法)
-PRESSURE_MIN_INTERVAL <- 5.0;     // 刷虫间隔: 5~15 秒随机 (Hordes 高刷版)
+PRESSURE_MIN_INTERVAL <- 10.0;    // 刷虫间隔: 10~15 秒随机 (Hordes 高刷版)
 PRESSURE_MAX_INTERVAL <- 15.0;
 // 任务节点 (黑客/开门) 期间的高频刷虫
 PRESSURE_RUSH_INTERVAL <- 5.0;    // 任务节点期间: 每 5 秒一波 (替代 5~15)
@@ -110,7 +110,7 @@ RUSH_WINDOW_SECONDS    <- 15.0;  // 事件型节点 (按钮/焊接门) 触发的
 //  门的 m_eDoorState 非 SendProp, VScript 读不到"正在开门", 故纯等待用事件窗口近似。
 ELITE_HP              <- 300;     // 电甲虫血量
 RED_GIANT_HP          <- 1000;    // 武斗虫血量
-BLUE_GIANT_HP         <- 3000;    // 重甲虫血量
+BLUE_GIANT_HP         <- 5000;    // 重甲虫血量
 BLUE_GIANT_SPEED_MULT <- 0.5;     // 重甲虫移速倍率 (m_fSpeedScale, 原速 50%)
 BLUE_GIANT_SCALE      <- 1.5;     // 重甲虫体型倍数
 BLUE_GIANT_DMG        <- 50.0;    // 重甲虫近战固定伤害 (原版爪虫 15; 直接写绝对值, 不吃难度缩放)
@@ -135,6 +135,7 @@ STALKER_REVEAL_SECS   <- 2.0;     // 被打中后显形时长 (秒), 超时重�
 TRACKER_HP            <- 250;     // 追踪虫血量
 TRACKER_SPEED_MULT    <- 2.0;     // 追踪虫移速倍率 (m_fSpeedScale, 原版 2 倍)
 TRACKER_DMG_MULT      <- 2.0;     // 追踪虫攻击力倍数 (近战伤害, 走 OnTakeDamage_Alive_Any 钩子)
+STALKER_DMG_MULT      <- 1.2;     // 潜猎虫攻击力倍数 (近战伤害 = 普通爪虫 x1.2, 走同钩子)
 // 追踪虫色调 (EntFire "Color" 输入写的是 m_clrRender, 引擎按**乘色**渲染,
 // 只能压通道不能提亮 —— 所以"白里偏黄"几乎看不出差别, 是方向错了)。
 // 虫族本体贴图大约 (120,110,70) 暖橄榄绿, 乘色后:
@@ -151,8 +152,8 @@ SLEEPER_HP             <- 20000;   // 血量
 SLEEPER_SPEED_MULT     <- 1.1;     // 惊醒后移速: 普通虫 1.1 倍 (m_fSpeedScale)
 SLEEPER_DORMANT_SPEED  <- 0.0;     // 未惊醒时移速 0 -> 原地静止, 不跟随玩家
 SLEEPER_SCALE          <- 1.3;     // 体型: 普通虫 1.3 倍
-SLEEPER_TINT           <- "45 45 45"; // 淡黑 (EntFire Color 写 m_clrRender, 引擎按乘色渲染;
-                                       // 0 0 0 会乘成全黑; 70 偏浅, 45 是能看出轮廓又不刺眼的深灰)
+SLEEPER_TINT           <- "0 0 0";     // 全黑 (EntFire Color 写 m_clrRender, 引擎按乘色渲染;
+                                       // 三通道全 0 = 纯黑剪影, 只靠轮廓和场景遮挡辨认)
 SLEEPER_RAGE_ANIM       <- "roar";             // 发怒动作: 爪虫模型的序列名 (activity=ACT_ALIEN_SHOVER_ROAR)
 SLEEPER_RAGE_MIN        <- 0.9;                // 发怒动作最短停留 (秒)
 SLEEPER_RAGE_MAX        <- 2.4;                // 最长停留 (秒), 按序列实际时长取, 超了截断
@@ -246,9 +247,9 @@ BOOMER_WAVE_MIN       <- 2;       // 自爆虫波数量下限 (炮弹太多会�
 BOOMER_WAVE_MAX       <- 5;       // 自爆虫波数量上限
 PARASITE_WAVE_MIN     <- 20;      // 寄生虫波单独放量下限 (原版 25 血好清, 走"虫潮"定位)
 PARASITE_WAVE_MAX     <- 60;      // 寄生虫波单独放量上限
-PARASITE_WAVE_CAP     <- 60;      // 寄生虫波数量硬上限: 人数倍率再高也不超过该值
-                                 // (0.5x=10~30, 1.0x=20~60, 2.0x=40~60, 不刷出上百只卡服)
-HEAVY_WAVE_MIN        <- 2;       // 重甲虫波数量下限 (与泰坦自爆虫同为低量波: 3000 血 + 撞倒)
+PARASITE_WAVE_CAP     <- 40;      // 寄生虫波数量硬上限: 人数倍率再高也不超过该值
+                                 // (0.5x=10~30, 1.0x=20~40, 1.5x=30~40, 不刷出过多卡服)
+HEAVY_WAVE_MIN        <- 2;       // 重甲虫波数量下限 (与泰坦自爆虫同为低量波: 5000 血 + 撞倒)
 HEAVY_WAVE_MAX        <- 5;       // 重甲虫波数量上限
 
 // ── 按在场人数缩放刷怪数量 (观战 / 旁观等待者不计入) ──
@@ -256,15 +257,15 @@ HEAVY_WAVE_MAX        <- 5;       // 重甲虫波数量上限
 // 旁观等待者、bot 都不算 (见 CountPlayers 注释)。每波生成时实时读取,
 // 中途有人加入 / 退出, 下一波立即按新人数生效。
 SPAWN_SCALE_LOW_MAX_PLAYERS  <- 3;    // <= 3 人  -> 0.5 倍 (压力减半)
-SPAWN_SCALE_MID_MAX_PLAYERS  <- 6;    // 4 ~ 6 人 -> 1.0 倍 (基准); > 6 人 -> 2.0 倍
+SPAWN_SCALE_MID_MAX_PLAYERS  <- 6;    // 4 ~ 6 人 -> 1.0 倍 (基准); > 6 人 -> 1.5 倍
 SPAWN_SCALE_LOW              <- 0.5;
 SPAWN_SCALE_MID              <- 1.0;
-SPAWN_SCALE_HIGH             <- 2.0;
+SPAWN_SCALE_HIGH             <- 1.5;
 BOOMER_SCALE          <- 2.0;     // 自爆虫体型倍数
 BOOMER_HP             <- 8000;    // 自定义精英自爆虫血量 (仅脚本 MutateElite 变异体, 不改原版 asw_boomer_health)
 BOOMER_MELEE_DMG      <- 200.0;   // 精英自爆虫脚踢固定伤害 (原版 sk_asw_boomer_melee_damage 4~6)
                                   // 小炸弹爆炸伤害保持原版 55, 钩子里遇 DMG_BLAST 直接原样放过
-BOOMER_EXTRA_BLOBS    <- 54;      // 自爆虫死亡时额外生成的炮弹数 (引擎最多 8 只, 8+54=62)
+BOOMER_EXTRA_BLOBS    <- 36;      // 自爆虫死亡时额外生成的炮弹数 (引擎最多 8 只, 8+36=44)
 // 脚本补的炮弹要对齐引擎炮弹数值, 否则会走 CASW_Boomer_Blob::Spawn 的默认值 80 伤害 / 165 半径
 // (asw_boomer_blob.cpp:71-72); 引擎走的是 Boomer_Blob_Create 传入的
 // sk_asw_boomer_bomb_damage(默认 55) 与 keyvalue radius(240) (asw_boomer.cpp:317-318)
@@ -347,14 +348,14 @@ SHOCK_ARMOR_DURATION <- 12.0;   // asw_electrified_armor_duration 默认值 (秒
 SHOCK_ARMOR_MIN_REMAIN <- 6.5;  // 兜底判据: 剩余时间 > 该值才算"玩家主动使用" (眩晕雷只写 6 秒)
 
 // ── 夜视镜 (asw_weapon_night_vision) 强化 ──
-// ① 时长 x2 由 txt 的 asw_night_vision_duration=40 实现 (引擎默认 20)。
+// ① 时长 30 秒由 txt 的 asw_night_vision_duration=30 实现 (引擎默认 20)。
 // ② 开启期间梦魇虫 / 潜猎虫的隐身对全队失效 (渲染是服务器端状态, 恢复渲染即全员可见);
 //    关掉夜视镜 (或电量耗尽自动关) 后隐身立即恢复 —— 见 SetStalkerHidden。
 //    是否"开启中"读 SendPropBool m_bVisionActive (asw_weapon_night_vision.cpp:26/33)。
-// ③ 开启期间每秒一次定点轰炸: 优先梦魇虫 / 潜猎虫, 否则随机一只虫。
+// ③ 开启期间每 5 秒一次定点轰炸: 优先梦魇虫 / 潜猎虫, 否则随机一只虫。
 //    爆炸视觉与范围沿用 FG-01 手雷 (asw_skill_grenades_radius 默认 280),
 //    对虫族 1000 伤害, 对玩家 / 陆战队员不造成任何伤害。
-NV_BOMB_INTERVAL <- 3.0;    // 轰炸间隔 (秒) —— 每次只炸一发
+NV_BOMB_INTERVAL <- 5.0;    // 轰炸间隔 (秒) —— 每次只炸一发
 NV_BOMB_RADIUS   <- 280.0;  // 爆炸半径 (FG-01 手雷默认 grenades_radius_base)
 NV_BOMB_DMG      <- 500.0;  // 对虫族伤害 (对玩家免伤)
 NV_BOMB_RANGE    <- 800.0;  // 只炸夜视玩家这个距离内的虫 (不再全图)
@@ -396,7 +397,7 @@ PO_INF_WEAPON <- {
 };
 // 慢速回填: 数值 = 补满一次弹匣需要的秒数 (每发间隔 = 0.1 + 数值 / 总备弹)
 PO_REGEN_INTERVAL <- {
-	asw_weapon_mines = 125, asw_weapon_electrified_armor = 95, asw_weapon_freeze_grenades = 70,
+	asw_weapon_mines = 125, asw_weapon_electrified_armor = 148, asw_weapon_freeze_grenades = 70,
 	asw_weapon_grenades = 75, asw_weapon_laser_mines = 150, asw_weapon_tesla_trap = 40,
 	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 60,
 	asw_weapon_heal_grenade = 60, asw_weapon_gas_grenades = 125,
@@ -486,23 +487,51 @@ AUTO_DROPS <- [
 	{ cls = "asw_weapon_jump_jet",       name = "喷气背包",            name_en = "Jetpack" }
 ];
 
-// ── HUD ────────────────────────────────────────────────
-// rd_hud_vscript 每个实体仅支持 1 个字符串 (索引 0, 见 rd_hud_vscript_shared.cpp),
-// 故每行一个实体。行数动态: 0 积分 / 1 强化 / 2 护甲 / 3.. 护送 (每位 VIP 独占一行,
-// 多 VIP 时换行显示) / 末行 护盾。护送人数变化时 EnsureHuds 整组重建。
+// ── HUD (纯服务端实现, 玩家本机不需要装任何文件) ────────────────
+// rd_hud_vscript 的 client_vscript 只是文件名: 客户端在 OnDataChanged 里
+// 用 filesystem->ReadFile("scripts/vscripts/<name>", "GAME", ...) 从**玩家本机**加载,
+// 服务器 VPK 不会推给客户端。所以这里只能用游戏本体自带的通用脚本:
+//   rd_hudscript_text.nut      文本, '|' 分段, 每段 5 int(r,g,b,a,字体) + 2 float(x,y 比例)
+//   rd_hudscript_rectangle.nut 背景, SetInt(62, 数量), 每个 4 int + 4 float(比例)
+// 两者 SetInt(63,1) + SetEntity(0, marine) => 只画给正在控制该陆战队的玩家。
+// 硬限制: m_szDataString 256 字节; int 数组 0..63 且 63 被过滤位占用
+//         => 最多 12 段文本 (5*11+4=59), 拼接总长 <= 250 字节。
+HUD_MAX_LINES  <- 12;
+HUD_MAX_BYTES  <- 250;
+HUD_LINE_BYTES <- 48;
+HUD_FONT       <- 10;      // Fonts_t[10] = DefaultMedium
+HUD_TEXT_X     <- 0.025;
+HUD_TEXT_Y0    <- 0.153;   // = 0.045 + 4*0.027, 整体下移 4 行以避开左上角原版任务信息
+HUD_TEXT_DY    <- 0.027;
+HUD_BG_X0      <- 0.015;
+HUD_BG_Y0      <- 0.142;   // = 0.034 + 4*0.027, 背景框与文本同步下移
+HUD_BG_X1      <- 0.235;
+
 function HudLineNeed()
 {
-	local n = g_escorts.len();
-	if (n < 1)
+	return 2;   // [0] 文本 / [1] 背景矩形, 与护送人数无关, 不再整组重建
+}
+
+// 单行净化: '|' 会破坏官方脚本的分段, 换成 '/'; 过长的玩家名按字节截断
+function HudSafeLine(s)
+{
+	local out = s;
+	local p = out.find("|");
+	while (p != null)
 	{
-		n = 1;   // 无护送目标时保留 1 个护送空行, 行结构稳定
+		out = out.slice(0, p) + "/" + out.slice(p + 1);
+		p = out.find("|");
 	}
-	return 4 + n;
+	if (out.len() > HUD_LINE_BYTES)
+	{
+		out = out.slice(0, HUD_LINE_BYTES - 3) + "...";
+	}
+	return out;
 }
 
 // ── 运行时状态 ──────────────────────────────────────────
 g_points       <- POINTS_START;
-g_huds         <- {};       // player entindex -> [HudLineNeed() 个 rd_hud_vscript]
+g_huds         <- {};       // player entindex -> [文本, 背景] 两个 rd_hud_vscript
 g_hudAt        <- 0.0;
 g_powerAt      <- 0.0;
 g_lastTick     <- 0.0;
@@ -510,11 +539,11 @@ g_nextAutoDrop <- 0.0;
 g_nukeAt       <- 0.0;
 g_nukeReadyAt  <- 0.0;
 // 护送目标集合: marine 实体句柄 -> { player, name, downAt, usedDown, origMax }
-// 人数: 开局随机 1 ~ floor(玩家数/3); 选人: 完全随机
+// 人数: 单人 0 / 2~8 人 1 / 9 人及以上 2 (见 VipCount); 选人: 完全随机
 g_escorts      <- {};
 g_escortDone   <- false;
 g_failBroadcasted <- false;    // 失败播报去重: VIP 阵亡与引擎 mission_failed 都可能触发, 只播一次
-g_escortPicked <- false;    // 是否已完成过开局点名 (true 后护送名单清空 = 补选场景, 只补 1 名)
+g_escortPicked <- false;    // 是否已完成过开局点名 (true 后护送名单清空 = 补选场景, 补选人数同 VipCount 规则)
 g_escortSolo   <- false;    // 单人模式: 场上只有 1 名玩家 -> 不启用护送, 也不播护送成败文案
 g_vipBurstDone <- false;    // 保镖全灭后的 VIP 爆发是否已触发 (一次性)
 g_stimBoosted  <- {};       // 当前享受 2 倍移速的 marine 表 (entindex -> ent; 注射期间 = 全体存活队员)
@@ -544,6 +573,8 @@ g_huntTarget   <- {};       // entindex -> 上次下令追击的要员句柄 (�
 g_trackersAt   <- 0.0;      // 追杀仇恨刷新节流
 g_brawlers     <- {};       // 武斗虫 entindex -> 实体句柄 (伤害钩子按它放大近战伤害)
 g_heavies      <- {};       // 重甲虫 entindex -> 实体句柄 (命中玩家按概率撞倒)
+g_beaconDone   <- {};       // 信标投掷物 entindex -> 已处理 (避免重复部署传送)
+g_beaconTarget <- {};       // 信标投掷物 entindex -> 目标点 (同步已落地的治疗圈 trigger)
 g_knockCd      <- {};       // 玩家陆战队 entindex -> 下次允许被撞倒的时刻 (防围殴锁死)
 g_brawlersAt   <- 0.0;      // 武斗虫 / 重甲虫实体表清理节流
 g_stalkers     <- {};       // 潜猎虫 entindex -> { ent = 实体句柄, revealAt = 显形截止时刻 }
@@ -551,6 +582,8 @@ g_stalkersAt   <- 0.0;      // 潜猎虫隐身穿插检查节流
 g_tintWpn      <- {};       // 需每拍重涂染色的实体 entindex -> {r,g,b} (增强武器)
 g_sentryEnh    <- {};       // 哨戒塔底座 entindex -> true (弹药已 x4 增强)
 g_sentryFire   <- {};       // 哨戒塔炮口 entindex -> 上次压缩后的 m_fNextFireTime (射速 x2 用)
+g_sentryHit    <- {};       // 虫族 entindex -> 最后一击是否来自哨戒塔 (entity_killed 据此跳过计分)
+SENTRY_POINTS_DEBUG <- false;  // 设 true: 服务器控制台打印被排除的哨戒塔击杀 (排错用)
 g_boomers      <- {};       // 精英自爆虫 entindex -> true (死亡瞬间补生成 BOOMER_EXTRA_BLOBS 只炮弹)
 g_boomerEnt    <- {};       // 精英自爆虫 entindex -> 实体句柄 (TickBoomerDeaths 兜底检测死亡)
 g_boomerPos    <- {};       // 精英自爆虫 entindex -> 最后一个存活位置
@@ -661,7 +694,7 @@ function ErrOnce(name, e)
 // ============================================================
 function CleanupOnMissionEnd()
 {
-	// 1) 每名玩家的多行 HUD: rd_hud_vscript 带 client_vscript 引用, 数量最多
+	// 1) 每名玩家的 HUD: 文本 + 背景两个 rd_hud_vscript (均用游戏本体自带脚本)
 	foreach (idx, huds in g_huds)
 	{
 		if (huds == null)
@@ -704,6 +737,8 @@ function CleanupOnMissionEnd()
 	g_huntTarget  = {};
 	g_brawlers    = {};
 	g_heavies     = {};
+	g_beaconDone  = {};
+	g_beaconTarget = {};
 	g_knockCd     = {};
 	g_x33Until    = {};
 	g_stalkers    = {};
@@ -712,6 +747,7 @@ function CleanupOnMissionEnd()
 	g_tintWpn     = {};
 	g_sentryEnh   = {};
 	g_sentryFire  = {};
+	g_sentryHit   = {};
 	g_balls       = {};
 	g_rockets     = {};
 	g_railClip    = {};
@@ -780,6 +816,8 @@ function OnMissionStart()
 	g_escorts      = {};
 	g_vipDownCause = {};
 	g_vipAlienDown = {};
+	g_beaconDone  = {};
+	g_beaconTarget = {};
 	g_booted       = false;   // 重新走一次开局广播 + 重建购买说明 (ResetPowerLevels 幂等)
 	g_hintNext     = 0.0;      // 小贴士重新计时
 	g_hintLastIdx  = -1;
@@ -787,7 +825,7 @@ function OnMissionStart()
 
 // ============================================================
 // ── 游戏小贴士: 任务进行中每 60 秒随机全服广播一条 (双语) ──
-HINT_INTERVAL <- 60.0;   // 两条提示的间隔 (秒), 也是开局第一条的延迟
+HINT_INTERVAL <- 20.0;   // 两条提示的间隔 (秒), 也是开局第一条的延迟
 g_hintNext    <- 0.0;    // 下次广播时刻 (0 = 未初始化, 首个 Update 定为 now+间隔)
 g_hintLastIdx <- -1;     // 上一条编号 (避免连续重复同一条)
 
@@ -803,6 +841,21 @@ HINTS <- [
 	["击杀虫族获得积分，全队共享", "Killing aliens earns shared team points"],
 	["哨戒塔弹药无限、射速翻倍", "Sentries have infinite ammo and double fire rate"],
 	["输入 #3 掉落哨戒塔", "Type #3 to drop a sentry gun"],
+	["使用神射手步枪可有效对付重型虫族", "The AVK-36 Marksman Rifle is effective against heavy aliens"],
+	["使用夜视镜每 5 秒呼叫一次轨道轰炸", "Night vision calls in an orbital bombardment every 5 seconds"],
+	["夜视镜轰炸效果优先针对隐身虫族和精英怪", "Night vision bombardment prioritizes cloaked aliens and elites"],
+	["守望者步枪下挂可对付超重型虫族，但也可能对友军造成致命一击", "The pulse rifle underbarrel energy ball stops super-heavy aliens, but can be lethal to friendlies"],
+	["喜欢近战？带上拳套和增强型电锯", "Prefer melee? Bring the power fists and the enhanced chainsaw"],
+	["战术核弹冷却时间 30 秒", "The tactical nuke has a 30-second cooldown"],
+	["强化等级可提升移速、视野、近战、血量", "Upgrade levels boost speed, camera distance, melee damage and max health"],
+	["使用肾上腺素短暂提升移速", "Adrenaline briefly boosts movement speed for the whole team"],
+	["医疗信标已增强，可有效治愈大范围友军", "The heal beacon is enhanced and heals friendlies over a large area"],
+	["蜂窝和智能炸弹每枚伤害 200", "Hornet Barrage and Smart Bomb rockets deal 200 damage each"],
+	["L3a 重型护甲 3 层，消耗 1 层减伤 80%，8 秒后恢复", "L3a heavy armor has 3 layers; losing one cuts damage by 80%, and it regenerates after 8 seconds"],
+	["L3a 护甲自带电击被动效果", "L3a armor has a built-in passive electric shock"],
+	["穿戴 L3a 动力护甲可提升移速和回血速度", "Wearing L3a powered armor boosts movement speed and health regeneration"],
+	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
+	["梦魇虫和潜猎虫具备隐身能力，携带夜视镜以应对", "Nightmare aliens and stalkers can turn invisible; carry night vision to counter them"],
 	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"]
 ];
 
@@ -867,6 +920,7 @@ function Update()
 	try { TickArmorParasite(); } catch (e) { ErrOnce("armorparasite", e); }
 	try { TickShockArmor(now); } catch (e) { ErrOnce("shockarmor", e); }
 	try { TickHealBeacon(now); } catch (e) { ErrOnce("healbeacon", e); }
+	try { TickBeaconDeploy(now); } catch (e) { ErrOnce("beacondeploy", e); }
 	try { TickLandmines(now); } catch (e) { ErrOnce("landmines", e); }
 	try { TickNuke(now); } catch (e) { ErrOnce("nuke", e); }
 	try { TickNukeEta(now); } catch (e) { ErrOnce("nukeeta", e); }
@@ -944,19 +998,39 @@ function EnsureHuds()
 			}
 		}
 		huds = [];
-		for (local k = 0; k < HudLineNeed(); k++)
+		local hMarine = GetMarineOfPlayer(hPlayer);
+
+		// [0] 文本: 游戏本体自带通用脚本, 每个客户端都有
+		local hText = Entities.CreateByClassname("rd_hud_vscript");
+		if (hText != null)
 		{
-			local hHud = Entities.CreateByClassname("rd_hud_vscript");
-			if (hHud == null)
-			{
-				continue;
-			}
-			hHud.__KeyValueFromString("client_vscript", "asrd_points_hud.nut");
-			hHud.Spawn();
-			hHud.Activate();
-			hHud.SetEntity(0, hPlayer);
-			hHud.SetInt(0, k);   // 行号, 客户端 Paint 用它决定纵坐标
-			huds.append(hHud);
+			hText.__KeyValueFromString("client_vscript", "rd_hudscript_text.nut");
+			hText.Spawn();
+			hText.Activate();
+			hText.SetInt(63, 1);   // 只画给 entity(0) 对应的陆战队
+			if (hMarine != null) { hText.SetEntity(0, hMarine); }
+			huds.append(hText);
+		}
+
+		// [1] 半透明黑底: 同样是游戏本体自带脚本
+		local hBg = Entities.CreateByClassname("rd_hud_vscript");
+		if (hBg != null)
+		{
+			hBg.__KeyValueFromString("client_vscript", "rd_hudscript_rectangle.nut");
+			hBg.Spawn();
+			hBg.Activate();
+			hBg.SetInt(63, 1);
+			hBg.SetInt(62, 1);     // 画 1 个矩形
+			hBg.SetInt(0, 0);
+			hBg.SetInt(1, 0);
+			hBg.SetInt(2, 0);
+			hBg.SetInt(3, 120);
+			hBg.SetFloat(0, HUD_BG_X0);
+			hBg.SetFloat(1, HUD_BG_Y0);
+			hBg.SetFloat(2, HUD_BG_X1);
+			hBg.SetFloat(3, HUD_BG_Y0 + HUD_TEXT_DY);
+			if (hMarine != null) { hBg.SetEntity(0, hMarine); }
+			huds.append(hBg);
 		}
 		g_huds[idx] <- huds;
 	}
@@ -970,7 +1044,7 @@ function UpdateHud(now)
 	}
 	g_hudAt = now + 0.5;
 
-	// 护送行对所有玩家相同, 先拼好 (每位 VIP 独占一行, 避免 VIP 较多时一行过长)
+	// 护送行对所有玩家相同 (每位 VIP 独占一行)
 	local escortLines = [];
 	foreach (hVip, e in g_escorts)
 	{
@@ -992,78 +1066,91 @@ function UpdateHud(now)
 		}
 		escortLines.append("护送  " + seg);
 	}
-	if (escortLines.len() == 0)
-	{
-		escortLines.append("");
-	}
 
 	local hPlayer = null;
 	while ((hPlayer = Entities.FindByClassname(hPlayer, "player")) != null)
 	{
 		local idx = hPlayer.entindex();
-		if (!(idx in g_huds))
-		{
-			continue;
-		}
+		if (!(idx in g_huds)) { continue; }
 		local huds = g_huds[idx];
+		if (huds.len() < 2) { continue; }
+		local hText = huds[0];
+		local hBg = huds[1];
+		if (hText == null || !hText.IsValid()) { continue; }
 
-		// 行序: 0 积分 / 1 强化 / 2 护甲 / 3.. 护送(每 VIP 一行) / 末行 护盾
-		local lines = [];
-		lines.append("积分  " + g_points);
-
+		// 每次刷新都重绑当前陆战队: 倒地/换人/复活后 HUD 会跟着回来
 		local hMarine = GetMarineOfPlayer(hPlayer);
 		if (hMarine != null)
 		{
-			lines.append("强化  Lv." + GetPowerLevel(hMarine));
+			hText.SetEntity(0, hMarine);
+			if (hBg != null && hBg.IsValid()) { hBg.SetEntity(0, hMarine); }
+		}
 
+		local lines = [];
+		lines.append("积分  " + g_points);
+		if (hMarine != null)
+		{
+			lines.append("强化  Lv." + GetPowerLevel(hMarine));
 			local armor = FindArmor(hMarine);
 			if (armor != null)
 			{
 				local missing = TryGetInt(armor, "m_iLayersMissing", 0);
 				local left = ARMOR_LAYERS - missing;
-				if (left < 0)
-				{
-					left = 0;
-				}
+				if (left < 0) { left = 0; }
 				lines.append("护甲  " + left + "/" + ARMOR_LAYERS);
 			}
-			else
-			{
-				lines.append("");
-			}
 		}
-		else
-		{
-			lines.append("");
-			lines.append("");
-		}
-		foreach (el in escortLines)
-		{
-			lines.append(el);
-		}
-
-		local shieldLine = "";
+		foreach (el in escortLines) { lines.append(el); }
 		if (hMarine != null)
 		{
 			local midx = hMarine.entindex();
 			if (midx in g_shieldEnd)
 			{
 				local left = ((g_shieldEnd[midx].end - now) + 0.5).tointeger();
-				if (left < 0)
-				{
-					left = 0;
-				}
-				shieldLine = "护盾  " + left + " 秒";
+				if (left < 0) { left = 0; }
+				lines.append("护盾  " + left + " 秒");
 			}
 		}
-		lines.append(shieldLine);
 
-		for (local k = 0; k < lines.len() && k < huds.len(); k++)
+		// 拼成官方 text 脚本要的 '|' 单串, 严格守住 250 字节 / 12 段;
+		// 段数超过 12 会写坏 int63 过滤位, 所以必须硬截断。
+		local packed = "";
+		local n = 0;
+		foreach (line in lines)
 		{
-			local hHud = huds[k];
-			if (hHud != null && hHud.IsValid())
+			if (n >= HUD_MAX_LINES) { break; }
+			local safe = HudSafeLine(line);
+			if (safe == "") { continue; }
+			local piece = safe;
+			if (n > 0) { piece = packed + "|" + safe; }
+			if (piece.len() > HUD_MAX_BYTES) { continue; }
+			packed = piece;
+			n++;
+		}
+		hText.SetString(0, packed);
+
+		for (local k = 0; k < n; k++)
+		{
+			hText.SetFloat(2 * k, HUD_TEXT_X);
+			hText.SetFloat(2 * k + 1, HUD_TEXT_Y0 + k * HUD_TEXT_DY);
+			hText.SetInt(5 * k, 255);
+			hText.SetInt(5 * k + 1, 255);
+			hText.SetInt(5 * k + 2, 170);
+			hText.SetInt(5 * k + 3, 255);
+			hText.SetInt(5 * k + 4, HUD_FONT);
+		}
+
+		// 背景高度随行数变化; 没有内容就不画
+		if (hBg != null && hBg.IsValid())
+		{
+			if (n > 0)
 			{
-				hHud.SetString(0, lines[k]);
+				hBg.SetInt(62, 1);
+				hBg.SetFloat(3, HUD_BG_Y0 + n * HUD_TEXT_DY + 0.008);
+			}
+			else
+			{
+				hBg.SetInt(62, 0);
 			}
 		}
 	}
@@ -1341,7 +1428,7 @@ function SetPowerLevel(hMarine, lvl)
 }
 
 // 该 marine 已经应用到的强化等级 (存 marine 自身作用域)
-// 血量走"增量"而不是"基准血量 + 50 x 等级"重算: 后者的基准缓存一旦被重置
+// 血量走"增量"而不是"基准血量 + 25 x 等级"重算: 后者的基准缓存一旦被重置
 // (GetCommander 在 player / marine 之间切换时 holder 变了), 就会把已经强化过的
 // 血量当成新基准, 导致高级时血量暴涨 (例如 4->5 级一次加了 250)
 function GetAppliedLvl(hMarine)
@@ -1370,7 +1457,7 @@ function ApplyPower(hMarine)
 	local applied = GetAppliedLvl(hMarine);
 	if (lvl > applied)
 	{
-		// 每级只加 POWER_HP_STEP (50) 点, 4->5 级同样只加 50
+		// 每级只加 POWER_HP_STEP (25) 点, 4->5 级同样只加 25
 		local add = POWER_HP_STEP * (lvl - applied);
 		hMarine.SetMaxHealth(hMarine.GetMaxHealth() + add);
 		hMarine.SetHealth(hMarine.GetHealth() + add);
@@ -1584,6 +1671,13 @@ function TickArmor(now)
 		// 供伤害钩子在"引擎已扣本击的层"后仍能判定击前是否还有层可挡。
 		g_armorMissing[midx] <- missing;
 		if (missing > 0)
+		{
+			continue;
+		}
+		// 倒地（濒死流血）状态禁止自动回血: ARMOR_REGEN = 2 生命/秒, 而引擎倒地流血
+		// 默认才 7 血 / 5 秒（asw_health_regen.cpp:63 HealthDecreaseThink）; 不排除
+		// 倒地者就会净回血、血量不降反升, 永远流不尽、不会阵亡。
+		if (TryGetInt(owner, "m_bKnockedOut", 0) != 0)
 		{
 			continue;
 		}
@@ -2368,7 +2462,7 @@ function TickSleeperSpawn(now)
 	}
 	MutateSleeper(a);
 	// 红字广播: 这条提示单独走 ClientPrint, 不用 Broadcast (那条是金色)
-	ClientPrint(null, 3, TextColor(255, 0, 0) + "检测到？？？，攻击力：？，血量：？");
+	ClientPrint(null, 3, TextColor(255, 0, 0) + "检测到未知虫族，攻击力：？血量：？建议：不要攻击它  Unknown alien detected, attack: ?, health: ?, advice: do not attack it");
 }
 
 // ============================================================
@@ -4218,6 +4312,7 @@ function TickEscort(now)
 				}
 			e.usedDown = true;
 			e.downAt = now;
+			e.downHp = hVip.GetHealth();   // 倒地瞬间血量 = 之后的单调上限
 			BroadcastBN("护送对象 " + e.name + " 倒地！血量持续流失，耗尽即阵亡！",
 				"VIP " + e.name + " is down! Health is draining, death at zero!");
 			// 击倒来源结算: 消费伤害钩子记下的致死一击 (4 秒内有效, 防陈旧误判)。
@@ -4251,6 +4346,20 @@ function TickEscort(now)
 				}
 			}
 		}
+		// 倒地血量只允许下降, 不允许回升。
+		// 引擎每 5 秒扣 7 血, 但医疗信标/医疗包 slow heal、rd_hp_regen、动力护甲回血
+		// 都可能把血加回来, 净速率一超过流失就会看到「倒地血量自动回复」甚至永不阵亡。
+		// 这里用单调上限兜底所有来源: 涨了立刻压回历史最低值, 掉了则同步下调上限。
+		local downHpNow = hVip.GetHealth();
+		if (e.downHp <= 0 || downHpNow < e.downHp)
+		{
+			e.downHp = downHpNow;
+		}
+		else if (downHpNow > e.downHp)
+		{
+			try { hVip.SetHealth(e.downHp); } catch (ex) {}
+			try { NetProps.SetPropInt(hVip, "m_iSlowHealAmount", 0); } catch (ex) {}
+		}
 		// 血量流失由引擎倒地机制处理, 脚本只检测耗尽阵亡
 		if (hVip.GetHealth() <= 0)
 		{
@@ -4271,6 +4380,7 @@ function TickEscort(now)
 		e.downCause = "other";
 	}
 	e.downAt = 0.0;   // 未倒地: 复位倒地标记
+	e.downHp = 0;     // 复位单调上限, 下次倒地重新记录
 
 		// 未倒地且血量 <= 0 = 彻底阵亡
 		if (hVip.GetHealth() <= 0)
@@ -4358,8 +4468,16 @@ function TickEscortFail(now)
 	Director.MissionComplete(false);
 }
 
-// single = false: 开局点名, 人数随机 1 ~ floor(玩家数/3), 完全随机选人
-// single = true : 补选 (最后一名护送对象离开后), 从剩余玩家固定补 1 名;
+// 护送点名人数: 单人 0 / 2~8 人 1 / 9 人及以上 2
+function VipCount(nPlayers)
+{
+	if (nPlayers <= 1) return 0;
+	if (nPlayers <= 8) return 1;
+	return 2;
+}
+
+// single = false: 开局点名, 按当前在场人数固定 1~2 名 (VipCount), 完全随机选人
+// single = true : 补选 (最后一名护送对象离开后), 同样按 VipCount 从剩余玩家补选;
 //                 两种路径都走同一套血量减半 (ESCORT_HP_RATIO) 与强化排除逻辑
 function PickEscort(single)
 {
@@ -4399,17 +4517,8 @@ function PickEscort(single)
 		list[j] = tmp;
 	}
 
-	// 人数: 开局随机 1 ~ floor(玩家数/3) (整数除法, 至少 1 名); 补选固定 1 名
-	local nVip = 1;
-	if (!single)
-	{
-		local maxVip = list.len() / 3;
-		if (maxVip < 1)
-		{
-			maxVip = 1;
-		}
-		nVip = RandomInt(1, maxVip);
-	}
+	// 人数: 按当前在场玩家数固定 (单人 0 / 2~8 人 1 / 9 人及以上 2); 开局与补选同规则
+	local nVip = VipCount(list.len());
 
 	local names = [];
 	for (local i = 0; i < nVip; i++)
@@ -4421,6 +4530,7 @@ function PickEscort(single)
 			player = pick.player,
 			name = pname,
 			downAt = 0.0,
+			downHp = 0,        // 倒地期间血量单调上限（任何回血都会被压回）
 			usedDown = false,
 			origMax = 0,       // 点名前的最大血量 (单人化时按它还原)
 			downCause = "other"   // 本轮倒地的击倒来源 (ff/alien/other), 扶起时判奖用
@@ -4584,7 +4694,7 @@ function TickDownedRule()
 }
 
 // ============================================================
-//  定向刷虫压力: 每隔 5~15 秒 (随机) 刷一波精英
+//  定向刷虫压力: 每隔 10~15 秒 (随机) 刷一波精英
 //    用 Director.SpawnAlienAuto 在引擎合法 nav 节点实时生成普通虫 (不碰 horde 计时器,
 //    与原版刷怪节奏解耦), 再由 TickMutate 把刷出的普通虫逐只变异/替换成精英。
 //    引擎选点自带路线校验, 不会卡墙/卡地板。
@@ -4609,9 +4719,9 @@ function GetSpawnScale()
 
 // 把基础数量区间 [lo, hi] 的两端整体乘倍率后取整, 再随机抽一个数量。
 // 倍率作用于区间两端 (不是抽完再乘); tointeger() 对正数即 floor:
-//   5~10  x 0.5 = 2~5,   x 1.0 = 5~10,   x 2.0 = 10~20
-//   2~5   x 0.5 = 1~2,   x 1.0 = 2~5,    x 2.0 = 4~10
-//   20~60 x 0.5 = 10~30, x 1.0 = 20~60,  x 2.0 = 40~60 (寄生虫受硬上限 60 钳制)
+//   5~10  x 0.5 = 2~5,   x 1.0 = 5~10,   x 1.5 = 7~15
+//   2~5   x 0.5 = 1~2,   x 1.0 = 2~5,    x 1.5 = 3~7
+//   20~60 x 0.5 = 10~30, x 1.0 = 20~60,  x 1.5 = 30~60 (寄生虫受硬上限 60 钳制)
 // cap > 0 时先把上限夹到 cap 再随机 (不是先抽后夹, 避免概率堆在 cap 上); cap=0 表示不封顶。
 // 至少刷 1 只; 下限超过上限时夹到相等, 保证 RandomInt(a, b) 参数合法。
 function ScaledWaveCount(lo, hi, scale, cap)
@@ -4688,7 +4798,7 @@ function TickPressure(now)
 			return;
 		}
 	}
-	// 任务节点期间加速到每 5 秒一波, 节点过后恢复 5~15 秒
+	// 任务节点期间加速到每 5 秒一波, 节点过后恢复 10~15 秒
 	if (IsTaskRush(now))
 	{
 		g_pressureAt = now + PRESSURE_RUSH_INTERVAL;
@@ -4701,7 +4811,7 @@ function TickPressure(now)
 
 	// 数量: 基础区间 5~10 只 (不再随波次递增), 再按在场人数倍率整体缩放;
 	// 每波精英同一种, 波次随机不重复 (寄生虫第 1 波起就有概率抽到)。
-	// 泰坦自爆虫 / 重甲虫同为 2~5 只低量波 (前者每只死亡补 54 只炮弹会卡, 后者 3000 血 + 撞倒);
+	// 泰坦自爆虫 / 重甲虫同为 2~5 只低量波 (前者每只死亡补 36 只炮弹会卡, 后者 5000 血 + 撞倒);
 	// 寄生虫波单独放量到 20~60 只 (原版 25 血, 走"虫潮"定位)。
 	// 倍率每波实时取 CountPlayers() (不含观战者), 所以中途人数变化下一波就生效。
 	local scale = GetSpawnScale();
@@ -4728,8 +4838,8 @@ function TickPressure(now)
 	else if (g_mutateType == 5)
 	{
 		// 寄生虫波单独放量: 原版 25 血, 少了没"潮"的感觉。
-		// 但硬上限 PARASITE_WAVE_CAP=60: >6 人时倍率 2.0 会把 20~60 放大成 40~120,
-		// 这里先钳住上限再随机, 保证最多 60 只 (同屏寄生虫过多会明显掉帧)。
+		// 但硬上限 PARASITE_WAVE_CAP=40: >6 人时倍率 1.5 会把 20~60 放大成 30~90,
+		// 这里先钳住上限再随机, 保证最多 40 只 (同屏寄生虫过多会明显掉帧)。
 		count = ScaledWaveCount(PARASITE_WAVE_MIN, PARASITE_WAVE_MAX, scale, PARASITE_WAVE_CAP);
 	}
 	else if (g_mutateType == 3)
@@ -5036,7 +5146,7 @@ function MutateElite(a, t)
 	else
 	{
 		// 泰坦自爆虫 (asw_boomer 底材): 体型 2 倍, 脚踢固定 200 (OnTakeDamage 钩子按 g_eliteIdx 改写),
-		// 死亡瞬间补生成 BOOMER_EXTRA_BLOBS 只炮弹 (引擎硬编码最多 8 只, 8+54=62)
+		// 死亡瞬间补生成 BOOMER_EXTRA_BLOBS 只炮弹 (引擎硬编码最多 8 只, 8+36=44)
 		TrySetModelScale(a, BOOMER_SCALE);
 		// 血量 BOOMER_HP (仅此精英变异体; 原版 asw_boomer 由 txt 的 asw_boomer_health 控制, 未改)
 		a.SetMaxHealth(BOOMER_HP);
@@ -5075,7 +5185,7 @@ function MutateElite(a, t)
 // ============================================================
 // 引擎自身爆炸最多 8 只炮弹 (asw_boomer.cpp:310 max_projectiles="8";
 // 实际数量 = (8+1)*蓄气进度 再 clamp 到 1~8, 见 asw_ai_behavior_explode.cpp:374-376),
-// 这里在死亡瞬间补 BOOMER_EXTRA_BLOBS 只, 合计 8+54=62。
+// 这里在死亡瞬间补 BOOMER_EXTRA_BLOBS 只, 合计 8+36=44。
 // 生成顺序必须与 Boomer_Blob_Create 一致 (asw_boomer_blob.cpp:261-281):
 // 先 Spawn 再 SetOrigin/SetVelocity; 否则 Spawn() 内的模型/移动类型/引信初始化会覆盖先前设置。
 // 必须给初速度: 引擎的炮弹是朝四周甩出去的 (min_velocity 150 / max_velocity 450),
@@ -5413,7 +5523,7 @@ function TickMeleeTables(now)
 // ① 破隐身: 全队任意一人开着夜视镜 -> 服务器端把所有梦魇虫/潜猎虫渲染回正常,
 //    关掉 (或电量耗尽自动关) 立刻恢复。渲染是服务器状态, 恢复后所有人都看得见,
 //    正好实现"对全队都无效"。
-// ② 轰炸: 每 NV_BOMB_INTERVAL(3) 秒一发, **不再全图** —— 只在夜视玩家的视野锥
+// ② 轰炸: 每 NV_BOMB_INTERVAL(5) 秒一发, **不再全图** —— 只在夜视玩家的视野锥
 //    (水平半角约 65 度) 或近身 NV_BOMB_NEAR(320) 内挑目标, 且总距离不超过
 //    NV_BOMB_RANGE(800)。优先级: 隐身虫 (梦魇虫/潜猎虫) > 血量高 > 距离近。
 //    爆炸半径沿用 FG-01 手雷 (280), 对虫族 NV_BOMB_DMG(500), 只遍历虫族白名单,
@@ -5659,6 +5769,7 @@ function TickNightVision(now)
 // 落地后 trigger 才会按 256 建出来。每帧扫一遍, 只在还是 128 时放大一次。
 HEAL_BEACON_RADIUS_BASE <- 128.0;
 HEAL_BEACON_RADIUS_MULT <- 2.0;
+BEACON_DEPLOY_MAX_DIST <- 500.0;   // 信标最远可部署距离 (游戏单位); 超出的落在朝准星方向的 500 处
 
 // 线圈: 引擎在 Spawn 时用 convar 写死 m_flDamage / m_flRadius (=5 / 200),
 // convar 在实机上不生效, 所以这里每 0.5 秒重新写一遍 (两者都是 SendProp)。
@@ -5697,6 +5808,152 @@ function TickHealBeacon(now)
 		if (r > 0.0 && r <= HEAL_BEACON_RADIUS_BASE + 0.5)
 		{
 			try { NetProps.SetPropFloat(g, "m_flRadius", want); } catch (e) {}
+		}
+	}
+}
+
+// ============================================================
+//  IAF 治愈信标: 部署式投放 (落到准星指向处, 最远 BEACON_DEPLOY_MAX_DIST)
+// ============================================================
+// 2026-11-13 实机失败后查源码修正。旧版有两个硬伤:
+//  (1) asw_weapon_healgrenade_shared.cpp:362 的 newVel 是
+//      CShotManipulator.ApplySpread() 返回的**单位方向向量** (长度 ~1), 引擎
+//      Grenade_Projectile_Create():235 直接拿它 SetAbsVelocity —— 原版本来就是
+//      "就地部署", 投掷物几乎不飞。旧版用 vel.Length() < 200 判"已落地",
+//      第一帧就 100% 命中并把 idx 写进 g_beaconDone 永久跳过 => 功能从不执行。
+//  (2) m_hFiringWeapon 既不在 SendTable 也不在 BEGIN_DATADESC
+//      (asw_aoegrenade_projectile.cpp:86-101), NetProps 读不到, 归属解析必然 null。
+//      真正可用的是 m_hOwnerEntity (baseentity.cpp:628 SendProp / :2296 datamap),
+//      由 Grenade_Projectile_Create():232 的 SetOwnerEntity(pMarine) 写入。
+// 准星点 m_vecCrosshairTracePos 是 CASW_Player 的 datamap FIELD_VECTOR
+// (asw_player.cpp:273; asw_playermove.cpp:222 每帧从 UserCmd 写入),
+// netpropmanager.cpp:140-210 默认先搜 SendTable 再搜 DataMap,
+// FIELD_VECTOR -> Type_Vector (:318), 所以 NetProps.GetPropVector 读得到。
+// 做法: 投掷物 entindex 首次出现就搬到准星点并清零速度; 引擎随后在目标点落地,
+// AOEGrenadeTouch (asw_aoegrenade_projectile.cpp:259-262) 按新位置建 touch trigger。
+BEACON_DEBUG <- true;   // 每次投放打一行服务器控制台诊断; 确认生效后可改 false
+
+function BeaconLog(msg)
+{
+	if (BEACON_DEBUG) { printl("[信标] " + msg); }
+}
+
+// 解析"投掷者对应的玩家 + 陆战队员": 优先 m_hOwnerEntity, 回退 m_hOwner,
+// 再回退"场上唯一玩家" (单人房兜底)。返回 [player, marine], 失败返回 [null, null]。
+function BeaconThrower(g)
+{
+	local m = TryGetEntity(g, "m_hOwnerEntity");
+	if (m == null || !m.IsValid()) { m = TryGetEntity(g, "m_hOwner"); }
+	if (m != null && m.IsValid())
+	{
+		local cls = m.GetClassname();
+		if (cls == "asw_marine")
+		{
+			local p = null;
+			try { p = m.GetCommander(); } catch (e) { p = null; }
+			if (p != null && p.IsValid()) { return [p, m]; }
+		}
+		else if (cls == "player")
+		{
+			return [m, GetMarineOfPlayer(m)];
+		}
+	}
+	// 兜底: 场上只有一个有效玩家时直接用他 (多人时不猜, 避免搬错人)
+	local only = null;
+	local cnt = 0;
+	local pl = null;
+	while ((pl = Entities.FindByClassname(pl, "player")) != null)
+	{
+		if (pl == null || !pl.IsValid()) { continue; }
+		cnt++;
+		only = pl;
+	}
+	if (cnt == 1) { return [only, GetMarineOfPlayer(only)]; }
+	return [null, null];
+}
+
+function TickBeaconDeploy(now)
+{
+	local g = null;
+	while ((g = Entities.FindByClassname(g, "asw_healgrenade_projectile")) != null)
+	{
+		if (g == null || !g.IsValid()) { continue; }
+		local idx = g.entindex();
+		if (idx in g_beaconDone) { continue; }
+		g_beaconDone[idx] <- true;   // 无论成败只处理一次, 避免刷屏/反复搬动
+		local from = g.GetOrigin();
+		local pair = BeaconThrower(g);
+		local p = pair[0];
+		local m = pair[1];
+		if (p == null)
+		{
+			BeaconLog("idx=" + idx + " 归属解析失败, 保持原部署");
+			continue;
+		}
+		if (m != null && m.IsValid()) { from = m.GetOrigin(); }
+		// 准星指向的世界坐标 (datamap FIELD_VECTOR; 读不到时返回 (0,0,0))
+		local aim = null;
+		try { aim = NetProps.GetPropVector(p, "m_vecCrosshairTracePos"); } catch (e) { aim = null; }
+		if (aim == null || aim.Length() < 0.5)
+		{
+			BeaconLog("idx=" + idx + " 准星点无效(0,0,0), 保持原部署");
+			continue;
+		}
+		local to = aim - from;
+		local dist = to.Length();
+		if (dist < 1.0)
+		{
+			BeaconLog("idx=" + idx + " 准星就在脚下, 保持原部署");
+			continue;
+		}
+		local target = aim;
+		if (dist > BEACON_DEPLOY_MAX_DIST)
+		{
+			local s = BEACON_DEPLOY_MAX_DIST / dist;
+			target = Vector(from.x + to.x * s, from.y + to.y * s, from.z + to.z * s);
+		}
+		// Z 钳制 (防止瞄到天上/深坑), 并抬高 12 让信标从空中自然落地建圈
+		local tz = target.z + 12.0;
+		if (tz > from.z + 120.0) { tz = from.z + 120.0; }
+		else if (tz < from.z - 300.0) { tz = from.z - 300.0; }
+		target = Vector(target.x, target.y, tz);
+		try { g.SetOrigin(target); } catch (e) { BeaconLog("SetOrigin 失败: " + e); continue; }
+		try { g.SetVelocity(Vector(0, 0, 0)); } catch (e) {}
+		try { NetProps.SetPropVector(g, "m_vecAbsVelocity", Vector(0, 0, 0)); } catch (e) {}
+		g_beaconTarget[idx] <- target;
+		BeaconLog("idx=" + idx + " aim=(" + aim.x + "," + aim.y + "," + aim.z + ")"
+			+ " dist=" + dist + " -> (" + target.x + "," + target.y + "," + target.z + ")");
+	}
+	// 清理已消失的投掷物记录 (否则表会随投掷次数无限增长)
+	local del = [];
+	foreach (idx, v in g_beaconDone)
+	{
+		local e = EntIndexToHScript(idx);
+		if (e == null || !e.IsValid()) { del.append(idx); }
+	}
+	foreach (idx in del)
+	{
+		delete g_beaconDone[idx];
+		if (idx in g_beaconTarget) { delete g_beaconTarget[idx]; }
+	}
+	// 兜底: 投掷物若在捕获前已落地, AOEGrenadeTouch 已经按旧位置建好治疗圈 trigger,
+	// 此时光搬投掷物没用 —— 把 owner == 该信标的 trigger 一起搬到目标点。
+	if (g_beaconTarget.len() > 0)
+	{
+		local trig = null;
+		while ((trig = Entities.FindByClassname(trig, "asw_aoegrenade_touch_trigger")) != null)
+		{
+			if (trig == null || !trig.IsValid()) { continue; }
+			local own = TryGetEntity(trig, "m_hOwnerEntity");
+			if (own == null || !own.IsValid()) { continue; }
+			local oi = own.entindex();
+			if (!(oi in g_beaconTarget)) { continue; }
+			local tp = g_beaconTarget[oi];
+			if ((trig.GetOrigin() - tp).Length() > 4.0)
+			{
+				trig.SetOrigin(tp);
+				BeaconLog("idx=" + oi + " 治疗圈 trigger 已同步到目标点");
+			}
 		}
 	}
 }
@@ -5937,6 +6194,31 @@ function OnGameEvent_entity_killed(params)
 	// 故 attacker 不可用时依次尝试: 伤害 inflictor 是球 -> 球的 owner;
 	// 仍不行 -> 用伤害钩子当场记下的 g_ballCredit。
 	local killedIdx = params["entindex_killed"];
+	// 哨戒塔 / 哨戒炮造成的击杀不计积分。
+	// 炮塔榴弹的 attacker 是部署者陆战队, 会骗过 IsPlayerSource, 故以伤害钩子里
+	// 记下的"最后一击来源"为准; 事件自带的 attacker / inflictor 作第二重兜底。
+	local bySentry = false;
+	if (killedIdx in g_sentryHit)
+	{
+		bySentry = g_sentryHit[killedIdx];
+		delete g_sentryHit[killedIdx];
+	}
+	if (!bySentry && IsSentryEnt(attacker)) { bySentry = true; }
+	if (!bySentry && ("entindex_inflictor" in params))
+	{
+		local kInf = EntIndexToHScript(params["entindex_inflictor"]);
+		if (IsSentryEnt(kInf)) { bySentry = true; }
+	}
+	if (bySentry)
+	{
+		if (killedIdx in g_ballCredit) { delete g_ballCredit[killedIdx]; }
+		if (SENTRY_POINTS_DEBUG)
+		{
+			try { printl("[积分][哨戒塔] 不计分 victim=" + victim.GetClassname() + "#" + killedIdx
+				+ " attacker=" + (attacker != null ? attacker.GetClassname() : "null")); } catch (eD) {}
+		}
+		return;
+	}
 	local credited = attacker;
 	local viaBall = false;
 
@@ -6026,6 +6308,57 @@ function BallOwner(ball)
 		return o;
 	}
 	return null;
+}
+
+// ── 哨戒塔 / 哨戒炮伤害识别 (这类击杀不计积分) ───────────────
+// 引擎把炮塔榴弹的 attacker 写成"部署者陆战队":
+//   asw_sentry_top_cannon.cpp:66/94/100 取 m_hDeployer 当 owner 传给
+//   Rifle_Grenade_Create, asw_rifle_grenade.cpp:354
+//   `CTakeDamageInfo(this, pOwner, ...)` -> attacker = asw_marine。
+// 单看 attacker 会被 IsPlayerSource 当成玩家击杀而计分。可靠证据是
+// CTakeDamageInfo 的 weapon: 同文件 :355 `info.SetWeapon(m_hCreatorWeapon)`
+// -> 哨戒炮塔 top 实体。机枪塔则是 asw_sentry_top_machinegun.cpp:83
+// `info.m_pAttacker = this` -> top 实体。
+// 故按 attacker / inflictor / weapon 三者任一属于哨戒塔来判定。
+function IsSentryEnt(ent)
+{
+	if (ent == null || !ent.IsValid())
+	{
+		return false;
+	}
+	local cls = "";
+	try { cls = ent.GetClassname(); } catch (e) { return false; }
+	if (cls == "asw_sentry_base" || cls == "asw_sentry_top"
+		|| cls == "asw_sentry_top_machinegun" || cls == "asw_sentry_top_cannon"
+		|| cls == "asw_sentry_top_flamer" || cls == "asw_sentry_top_icer"
+		|| cls == "asw_sentry_top_railgun"
+		|| cls == "asw_weapon_sentry" || cls == "asw_weapon_sentry_cannon"
+		|| cls == "asw_weapon_sentry_flamer" || cls == "asw_weapon_sentry_freeze"
+		|| cls == "asw_weapon_sentry_railgun")
+	{
+		return true;
+	}
+	return false;
+}
+
+// 伤害钩子里调用: 这一击是否由哨戒塔/哨戒炮造成
+function IsSentryDamageSource(inflictor, attacker, weapon)
+{
+	if (IsSentryEnt(weapon) || IsSentryEnt(attacker) || IsSentryEnt(inflictor))
+	{
+		return true;
+	}
+	// 投射物 (榴弹/火焰弹/冰冻弹/火墙) 的 creator weapon 或 owner 指向塔时也算
+	if (inflictor != null && inflictor.IsValid())
+	{
+		local cw = null;
+		try { cw = NetProps.GetPropEntity(inflictor, "m_hCreatorWeapon"); } catch (e) { cw = null; }
+		if (IsSentryEnt(cw)) { return true; }
+		local ow = null;
+		try { ow = NetProps.GetPropEntity(inflictor, "m_hOwnerEntity"); } catch (e) { ow = null; }
+		if (IsSentryEnt(ow)) { return true; }
+	}
+	return false;
 }
 
 function IsPlayerSource(ent)
@@ -6135,6 +6468,21 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	{
 		return damage;
 	}
+	// 记录本击来源 (哨戒塔/哨戒炮 -> entity_killed 跳过计分)。
+	// 必须放在最前面: 下面多个伤害倍率分支会提前 return, 放后面会漏记。
+	try
+	{
+		local sAlien = false;
+		try { sAlien = victim.IsAlien(); } catch (eS1) { sAlien = false; }
+		if (sAlien)
+		{
+			local sidx = victim.entindex();
+			local sSentry = IsSentryDamageSource(inflictor, attacker, weapon);
+			if (g_sentryHit.len() > 256) { g_sentryHit.clear(); }
+			g_sentryHit[sidx] <- sSentry;
+		}
+	}
+	catch (eS2) {}
 
 	// ML30 激光式跳雷: m_flDamage 是 datamap 字段, NetProps 摸不到; 而
 	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 1500 在实机上
@@ -6403,7 +6751,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	}
 
 	// 精英重甲虫: 近战固定 50 点 (原版爪虫 15 -> BLUE_GIANT_DMG), 命中玩家按概率撞倒
-	// (它本身是 3000 血的肉盾, 撞人最合逻辑)。伤害写绝对值, 不随难度缩放。
+	// (它本身是 5000 血的肉盾, 撞人最合逻辑)。伤害写绝对值, 不随难度缩放。
 	if (attacker != null && attacker.IsValid())
 	{
 		try
@@ -6417,7 +6765,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		catch (e) {}
 	}
 
-	// 潜猎虫: 不加伤害, 但打错人同样立刻纠偏仇恨 (与追踪虫同一套"优先咬 VIP"口径)
+	// 潜猎虫: 伤害 = 普通爪虫 x1.2, 打错人同样立刻纠偏仇恨 (与追踪虫同一套"优先咬 VIP"口径)
 	if (attacker != null && attacker.IsValid())
 	{
 		try
@@ -6431,6 +6779,8 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 				{
 					PullAggroToVip(attacker);
 				}
+				// 攻击力 = 普通爪虫 x1.2 (其余属性仍同普通爪虫)
+				return FinishDamage(victim, attacker, damage * STALKER_DMG_MULT * armorMul);
 			}
 		}
 		catch (e) {}
@@ -6438,7 +6788,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 
 	// 精英自爆虫被打死: 引擎爆炸炮弹数硬编码最多 8 只 (asw_boomer.cpp:310 max_projectiles="8",
 	// 实际数量 = (8+1)*buildup进度, 上限 8, 见 asw_ai_behavior_explode.cpp:374-377),
-	// 死亡瞬间在此补生成 BOOMER_EXTRA_BLOBS 只, 凑到 8+54=62
+	// 死亡瞬间在此补生成 BOOMER_EXTRA_BLOBS 只, 凑到 8+36=44
 	try
 	{
 		local vidx = victim.entindex();

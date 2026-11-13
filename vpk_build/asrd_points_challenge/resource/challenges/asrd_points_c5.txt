@@ -193,11 +193,11 @@
 		// 起爆时按该值 RadiusDamage (:254-256)。
 		"rd_laser_mine_dmg"			"1500"
 
-		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 10 秒 ──
+		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 30 秒 ──
 		// m_flPower 的上限就是 asw_night_vision_duration (asw_weapon_night_vision.cpp:61/:176),
-		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 10 秒。
+		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 30 秒。
 		// 解禁见 rd_weapons_extra_allowed (15 = 夜视 已从黑名单移除)。
-		"asw_night_vision_duration"		"10"
+		"asw_night_vision_duration"		"30"
 
 		// ── PS50 斗牛犬手枪 (asw_weapon_deagle) 伤害 ──
 		// 单发 300: asw_weapon_deagle_shared.cpp:103-106 重写 GetWeaponBaseDamageOverride()
