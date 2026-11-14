@@ -155,7 +155,7 @@ ANTGUARD_REVEAL_ALPHA <- 110; // 显形时的不透明度 0~255 (110 = 半透明
 
 // ── 收割者精英 (asw_harvester 底材) ──
 HARVESTER_HP           <- 3000;   // 超级收割者血量 (原版 rd_harvester_health=200)
-HARVESTER_SCALE        <- 2.0;    // 体型倍数 (原版 1.0)
+HARVESTER_SCALE        <- 1.6;    // 体型倍数 (原版 1.0)
 HARVESTER_BURST_R_MIN <- 20.0;   // 死亡爆崽散布半径下限 (原 8, x2.5)
 HARVESTER_BURST_R_MAX <- 70.0;   // 散布半径上限 (原 28, x2.5)
 HARVESTER_TOUCH_DMG    <- 20.0;   // 接触伤害 (原版 asw_harvester_touch_damage=5)
@@ -870,6 +870,7 @@ function OnMissionStart()
 	g_finished     = false;
 	g_escortDone   = false;
 	g_failBroadcasted = false;
+	g_failByVip = false;
 	g_escortPicked = false;
 	g_escortSolo   = false;
 	g_escorts      = {};
@@ -4501,6 +4502,22 @@ function TickEscort(now)
 
 // 失败播报 (统一出口, 去重): VIP 阵亡走 FailEscort, 其余失败 (超时/全灭/objective)
 // 由引擎 fire mission_failed 走 OnGameEvent_mission_failed, 两条路径都必须广播。
+// VIP 阵亡调侃文案 (随机一条), 取代原来的通用"任务失败！别灰心"。
+// 只在 VIP 阵亡 (FailEscort) 时使用; 超时/全灭/objective 失败仍走原来的文案。
+VIP_DEATH_TAUNTS <- [
+	["VIP 死了啊，你们都是干什么吃的？？？",
+	 "The VIP is dead. What exactly were you all doing?!"],
+	["护送失败——VIP 爆发前移速较慢，不要全员冲在前头清怪，把 VIP 留在后方无人区",
+	 "Escort failed - before the VIP's last-stand burst, the VIP moves slowly. Don't all rush ahead to clear; keep the VIP back in empty ground."],
+	["VIP 阵亡，任务失败。需要时刻关注 VIP 动向确保其安全。",
+	 "VIP down, mission failed. Keep constant track of where the VIP is."],
+	["VIP 已阵亡，任务失败。建议 VIP 移动时，至少一人贴身跟随。",
+	 "VIP is dead, mission failed. Suggest at least one escort stays glued to the VIP while it moves."],
+	["VIP 已死亡，任务失败。将重型护甲提供给 VIP 可提升存活概率。",
+	 "VIP is dead, mission failed. Handing the heavy armor to the VIP improves their survival odds."]
+];
+g_failByVip    <- false;       // 本次失败是否由 VIP 阵亡引起 (决定播调侃还是通用文案)
+
 function BroadcastFail()
 {
 	if (g_failBroadcasted)
@@ -4513,6 +4530,12 @@ function BroadcastFail()
 	{
 		return;
 	}
+	if (g_failByVip)
+	{
+		local t = VIP_DEATH_TAUNTS[RandomInt(0, VIP_DEATH_TAUNTS.len() - 1)];
+		BroadcastBN(t[0], t[1]);
+		return;
+	}
 	BroadcastBN("任务失败！别灰心，再接再厉。", "Mission failed. Don't give up, try again!");
 }
 
@@ -4523,6 +4546,7 @@ function FailEscort()
 		return;
 	}
 	g_escortDone = true;
+	g_failByVip = true;   // VIP 阵亡: 失败播报改走调侃文案
 	BroadcastFail();
 	// 不立即 MissionComplete: 引擎会当场 SetGameState(ASW_GS_DEBRIEF) 直接切结算界面,
 	// 改为延迟结算, 由 TickEscortFail 到点触发

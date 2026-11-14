@@ -2,7 +2,7 @@
 
 > 适用版本：`asrd_points_challenge.vpk` 内的 `Escort VIP C3 WB` / `Escort VIP C3 WB Revive` / `Escort VIP C5 WB` / `Escort VIP C5 WB Revive` / `Escort VIP C5 WB Hordes Revive`
 > 线上版（掘金）：https://juejin.cn/spost/7707116602840924223
-> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3.nut`）以及五份 `resource/challenges/*.txt` 的 convar 配置。五个版本共用同一套脚本，差异只在常量、注释头与一个逻辑开关：`C5 Hordes revive` 把精英波间隔从 20~40 秒改成 5~15 秒；三个 `revive` 版把 `ESCORT_REVIVE_MODE` 设为 `true`，使倒地保镖可被扶起、不再被脚本补刀（见 2.3），`C3 revive` / `C5 revive` 的其余逻辑与对应非 revive 版一致（配置上是 `rd_allow_revive 1`）。新增的梦魇虫（见 4.9）在五个版本里逻辑相同。
+> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3.nut` 为基准）、十一份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。十一套脚本共用同一套逻辑，差异只在常量、注释头与三个开关：**精英波间隔**（常规版 20~40 秒；`Hordes` 系列与 `C1/C2/C1 Revive Faster Hordes` 为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（四个 `revive` 版把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地保镖可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C1/C2/C1 Revive Faster Hordes` 三版整体 ×1.4，见 5.5）。梦魇虫（见 4.9）在十一个版本里逻辑相同。
 
 ---
 
@@ -12,6 +12,9 @@
 
 | 版本 | 刷怪量 | 倒地机制 | 说明 |
 |---|---|---|---|
+| Escort VIP C1 WB Faster Hordes | `rd_carnage_scale 1` | 关闭（`rd_allow_revive 0`） | **原版出怪量 + 精英高刷 + 猛攻波 30~45 秒**：C3 那套 director 节奏覆盖全部去掉（horde 间隔 45~65 秒 / peak 1~3 / relaxed 25~40）、不额外预刷虫，但**精英波间隔取 Hordes 档 10~15 秒**（任务节点期间仍 5 秒）；**所有普通怪移速 ×1.4** —— 由 txt 的 5 个引擎速度 ConVar 全局下发（`asw_drone_speedboost` / `asw_shieldbug_speedboost` / `asw_mortarbug_speedboost` / `asw_parasite_speedboost` / `asw_harvester_speedboost` = 1.4），**不逐帧扫实体**；精英的脚本倍率保持原版值，靠引擎基数自动变成 **2.8 / 2.1 / 0.7 / 2.8 / 1.54 / 1.82**（电甲·潜猎·泰坦·收割者 = 1.4） |
+| Escort VIP C2 WB Faster Hordes | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **与 C1 Faster Hordes 唯一差别是刷怪量**：`rd_carnage_scale 1 → 2`（每个 `asw_spawner` 的出怪量 ×2），其余（猛攻波 30~45 秒、精英波 10~15 秒、普通怪移速 ×1.4、不额外预刷虫）全部与 C1 相同 |
+| Escort VIP C1 WB Faster Hordes Revive | `rd_carnage_scale 1` | 开启（`rd_allow_revive 1`） | **与 C1 Faster Hordes 唯一差别是倒地机制**：`ESCORT_REVIVE_MODE true`，VIP 倒地后流血可被队友扶起（其他队员倒地仍直接阵亡）；移速 / 刷怪节奏 / 出怪量全部与 C1 相同 |
 | Escort VIP C3 WB | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | 标准虫量 |
 | Escort VIP C3 WB Beta | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | 标准虫量 + **独立僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12） |
 | Escort VIP C3 WB Revive | `rd_carnage_scale 3` | 开启（`rd_allow_revive 1`） | 脚本与 C3 仅差 `ESCORT_REVIVE_MODE true`（倒地保镖可被扶起），配置上允许玩家倒地 |
@@ -19,11 +22,11 @@
 | Escort VIP C3 WB Hordes Revive | `rd_carnage_scale 3` | 开启（`rd_allow_revive 1`） | 标准虫量，精英波间隔 10~15 秒，倒地可救援 |
 | Escort VIP C5 WB | `rd_carnage_scale 5` | 关闭（`rd_allow_revive 0`） | 高虫量 |
 | Escort VIP C5 WB Revive | `rd_carnage_scale 5` | 开启（`rd_allow_revive 1`） | 高虫量，护送目标倒地后可救援 |
-| Escort VIP C5 WB Hordes Revive | `rd_carnage_scale 5` | 开启（`rd_allow_revive 1`） | 与上一版仅差**精英波间隔改为 5~15 秒**（原 20~40 秒） |
+| Escort VIP C5 WB Hordes Revive | `rd_carnage_scale 5` | 开启（`rd_allow_revive 1`） | 与上一版仅差**精英波间隔改为 10~15 秒**（原 20~40 秒） |
 
 核心循环：**击杀虫族 → 全队共享积分 → 用积分买强化/火力 → 保住护送目标走完关卡**。
 
-八个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12），并在精英轮换里多一种 **猎手（`npc_hunter`）**（见 4.13）。
+九个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12），并在精英轮换里多一种 **猎手（`npc_hunter`）**（见 4.13）。
 
 ### 消息语言（中英双语）
 
@@ -71,7 +74,7 @@
 | C3 / C5 | 直接阵亡 → **任务失败** | 直接阵亡 |
 | C3 revive / C5 revive / C5 Hordes revive | 进入倒地流血，可被救援 | **进入倒地，可被扶起（倒地仍算存活）** |
 
-- 任意一名护送目标彻底阵亡 → **任务失败**（阵亡后延迟 5 秒才结算，留出提示时间），并广播一句简短鼓励语。
+- 任意一名护送目标彻底阵亡 → **任务失败**（阵亡后延迟 5 秒才结算，留出提示时间），并**从 5 条调侃文案里随机广播一条**（取代原来的“任务失败！别灰心，再接再厉。”；超时/全灭/objective 失败仍用原文案）。
 - 其他原因导致的失败（超时、全队阵亡、objective 失败等引擎判负）同样广播这句鼓励语；两条失败路径共用去重标志，只播报一次。
 - 任务正常完成时广播胜利消息，并走统一的任务收尾流程（清理自定义实体、停止主循环）。
 - 单人模式下（见 2.4）这两条结局文案都不会播报。
@@ -94,7 +97,7 @@
 - **中途掉到 1 人**：老玩家陆续退出到只剩一人时，脚本会当场撤销护送模式——
   - 若剩下的这位原本是 VIP，**最大血量还原为点名前的值**，当前血量按百分比折算（满血仍然是满血）；
   - 名单清空，HUD 的护送行消失，追踪虫/潜猎虫不再强制追杀 VIP（退回普通索敌）。
-- **精英波照常刷**：单人模式下没有 VIP，但精英波（默认 20~40 秒一波，`C5 Hordes revive` 为 5~15 秒）、任务节点 5 秒加速、波次广播全部保留；追踪虫/潜猎虫没有要员可追，退回普通索敌（伤害仍为强化后的数值）。梦魇虫的独立刷新（120~240 秒随机）也照常（只受任务结束标志 `g_escortDone` 约束）。
+- **精英波照常刷**：单人模式下没有 VIP，但精英波（默认 20~40 秒一波；`Hordes` 系列与 `C1 Faster Hordes` 为 10~15 秒）、任务节点 5 秒加速、波次广播全部保留；追踪虫/潜猎虫没有要员可追，退回普通索敌（伤害仍为强化后的数值）。梦魇虫的独立刷新（120~240 秒随机）也照常（只受任务结束标志 `g_escortDone` 约束）。
 - **又有人加入（回到 2 人以上）**：重新走一次开局点名并广播，规则同 2.1。
 - 判定依据是**"正在游戏"的玩家数量**（占有 marine 席位 `asw_marine_resource.m_Commander`、或正控制着 `m_hMarine` 的玩家），与是否阵亡、是否倒地无关。
 - **中途连入的旁观者不算**：本局开始后才连接到服务器的玩家进不了本局，只能旁观等待，他没有 marine 席位也不控制 marine，所以单人局来了旁观者**不会**被误判成"回到 2 人"而恢复护送模式；等他下一局真正加入时才会参与点名。
@@ -327,7 +330,7 @@
 
 - **加特林机枪**（`asw_weapon_minigun`）：**预热取消**。原版要等枪管转速 ≥ 0.75 才能开火（约 0.75 秒），且射速按转速折算（`asw_weapon_minigun.cpp:155 / :213 / :318-337`）；本挑战设 `asw_minigun_spin_rate_threshold 0.01` + `asw_minigun_spin_up_rate 1000`，按下的同一帧转速即满，只剩约 1 tick 延迟；**单发伤害 ×2**（基础 8 → `rd_minigun_dmg_base 16`，机枪技能加成步进 `asw_skill_autogun_minigun_dmg_step` 1 → 2，任意技能等级下都恰为原值 2 倍）。
 - **AVK-36 神射手步枪穿透恢复原版**：引擎硬编码 1（腰射）/ 2（开镜）/ 3（处于伤害增益状态），不是角色 / 职业加成，也没有 convar 可调（`asw_weapon_sniper_rifle.cpp:192-201`）。本挑战**不再做穿透 hack**，脚本里原先给携带者续期 `m_flDamageBuffEndTime` 的 `TickSniperPenetration()` 已停止调用 —— 穿透与伤害都回到原版口径。这样 X-33 的 ×2 才能干净地交回引擎（见 3.7.3）。
-- **肾上腺素**（`asw_weapon_stim`，已从道具黑名单解禁）：**只在注射之后**给**全队所有存活队员**加 **1.5 倍移速**，引擎效果结束立即恢复原速；**携带但未使用时完全不加移速**。关掉全队子弹时间（`asw_stim_time_scale 1.0`），药物技能时长 2 倍（`asw_skill_drugs_base 10` / `_step 1.6`，实际时长由引擎给定，原版 5 秒 ×2）。
+- **肾上腺素**（`asw_weapon_stim`，已从道具黑名单解禁）：**只在注射之后**给**全队所有存活队员**加 **1.5 倍移速**，引擎效果结束立即恢复原速；**携带但未使用时完全不加移速**。关掉全队子弹时间（`asw_stim_time_scale 1.0`），**药物技能时长减半**（`asw_skill_drugs_base 5` / `_step 0.8`；此前是 10 / 1.6 = 原版 5 秒的 2 倍，现在回到原版时长）。
   - **判定方式**（已修掉"带着就加速"的 bug）：旧实现靠 `m_iClip1` 递减猜"谁用了"，但开局装备 / 即时重开 / entindex 复用时弹匣会波动，导致携带未使用就被误判。现在 `TickStimSpeed()` 改读 `asw_gamerules` proxy 上的 `DT_ASWGameRules` 字段 —— `InjectStim()` → `CAlienSwarm::StartStim()` 会写 `m_flStimStartTime` / `m_flStimEndTime` / `m_hStartStimPlayer`（`asw_gamerules.cpp:3859-3864`），`netpropmanager.cpp:587-593 / :654-660` 对 `CGameRulesProxy` 会重定向到 `GameRules()` 读取，所以 VScript 可直接用 `NetProps`。
   - 只有 `m_flStimEndTime > 当前时间`、且注射发生在最近 **30 秒**内（`STIM_MAX_START_AGE`，挡住跨局残留时间戳）时，才给 `m_hStartStimPlayer` 对应的 marine 写 `m_fSpeedScale ×2`；其余每拍调 `StimSpeedReset()` 恢复基础移速（保留强化 / 护甲 / VIP 爆发本身的加成）。未注射时 `m_flStimEndTime = 0`，绝不加速。
   - 兜底：若 `m_hStartStimPlayer` 读不到，用 `m_flNextPrimaryAttack`（`InjectStim()` 设为 `curtime + 4.0`，`asw_weapon_stim_shared.cpp:127`）找刚注射过的那把武器定位使用者。
@@ -416,7 +419,7 @@
 | 寄生虫 | `asw_parasite` | 原版 25（受难度加成） | 1.0 | 原版 | 无额外强化，**每波最多 60 只**虫潮压制（人数倍率放大后硬封顶） |
 | 潜猎虫 | 普通虫 | 250 | 1.0 | **完全隐身** | 受击显形 2 秒后重新隐身，**追杀 VIP** |
 | 暗影蚁狮 | `npc_antlionguard_normal` | 500 | 1.15 | 原版（材质不吃染色） | **生成即完全隐身，仅受伤时显形 1 秒**（半透明暗影）；**开夜视镜时强制显形**；移速为普通蚁狮守卫 **×2**；**冲撞 80 / 近战 30**（原版 20/10），撞倒水平力度 700；每波 2~5 只 |
-| 超级收割者 | `asw_harvester` | 3000 | 2.0 | 原版（放大） | 接触 **20**；**引擎原生产仔**（约 1 秒 1 只）、上限 **40**；崽（xenomite）血量/伤害 **×2**；死亡爆崽 **10~20 只**（散布半径 ×2.5）；每波 1~3 只 |
+| 超级收割者 | `asw_harvester` | 3000 | 1.6 | 原版（放大） | 接触 **20**；**引擎原生产仔**（约 1 秒 1 只）、上限 **40**；崽（xenomite）血量/伤害 **×2**；死亡爆崽 **10~20 只**（散布半径 ×2.5）；每波 1~3 只 |
 | 猎手（**仅 Beta**） | `npc_hunter` | 1500 | 1.15 | 原版 | HL2 EP2 系 NPC；**远程飞刺**（8 发 × 15 + 爆炸 40，射程 100~1200）+ 冲撞 60 / 挥击 60；每波 2~4 只 |
 | 梦魇虫 | 新建 `asw_drone`（`flinchable=0`） | 30000 | 1.3 | 纯黑 `0 0 0`（乘色三通道归零 → 纯黑剪影） | **独立刷 1 只、可多只并存**（120~240 秒随机；不进波次轮换）；未惊醒时不攻击、**原地静止 + 完全冻结**，累计挨打 500 才暴走（解冻并恢复 1.1 倍移速）；惊醒后先显形 10 秒，之后隐身 2 秒 / 显形 5 秒交替；**血量跌破 10000 后每 3 秒召 3~6 只梦魇幼虫**（见 4.9） |
 
@@ -506,7 +509,7 @@
 - **梦魇幼虫召唤**：惊醒后血量跌破 **10000**（`SLEEPER_MINION_HP_GATE`，正好半血）起，每 **3 秒**（`SLEEPER_MINION_INTERVAL`）召出一波 **3~6 只**梦魇幼虫（`SLEEPER_MINION_MIN` / `_MAX`，每次在区间里随机）；**刷新点与精英波完全一致**，走 `Director.FindHordePosition` 的合法远点（取不到时才退回 `SLEEPER_MINION_RADIUS` = 160 单位的身边兜底）；跌破阈值的第一拍立刻召一波，之后按 3 秒节奏一直召到精英死亡。场上存活幼虫硬上限 **40** 只（`SLEEPER_MINION_CAP`，防无限叠加卡服），死亡句柄每帧清理、不占额度。
 - **梦魇幼虫属性**：血量 **100**、体型 **0.9 倍**（接近普通虫大小，一眼能认出但不再是小点）、移速 **1.3 倍**、**纯黑**（沿用 `SLEEPER_TINT` = `0 0 0`）、**免疫硬直**（底材 `asw_drone` + Spawn 前写 `flinchable=0`）、**不会隐身**（不写任何 `m_nRenderMode`，与精英的隐身循环无关）。攻击力固定 **30**（`SLEEPER_MINION_DMG`，伤害钩子里直接改写，对玩家 / 门 / 任何目标都是 30）。
 - **挡路的哨戒塔会先被拆**：每 **0.25 秒**（`SLEEPER_SENTRY_CHECK`）判一次「它到最近存活玩家的水平连线」是否被哨戒塔挡住 —— 判定用的是几何距离：塔中心到这条线段**垂直距离 ≤ 70**（`SLEEPER_SENTRY_WIDTH`）、投影落在两人之间（两端各让开 48，`SLEEPER_SENTRY_NEAR`）、高度差 ≤ 120（`SLEEPER_SENTRY_Z_TOL`，避免跨楼层误判）。命中就把仇恨改成那座 `asw_sentry_base`（每拍重申 `m_hEnemy`，防止引擎清掉），塔死掉或不再挡路则把仇恨还给最近的玩家。拆塔伤害走伤害钩子：塔不是 `asw_marine` → `SLEEPER_ATTACK_POWER` **100**（默认 300 血的塔需 3 下，开了 `sm_asrd_sentry_health_mult 5.0` 的 1500 血塔需 15 下）。
-- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与 20~40 秒的 9 种精英波完全独立。
+- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与 9 种精英波（常规 20~40 秒 / Hordes 与 `C1 Faster Hordes` 10~15 秒）完全独立。
 
 ---
 
@@ -527,7 +530,7 @@
 ### 4.11 超级收割者（`asw_harvester` 底材，第 9 种波次精英）
 
 - **底材**：`asw_harvester`（原版血量 200）。它会主动与陆战队保持距离、原地"产崽"，本身只有接触伤害。
-- **血量** 3000（`HARVESTER_HP`），体型 **×2.0**（`HARVESTER_SCALE`），外观保持原版。
+- **血量** 3000（`HARVESTER_HP`），体型 **×1.6**（`HARVESTER_SCALE`），外观保持原版。
 - **接触伤害** 20（原版 `asw_harvester_touch_damage` = 5），伤害钩子按 `g_harvesters` 精确改写，地图里的普通收割者仍是 5。
 - **产崽：交还引擎原生逻辑**（`asw_harverter_suppress_children=0`、`asw_harvester_spawn_interval=1.0`），节奏与普通收割者一致，约 **1 秒 1 只**；同时 `asw_harvester_max_critters=40` 把引擎自带上限从 5 提到 **40**（三个都是全局 ConVar，无 per-entity 字段，由 `EnsureHarvesterConvars()` 开局下发）。
   - 为什么不再用脚本直产：引擎每次产仔要播完 `laying_egg` 动画（1~2 秒），`spawn_interval` 只能去掉动画后的冷却，**改 ConVar 到 0.3 秒不会更快**；脚本直产（`HARVESTER_MANUAL_SPAWN = true`，每 0.3 秒 `SpawnAlien("asw_parasite_defanged")`）实测没能稳定出崽，故默认关闭，开关保留备用。注意 `asw_harverter_suppress_children` 的拼写是引擎里的真实写法（`harver**t**er`）。
@@ -553,15 +556,16 @@
 - **伤害**（Beta txt 下发，原版 → 现在）：挥击 `sk_hunter_dmg_one_slash` 20 → **60**；冲撞 `sk_hunter_dmg_charge` 20 → **60**；飞刺单体 `sk_hunter_dmg_flechette` 4 → **15**（一次 8 发，射程 100~1200）；飞刺爆炸 `sk_hunter_flechette_explode_dmg` 12 → **40**（半径 128）。
 - **只打陆战队，不打虫**：关系串里除了 `asw_marine D_HT 99`，还显式写了 `npc_zombie D_NU 60`、`npc_antlionguard_normal D_NU 60`（僵尸 / 蚁狮守卫对它是中立），其余 AS 虫族类（`CLASS_ASW_*`）在默认关系表里本来就是中立；`TickHunters()` 每 0.5 秒再兜一层——如果它锁到的目标不是 `asw_marine`（虫、门、哨戒塔），直接把 `m_hEnemy` 清空，改成最近的陆战队员。
 - **特性**：会用飞刺远程齐射、会跳扑/冲撞；**冰雷对它无效**（HL2 NPC，`IsInhabitableNPC()` 为 false），电击减速同理压不住它的跳跃逻辑。
-- **只加在 Beta**：其余 7 个版本的 `ELITE_NAMES` 仍是 9 种，脚本里也没有 `npc_hunter`。
+- **只加在 Beta**：其余 10 个版本的 `ELITE_NAMES` 仍是 9 种，脚本里也没有 `npc_hunter`。
 
 ## 五、刷怪机制
 
 ### 5.1 三轨刷怪（引擎 horde / 定向精英波 / 梦魇虫）
 
-1. **引擎原生 horde**：按 `rd_carnage_scale`（C3=3 / C5=5）、`asw_horde_interval_min/max` 等 convar 刷普通虫；选点距最近存活队员 `asw_horde_min_distance 1200` ~ `asw_horde_max_distance 2000`（推远以让精英波在视野外生成；`min` 必须小于 `max`，否则无合法节点、完全刷不出怪）。
+1. **引擎原生 horde**：按 `rd_carnage_scale`（C1 / C1 Revive=1、C2=2、C3=3、C5=5）、`asw_horde_interval_min/max` 等 convar 刷普通虫（波间隔：C3/C5/Beta 15~60 秒；`C1/C2/C1 Revive Faster Hordes` 30~45 秒）；选点距最近存活队员 `asw_horde_min_distance 1200` ~ `asw_horde_max_distance 2000`（推远以让精英波在视野外生成；`min` 必须小于 `max`，否则无合法节点、完全刷不出怪）。
 2. **定向精英波**：脚本每 **20 ~ 40 秒**（`PRESSURE_MIN_INTERVAL / MAX`，任务节点期间 5 秒）在有存活 VIP 时触发一波。刷怪点由 `Director.FindHordePosition()` 提供（引擎验证过的合法远点），**直接生成目标精英虫**，与引擎 horde（第 1 条）完全解耦。
-   - **`C5 Hordes revive` 版本**：这两个常量改成 `5.0 / 15.0`，即每 5~15 秒一波，其余逻辑、数量、种类规则与本版完全一致。这是**刷怪节奏**上唯一的差异；此外三个 revive 版还有 `ESCORT_REVIVE_MODE` 的倒地处理分支（见 2.3 与文首说明）。
+   - **`Hordes` 档（`C3 Hordes` / `C3 Hordes Revive` / `C5 Hordes Revive` / `C1 WB Faster Hordes` / `C2 WB Faster Hordes` / `C1 WB Faster Hordes Revive`）**：这两个常量是 `10.0 / 15.0`，即每 **10~15 秒**一波，其余逻辑、数量、种类规则与常规版完全一致。这是**刷怪节奏**上的唯一差异（另有 revive 版的 `ESCORT_REVIVE_MODE` 倒地分支，见 2.3）。
+   - `C1 / C2 / C1 Revive WB Faster Hordes` 三版是"原版节奏 + Hordes 刷精英（+ 移速 ×1.4）"，刷怪量与移速都不跟 C3/C5 走，见文首版本表与 5.5「普通怪移速」。
    - `FindHordePosition` 内部 `UpdateCandidateNodes` + `FindHordePos`：带距离区间（`asw_horde_min/max_distance`）、路线校验、防"刷在不可破坏门后"；**不碰 director 的 horde 计时器**，所以"每 5 秒一波"可精确生效。
    - **只动本次生成的虫，不扫描场上已有实体**：早期版本用 `Entities.FindByClassname` 全场找普通虫来变异/替换，会误伤地图预刷虫（`rm_prespawn_num_uber_drones 15` / `boomers 5`）和引擎自然刷的虫，导致精英在玩家附近"突然冒出来"。现已废弃该机制。
    - 生成后引擎自动设 `AOT_MoveToNearestMarine`，虫会主动朝队员移动。
@@ -569,7 +573,7 @@
 
 ### 5.2 任务节点加速
 
-玩家执行任务期间，定向精英波从常态间隔（20~40 秒；`C5 Hordes revive` 为 5~15 秒）**加速到每 5 秒一波**（`PRESSURE_RUSH_INTERVAL`），节点结束后恢复。检测信号：
+玩家执行任务期间，定向精英波从常态间隔（20~40 秒；`Hordes` 系列与 `C1 Faster Hordes` 为 10~15 秒）**加速到每 5 秒一波**（`PRESSURE_RUSH_INTERVAL`），节点结束后恢复。检测信号：
 
 - **黑客/开锁面板**（持续状态）：`asw_button_area` 的 `m_fHackProgress`（0<x<1 = 黑客中）或 `m_bIsInUse`（使用中）——只要面板处于进行中，全程高频。
 - **事件型窗口**（15 秒，`RUSH_WINDOW_SECONDS`）：按下面板按钮 `button_area_used`、焊接/解焊门 `door_welded` / `door_unwelded` 时开启，用于覆盖“按了按钮等待开门”这类没有持续状态可读的场景；事件触发时会把下一波提前到最多 5 秒后。
@@ -622,6 +626,36 @@
 | 猎手（仅 Beta） | 检测到猎手！小心它的飞刺！ Hunter detected! Watch out for flechettes! |
 
 ---
+
+### 5.5 普通怪移速（仅 `C1 / C2 / C1 Revive WB Faster Hordes`）
+
+只有这三个版本动普通怪移速（三者数值完全相同），做法是**直接改引擎的移速基数 ConVar**（生成虫子时就参与 `GetIdealSpeed()` 计算，不需要脚本逐帧扫实体）：
+
+```
+asw_drone_speedboost        1.4   // 爪虫系：drone / uber / 潜猎 / 梦魇 / 幼虫 / 跳跃虫
+asw_shieldbug_speedboost    1.4   // 盾虫（电甲虫）+ 蚁狮守卫（npc_antlionguard 读同一个）
+asw_mortarbug_speedboost    1.4   // 迫击虫（重甲虫）
+asw_parasite_speedboost     1.4   // 寄生虫
+asw_harvester_speedboost    1.4   // 收割者
+```
+
+**精英倍率一个都没改**（仍是原版的 2.0 / 1.5 / 0.5 / 2.0 / 1.1 / 1.3），因为基数已经被抬到 1.4，实际值自动等比放大：
+
+| 精英 | 脚本倍率 | 实际移速 |
+|---|---|---|
+| 追踪虫 | 2.0 | **2.8** |
+| 武斗虫 | 1.5 | **2.1** |
+| 重甲虫 | 0.5 | **0.7** |
+| 暗影蚁狮 | 2.0（`m_flPlaybackRate`） | **2.8** |
+| 梦魇虫 / 梦魇幼虫 | 1.1 / 1.3 | **1.54 / 1.82** |
+| 电甲虫 / 潜猎虫 / 泰坦自爆虫 / 超级收割者 | 1.0 | **1.4** |
+
+两个实现细节：
+
+- **引擎没有对应 ConVar 的三类**（`asw_boomer` 自爆虫、`asw_ranger` 游侠、`asw_shaman` 萨满，直接继承 `CASW_Inhabitable_NPC`）只能按实体写 `m_fSpeedScale = 1.4`：自爆虫在生成时立刻写，另外两类由 `TickFallbackSpeed()` 每 2 秒扫一次补上（重复写同一个值无害）。
+- **其余 8 个版本在各自 txt 里把同样 5 个 ConVar 显式写成 1.0**，所以 C1 的加速不会渗到别的挑战；反过来挑战结束时引擎也会 `ResetChallengeConVars` 还原。
+
+> 对照参考：官方 **ASBI** 的怪快是另一套做法 —— 它在 `challenge_asbi.nut` 里按难度重写 `asw_alien_speed_scale_*`（hard 1.7 / insane 1.8 / brutal 1.9），而这几项**只有爪虫系、寄生虫、蜂群会乘**，盾虫/迫击/收割者不受影响。本挑战用的是"整体基数"路线，所有虫族都被抬起，口径与 ASBI 不同。
 
 ## 六、HUD 显示
 
@@ -703,7 +737,7 @@
 | `rd_flamer_dmg_base` / `asw_skill_accuracy_flamer_dmg_base` / `_step` | 6 / 0 / 0 | 火焰喷射器单发 ×3（原版基础 2） |
 | `rd_damage_buff_scale` | 1.0 | AVK-36 穿透 +1 时抵消伤害增益原本的 ×2 伤害 |
 | `asw_stim_time_scale` | 1.0 | 关闭肾上腺素的全队子弹时间 |
-| `asw_skill_drugs_base` / `_step` | 10 / 1.6 | 肾上腺素持续时间 2 倍（原 5 / 0.8） |
+| `asw_skill_drugs_base` / `_step` | 5 / 0.8 | 肾上腺素持续时间 = 原版（此前 10 / 1.6 = 原版 2 倍，已减半） |
 | `asw_marine_speed_scale_adrenaline` | 1.0 | 关闭子弹时间下的全队速度补偿（改用脚本给使用者单体 2 倍） |
 | `asw_fist_passive_damage_scale` | 66.6667 | 动力拳套被动倍率：12 × 66.6667 ≈ 普通一拳 800（原 3.5 → 42） |
 | `asw_fist_finisher_damage_scale` | 3.875 | 连招终结技额外倍率：800 × 3.875 ≈ 3100（原 40 → 1680） |
@@ -723,7 +757,7 @@
 | | `VIP_BURST_HP_MULT` / `VIP_BURST_SPEED` | 4 / 1.2 | 保镖全灭后当前最大血量 ×4 补满、移速 ×1.2 |
 | | `VIP_SLOW_SPEED` | 0.8 | 护送期 VIP 移速 = 本人原生 0.8 倍（`m_fSpeedScale` 是 `MaxSpeed()` 的乘数，各角色移速加成因比例保留）；爆发后改回 `VIP_BURST_SPEED 1.2` |
 | | `ESCORT_REVIVE_MODE` | false / true | 三个 revive 版为 true（C3 Revive / C5 Revive / C5 Hordes Revive）：倒地保镖算存活、可被扶起 |
-| 肾上腺素（3.7.2） | `STIM_SPEED_MULT` / `STIM_MAX_START_AGE` | 1.5 / 30.0 | 全队存活队员移速 ×1.5；30 秒是"注射时间戳有效期"上限，用于挡住跨局残留，不是持续时间。实际持续时间跟随引擎 `m_flStimEndTime`（`asw_skill_drugs_base 10` / `_step 1.6`，原版 5 秒 ×2） |
+| 肾上腺素（3.7.2） | `STIM_SPEED_MULT` / `STIM_MAX_START_AGE` | 1.5 / 30.0 | 全队存活队员移速 ×1.5；30 秒是"注射时间戳有效期"上限，用于挡住跨局残留，不是持续时间。实际持续时间跟随引擎 `m_flStimEndTime`（`asw_skill_drugs_base 5` / `_step 0.8`，即原版时长） |
 | EC-02 清寄生（3.7.1） | `STUN_CURE_RADIUS` / `STUN_ARMOR_SECS` / `STUN_PARASITE_DMG` | 280 / 6.0 / 9999 | 读不到 `m_DmgRadius` 时的回退半径 / 临时防寄生时长 / 电死寄生虫的伤害 |
 | X-33 增益（3.7.3） | `X33_DAMAGE_MULT` / `X33_AOE_RADIUS` | 2.0 / 120 | 子弹伤害倍率（复刻 `rd_damage_buff_scale`）/ 读不到 `m_flRadius` 时的回退云半径 |
 | 梦魇虫（4.9） | `SLEEPER_HP` / `SLEEPER_SCALE` / `SLEEPER_TINT` | 30000 / 1.3 / `0 0 0` | 血量 / 体型 / 纯黑染色（乘色三通道归零，成纯黑剪影；幼虫同色） |

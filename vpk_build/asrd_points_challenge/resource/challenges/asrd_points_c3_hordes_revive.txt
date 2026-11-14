@@ -23,6 +23,14 @@
 		"asw_horde_min_distance"	"1200"
 		"asw_horde_max_distance"	"2000"
 		"asw_wanderer_override"		"1"
+		// ── 移速基线锁回原版 1.0 ──
+		// 引擎 GetIdealSpeed 的基数 (drone/shieldbug/mortarbug/parasite/harvester 各自乘它,
+		// 蚁狮守卫读 asw_shieldbug_speedboost), 在生成阶段就参与计算, 无需脚本逐帧改实体。
+		"asw_drone_speedboost"	"1.0"
+		"asw_shieldbug_speedboost"	"1.0"
+		"asw_mortarbug_speedboost"	"1.0"
+		"asw_parasite_speedboost"	"1.0"
+		"asw_harvester_speedboost"	"1.0"
 		"asw_director_peak_min_time"	"2"
 		"asw_director_peak_max_time"	"4"
 		"asw_horde_interval_min"	"15"
@@ -361,14 +369,14 @@
 		// ── 肾上腺素 (asw_weapon_stim, 已从黑名单解禁) ──
 		// 原版: 全队子弹时间 asw_stim_time_scale 0.35 + 队伍最佳药物技能时长
 		// (asw_skill_drugs_base 5 / step 0.8, asw_weapon_stim_shared.cpp:114-120)。
-		// 改为: 关掉子弹时间, 时长 2 倍 (base 10 / step 1.6, 原版 5/0.8), 全队 2 倍移速 ——
+		// 改为: 关掉子弹时间, 时长减半 (base 5 / step 0.8, 原为 10/1.6 = 原版 2 倍), 全队 2 倍移速 ——
 		// 脚本 TickStimSpeed() 读 gamerules 的 m_flStimEndTime / m_flStimStartTime
 		// 判断"是否真已注射 / 效果何时结束", 未注射不加速, 结束立即恢复原速。
 		// asw_marine_speed_scale_adrenaline 是子弹时间下对**全队**的速度补偿
 		// (asw_marine_shared.cpp:405-412), 这里不需要, 显式写 1.0 防上一局残留。
 		"asw_stim_time_scale"		"1.0"
-		"asw_skill_drugs_base"		"10"
-		"asw_skill_drugs_step"		"1.6"
+		"asw_skill_drugs_base"		"5"
+		"asw_skill_drugs_step"		"0.8"
 		"asw_marine_speed_scale_adrenaline"	"1.0"
 		// 动力拳套 (13) 已解禁, 伤害重配: asw_melee_base_damage 12
 		// x asw_fist_passive_damage_scale 66.6667 = 普通一拳 ~800;
