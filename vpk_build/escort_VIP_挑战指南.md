@@ -1,6 +1,6 @@
 # EscortVIP 挑战指南
 
-> 适用版本：`asrd_points_challenge.vpk` 内的 `EscortVIP C3 WB` / `EscortVIP C3 WB Revive` / `EscortVIP C5 WB` / `EscortVIP C5 WB Revive` / `EscortVIP C5 WB Hordes Revive`
+> 适用版本：`asrd_points_challenge.vpk` 内全部 12 个 EscortVIP 挑战版本。
 > 线上版（掘金）：https://juejin.cn/spost/7707116602840924223
 > 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3.nut` 为基准）、十二份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。十二套脚本共用同一套逻辑，差异只在常量、注释头与四个开关：**精英波间隔**（常规版 20~40 秒；`Hordes` 系列与 `C1/C2/C1 Revive/C1 Beta Faster Hordes` 为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（四个 `revive` 版把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地保镖可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C1/C2/C1 Revive/C1 Beta Faster Hordes` 四版整体 ×1.4，见 5.5）；**精英倍率**（C1 家族 / C2 三只精英单独调低，见 5.5）；**单人 VIP**（仅 `C1 Beta` 用 `SOLO_VIP_ENABLE` 打开，见 2.4）。梦魇虫（见 4.9）在十二个版本里逻辑相同。
 
@@ -27,7 +27,7 @@
 
 核心循环：**击杀虫族 → 全队共享积分 → 用积分买强化/火力 → 保住护送目标走完关卡**。
 
-九个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12），并在精英轮换里多一种 **猎手（`npc_hunter`）**（见 4.13）。
+十二个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12），并在精英轮换里多一种 **猎手（`npc_hunter`）**（见 4.13）。
 
 ### 消息语言（中英双语）
 
@@ -57,40 +57,15 @@
   - VIP 收到：`你是 VIP，血量减半，阵亡则任务失败。`
   - 非 VIP 收到：`你是护送人员，护送VIP到达终点`
   - 补选时同样按新名单重新通知。
-- **辨识特效（全 12 个版本，所有玩家可见）**：VIP 脚下跟随一个**扁平发光的穹顶 HUD 标记**
-  （粒子 `mortar_grenade_main_trail`，迫击炮地面落点标记，贴图 `particle\buffgren_display_flat.vmt`
-  是游戏自带的 HUD 准星）。实现走引擎的实体方法 `hVip.DispatchParticleEffect(name)` →
-  `PATTACH_ABSORIGIN_FOLLOW`（`particle_parse.cpp:486-489`），粒子绑定在 VIP 实体上，
-  既不创建任何光球实体、也不在世界坐标发一次性粒子，因此**不会在移动轨迹上留下光球残留**。
-  - **尺寸减半**：这个特效的球形半径写死在 `.pcf` 里（`radius_min = radius_max = 150` 单位），
-    VScript 改不了；我们的 VPK 里带了一份改过的 `particles/mortarbug_fx.pcf`（只把这两个
-    float32 改成 75，文件其余部分逐字节不变），游戏加载粒子时会用我们这份 → 穹顶缩小一半。
-  - **跟随**：该特效是"一次性炸开"的，精灵在出生点生成后不会跟着实体走，所以靠
-    **每 0.5 秒重发一次**（`VIP_FX_REFRESH_SECS`）来跟上玩家；每次重发前先
-    `hVip.StopParticleEffect(name)` 停掉旧实例，避免叠出残影（`particle_parse.cpp:518-521`）。
-  - VIP 阵亡 / 换人 / 任务结束时同样用 `StopParticleEffect(name)` 一次停干净。
-  （历史：头顶 `env_sprite` 光球方案连续两版实测不可见，已整体移除；更早每 0.45 秒在脚下
-  `DispatchParticleEffect(位置)` 的一次性世界粒子才会在地面留一串光环轨迹；
-  再早一版用 `buffgrenade_pulse`，其贴图是 `particle\particle_ring_refract_01.vmt` —— 一个**从中心
-  向四周扩散的大圆环**，玩家反馈"范围太大、不是想要的底脚圆盘"，已换成扁平圆盘。）
-- **样式候选表（已定案，`VIP_FX_CYCLE_SECS = 0` 不再轮换）**：`VIP_FX_CANDIDATES` 里保留了实测过的
-  候选，改一行 `VIP_FX_PARTICLE` 就能换样式：`mortar_grenade_main_trail`（穹顶 HUD 标记，现用）、
-  `buffgrenade_pulse` + 控制点（可调半径的圆环）、`electrified_armor_burst`（折射圆环）。
-  把 `VIP_FX_CYCLE_SECS` 设成 >0 可以临时开启轮换 + 聊天栏广播，方便肉眼比对。
-- **大小 / 动效靠控制点 CP1 控制**：AoE 手雷的 ping 特效在客户端是
-  `SetControlPoint(1, Vector(radius, 展开进度, 0))`（`c_asw_aoegrenade_projectile.cpp:297`），
-  即 **CP1.x = 半径、CP1.y = 展开进度（0→1）**。脚本用实体方法 `DispatchParticleEffectCP1(name, cp1)`
-  写自己的控制点：半径给小值、进度给 `1`（完全展开 = 不再向外扩散，也就看不到那圈扩散动画）。
-  常量 `VIP_FX_CP1`（默认 `Vector(24,1,0)`）+ `VIP_FX_USE_CP1` 控制定案后的行为。
-- **残影的成因与修法**：之前每 `VIP_FX_REFRESH_SECS` 秒就补发一次但**不先停旧实例**，多个实例叠着
-  走 = 一串残影。现在改成**先 `StopParticleEffect` 再 `DispatchParticleEffect`**，同一时刻脚下只有一个
-  标记；补发间隔也从 1 秒放宽到 2 秒，减少重建闪烁。
-- ⚠️ **粒子必须"能按名字查到"**：`hVip.DispatchParticleEffect(name)` 走引擎的名字查找，
-  `.pcf` 里带 `preventNameBasedLookup` 标记的定义（多为别的特效的内部 child）**派发会静默失败、
-  画面上一点东西都没有**。上一版踩过这个坑：`buffgrenade_ground_display` / `buffgrenade_radius_ring` /
-  `buffgrenade_ground_display_timer` / `buffgrenade_center_light` 四个全是 `buffgrenade_pulse` 的
-  子特效 → 实测 4 个候选全无效果。现在这 4 个候选都是游戏自己按名 `Create`/`DispatchParticleEffect`
-  的，引擎一定能查到。
+- **辨识特效（全 12 个版本，所有玩家可见）**：VIP 使用游戏原生粒子，普通护送状态为
+  `powerup_increased_speed`，保镖全灭触发 VIP 爆发后切换为 `mortar_explosion_ground_flash`。
+  两款都按原生默认尺寸派发，不再使用自定义 PCF、CP1 或候选轮换。
+  - 实现走 `hVip.DispatchParticleEffect(name)`，粒子绑定 VIP 实体；每 **0.5 秒**先停止同名旧实例再补发，
+    避免叠出残影。普通 → 爆发切换时会先停掉两种旧效果，再只显示当前状态的效果。
+  - revive 版本中，VIP 倒地等待救援时血量仍大于 0，因此特效继续保留；真正阵亡、换人、关闭标记或任务结束时，
+    两种粒子都会停止。倒地后扶起不会改变普通/爆发状态。
+- **相关常量**：`VIP_FX_ENABLE` 是总开关，`VIP_FX_MARKER` 控制脚下标记，
+  `VIP_FX_PARTICLE_NORMAL` / `VIP_FX_PARTICLE_BURST` 定义双状态粒子，`VIP_FX_REFRESH_SECS = 0.5` 控制补发间隔。
 
 ### 2.2 属性
 
@@ -460,10 +435,11 @@
 | 超级收割者 | `asw_harvester` | 3000 | 1.6 | 原版（放大） | 接触 **20**；**引擎原生产仔**（约 1 秒 1 只）、上限 **40**；崽（xenomite）血量/伤害 **×2**；死亡爆崽 **10~20 只**（散布半径 ×2.5）；每波 1~3 只 |
 | 猎手（**仅 Beta**） | `npc_hunter` | 1500 | 1.15 | 原版 | HL2 EP2 系 NPC；**远程飞刺**（8 发 × 15 + 爆炸 40，射程 100~1200）+ 冲撞 60 / 挥击 60；每波 2~4 只 |
 | 休眠武斗虫 | `asw_drone_uber`（`flinchable=0`） | **2300** | 1.2 | 同武斗虫 | **生成即完全冻结、不会主动攻击**；累计挨打 **300** 才唤醒，唤醒后**先原地发怒**再按武斗虫属性开打；每波 5~10 只（见 4.14） |
+| 烈焰爪虫 | `asw_drone` | **500** | **1.2** | 本体持续燃烧 | 免疫火焰与燃烧地雷；移动留下 **3 秒**原版火焰；近战基础伤害 **30** 并点燃玩家；踩火或被咬后的持续燃烧、冰雷/医疗灭火、自然熄灭均走原版机制；移速与每波数量同电甲虫（见 4.15） |
 | 梦魇虫 | 新建 `asw_drone`（`flinchable=0`） | 30000 | 1.3 | 纯黑 `0 0 0`（乘色三通道归零 → 纯黑剪影） | **独立刷 1 只、可多只并存**（120~240 秒随机；不进波次轮换）；未惊醒时不攻击、**原地静止 + 完全冻结**，累计挨打 500 才暴走（解冻并恢复 1.1 倍移速）；惊醒后先显形 10 秒，之后隐身 2 秒 / 显形 5 秒交替；**血量跌破 10000 后每 3 秒召 3~6 只梦魇幼虫**（见 4.9） |
 
 > 所有精英生成后都会强制锁定最近的存活队员为仇恨目标，避免远距生成时原地发呆。 **梦魇虫 / 休眠武斗虫例外**：未唤醒时每帧清空仇恨（不攻击，**梦魇虫已实机验证**）、把移速压 0、写 `m_flFrozen=1` 完全冻结 → 原地静止、不跟随玩家（梦魇虫的代价是冰霜材质盖掉黑色，详见 4.9）。
-> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！
+> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！
 
 ### 4.2 追踪虫
 
@@ -553,7 +529,7 @@
 - **梦魇幼虫召唤**：惊醒后血量跌破 **10000**（`SLEEPER_MINION_HP_GATE`，正好半血）起，每 **3 秒**（`SLEEPER_MINION_INTERVAL`）召出一波 **3~6 只**梦魇幼虫（`SLEEPER_MINION_MIN` / `_MAX`，每次在区间里随机）；**刷新点与精英波完全一致**，走 `Director.FindHordePosition` 的合法远点（取不到时才退回 `SLEEPER_MINION_RADIUS` = 160 单位的身边兜底）；跌破阈值的第一拍立刻召一波，之后按 3 秒节奏一直召到精英死亡。场上存活幼虫硬上限 **40** 只（`SLEEPER_MINION_CAP`，防无限叠加卡服），死亡句柄每帧清理、不占额度。
 - **梦魇幼虫属性**：血量 **100**、体型 **0.9 倍**（接近普通虫大小，一眼能认出但不再是小点）、移速 **1.3 倍**、**纯黑**（沿用 `SLEEPER_TINT` = `0 0 0`）、**免疫硬直**（底材 `asw_drone` + Spawn 前写 `flinchable=0`）、**不会隐身**（不写任何 `m_nRenderMode`，与精英的隐身循环无关）。攻击力固定 **30**（`SLEEPER_MINION_DMG`，伤害钩子里直接改写，对玩家 / 门 / 任何目标都是 30）。
 - **挡路的哨戒塔会先被拆**：每 **0.25 秒**（`SLEEPER_SENTRY_CHECK`）判一次「它到最近存活玩家的水平连线」是否被哨戒塔挡住 —— 判定用的是几何距离：塔中心到这条线段**垂直距离 ≤ 70**（`SLEEPER_SENTRY_WIDTH`）、投影落在两人之间（两端各让开 48，`SLEEPER_SENTRY_NEAR`）、高度差 ≤ 120（`SLEEPER_SENTRY_Z_TOL`，避免跨楼层误判）。命中就把仇恨改成那座 `asw_sentry_base`（每拍重申 `m_hEnemy`，防止引擎清掉），塔死掉或不再挡路则把仇恨还给最近的玩家。拆塔伤害走伤害钩子：塔不是 `asw_marine` → `SLEEPER_ATTACK_POWER` **100**（默认 300 血的塔需 3 下，开了 `sm_asrd_sentry_health_mult 5.0` 的 1500 血塔需 15 下）。
-- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与 10 种精英波（常规 20~40 秒 / Hordes 与 `C1 Faster Hordes` 10~15 秒）完全独立。
+- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与精英波轮换（常规 20~40 秒 / Hordes 与 `C1 Faster Hordes` 10~15 秒）完全独立。
 
 ---
 
@@ -591,7 +567,7 @@
 - **伤害**：单手爪击 **30**（原版 10）、双手重击 **60**（原版 25）。注意：引擎源码里三种攻击（左/右手、双手）**都读 `sk_zombie_dmg_one_slash`**，`sk_zombie_dmg_both_slash` 定义了但从未被读取；脚本在 `OnTakeDamage_Alive_Any` 里按攻击序列名区分——`attackC` / `attackD` 视为双手 → 60，其余 → 30（`ZOMBIE_BOTH_SEQ`，实测不对可直接改这个列表）。
 - **独立刷怪**：不参与 `ELITE_NAMES` 轮换，独立计时器 **每 20~60 秒**刷一波 **20~30 只**（`ZOMBIE_WAVE_MIN/MAX`、`ZOMBIE_SPAWN_MIN/MAX`），刷点同样用 `Director.FindHordePosition`。
 - **广播**：`僵尸来袭！ Zombie incoming!`
-- **仅存在于 `EscortVIP C3 WB Beta`**；其余 7 个版本没有这条轨。
+- **仅存在于 `EscortVIP C3 WB Beta`**；其余 11 个版本没有这条轨。
 
 ### 4.13 猎手（`npc_hunter`，仅 `EscortVIP C3 WB Beta`，第 10 种波次精英）
 
@@ -601,7 +577,7 @@
 - **伤害**（Beta txt 下发，原版 → 现在）：挥击 `sk_hunter_dmg_one_slash` 20 → **60**；冲撞 `sk_hunter_dmg_charge` 20 → **60**；飞刺单体 `sk_hunter_dmg_flechette` 4 → **15**（一次 8 发，射程 100~1200）；飞刺爆炸 `sk_hunter_flechette_explode_dmg` 12 → **40**（半径 128）。
 - **只打陆战队，不打虫**：关系串里除了 `asw_marine D_HT 99`，还显式写了 `npc_zombie D_NU 60`、`npc_antlionguard_normal D_NU 60`（僵尸 / 蚁狮守卫对它是中立），其余 AS 虫族类（`CLASS_ASW_*`）在默认关系表里本来就是中立；`TickHunters()` 每 0.5 秒再兜一层——如果它锁到的目标不是 `asw_marine`（虫、门、哨戒塔），直接把 `m_hEnemy` 清空，改成最近的陆战队员。
 - **特性**：会用飞刺远程齐射、会跳扑/冲撞；**冰雷对它无效**（HL2 NPC，`IsInhabitableNPC()` 为 false），电击减速同理压不住它的跳跃逻辑。
-- **只加在 Beta**：其余 11 个版本的 `ELITE_NAMES` 仍是 10 种（无猎手、有休眠武斗虫），脚本里也没有 `npc_hunter`。
+- **只加在 Beta**：其余 11 个版本的 `ELITE_NAMES` 为 11 种（无猎手，有休眠武斗虫与烈焰爪虫），脚本里也没有 `npc_hunter`。
 
 ### 4.14 休眠武斗虫（第 10 种波次精英；`C3 WB Beta` 为第 11 种）
 
@@ -609,6 +585,15 @@
 - **休眠**：生成即完全冻结 —— 每帧清 `m_hEnemy`、`m_fSpeedScale=0`、`m_flFrozen=1` + 续期 `m_flFrozenTime`，与梦魇虫同款；不会主动攻击，伤害钩子还把它休眠期的攻击伤害兜底归零。每波 **5~10 只**（常规精英档 `ELITE_WAVE_MIN/MAX`，同样吃人数倍率）。
 - **唤醒**：累计受到玩家 **300** 点伤害（`DORMANT_BRAWLER_WAKE_DMG`）后解冻，把仇恨指向最近存活队员，并**先原地发怒**再开打：复用梦魇虫的 `roar` 序列 + 咆哮音 + 屏幕抖动（`StartSleeperRage`，0.9~2.4 秒），发怒期间移速为 0，吼完恢复武斗虫移速。
 - **与梦魇虫的区别**：它是波次轮换里的普通精英（不是 120~240 秒独立刷 1 只），没有隐身循环、不召幼虫、不拆塔、唤醒也不起播 BGM；唤醒后就是一只 2300 血的武斗虫。
+
+### 4.15 烈焰爪虫（第 11 种波次精英；`C3 WB Beta` 为第 12 种）
+
+- **底材 / 属性**：新建 `asw_drone`，血量 **500**、体型 **1.2**、近战基础伤害 **30**（既有护甲减伤照常）。
+  不写 `m_fSpeedScale`，与电甲虫一样只继承所在挑战的爪虫移速；每波数量也走电甲虫相同的常规精英档 **5~10 只**，再按 5.3 的人数倍率缩放。
+- **本体燃烧与火焰免疫**：生成时点燃，本体熄灭后会自动重新点燃；`DMG_BURN` / `DMG_PLASMA` 伤害归零，因此免疫原版火焰攻击和燃烧地雷。其它伤害类型不免疫。
+- **路径残留火焰**：每移动约 **24** 单位在当前位置生成一团原版 `env_fire`，每团在生成后 **3 秒**删除。精英死亡后不再产生新火，已经留下的火仍会保留到各自的 3 秒期限；任务结束会立即清理所有残留火。
+- **玩家燃烧规则**：玩家碰到残留火时，由引擎原版自然火接触逻辑点燃；被烈焰爪虫近战命中也会点燃。持续燃烧伤害、冰雷或医疗灭火、一定时间后自然熄灭都遵循原版机制。近战点燃时长按当前难度读取原版 ConVar：简单 **6 秒**、普通 **8 秒**、困难 **12 秒**、疯狂/残酷 **15 秒**。
+- **刷新广播**：`检测到烈焰爪虫！！ Flame Clawbug detected!!`
 
 ---
 
@@ -640,7 +625,7 @@
 
 | 精英类型 | 基础区间 | 常量 |
 |---|---|---|
-| 追踪虫 / 武斗虫 / 电甲虫 / 潜猎虫 | 5 ~ 10 只 | `ELITE_WAVE_MIN/MAX` |
+| 追踪虫 / 武斗虫 / 电甲虫 / 潜猎虫 / 休眠武斗虫 / 烈焰爪虫 | 5 ~ 10 只 | `ELITE_WAVE_MIN/MAX` |
 | 重甲虫 / 泰坦自爆虫 | 2 ~ 5 只 | `HEAVY_WAVE_MIN/MAX` / `BOOMER_WAVE_MIN/MAX` |
 | 寄生虫 | 20 ~ 60 只（硬上限 40） | `PARASITE_WAVE_MIN/MAX` / `PARASITE_WAVE_CAP` |
 
@@ -661,8 +646,8 @@
 ### 5.4 种类规则与来袭广播
 
 - 每波**只用一种**精英。
-- 种类从 **10 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫）中随机，且**不会与上一波重复**；`C3 WB Beta` 多一个猎手，共 11 种。
-- **独立刷新的「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上表 9 条来袭文案都不适用。
+- 种类从 **11 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫 / 烈焰爪虫）中随机，且**不会与上一波重复**；`C3 WB Beta` 多一个猎手，共 12 种。
+- **独立刷新的「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上述精英波广播都不适用于它。
 - 各类型（含寄生虫/泰坦自爆虫）均在 `FindHordePosition` 返回的合法远点直接生成，保证出生点合法、不卡墙，且不会误伤地图预刷虫。
 - 每波**至少成功刷出 1 只**时，全服广播该类型的专属提示（`ELITE_SPAWN_MSG` + `ELITE_SPAWN_MSG_EN`，两张表同下标，输出为「中文 英文」）；一只都没刷出（找不到合法点）就不喊。
 
@@ -679,6 +664,7 @@
 | 超级收割者 | 检测到超级收割者！ Super Harvester detected! |
 | 猎手（仅 Beta） | 检测到猎手！小心它的飞刺！ Hunter detected! Watch out for flechettes! |
 | 休眠武斗虫 | 检测到休眠武斗虫！别惊动它们！ Dormant Brawlers detected! Do not wake them! |
+| 烈焰爪虫 | 检测到烈焰爪虫！！ Flame Clawbug detected!! |
 
 ---
 
@@ -704,7 +690,7 @@ asw_harvester_speedboost    1.4   // 收割者
 | 重甲虫 | 0.5 | 0.7 |
 | 暗影蚁狮 | 1.8（`m_flPlaybackRate`） | 2.52 |
 | 梦魇虫 / 梦魇幼虫 | 1.1 / 1.3 | 1.54 / 1.82 |
-| 电甲虫 / 潜猎虫 / 泰坦自爆虫 / 超级收割者 | 1.0 | 1.4 |
+| 电甲虫 / 潜猎虫 / 泰坦自爆虫 / 超级收割者 / 烈焰爪虫 | 1.0 | 1.4 |
 
 > 其余 8 个版本（C3 / C5 系列）没有 1.4 基数，精英倍率仍是原版 2.0 / 1.5 / 2.0。
 
@@ -823,8 +809,9 @@ asw_harvester_speedboost    1.4   // 收割者
 | EC-02 清寄生（3.7.1） | `STUN_CURE_RADIUS` / `STUN_ARMOR_SECS` / `STUN_PARASITE_DMG` | 280 / 6.0 / 9999 | 读不到 `m_DmgRadius` 时的回退半径 / 临时防寄生时长 / 电死寄生虫的伤害 |
 | X-33 增益（3.7.3） | `X33_DAMAGE_MULT` / `X33_AOE_RADIUS` | 2.0 / 120 | 子弹伤害倍率（复刻 `rd_damage_buff_scale`）/ 读不到 `m_flRadius` 时的回退云半径 |
 | 梦魇虫（4.9） | `SLEEPER_HP` / `SLEEPER_SCALE` / `SLEEPER_TINT` | 30000 / 1.3 / `0 0 0` | 血量 / 体型 / 纯黑染色（乘色三通道归零，成纯黑剪影；幼虫同色） |
-| 休眠武斗虫（4.14） | `DORMANT_BRAWLER_HP` / `DORMANT_BRAWLER_WAKE_DMG` / `DORMANT_BRAWLER_TYPE` | 2300 / 300 / 9（Beta 10） | 血量 / 累计唤醒伤害 / `ELITE_NAMES` 末尾索引 |
-| VIP 特效 | `VIP_FX_MARKER` / `VIP_FX_PARTICLE` / `VIP_FX_REFRESH_SECS` / `VIP_FX_CYCLE_SECS` / `VIP_FX_USE_CP1` | true / `mortar_grenade_main_trail` / 0.5 / 0 / false | 脚下跟随的穹顶 HUD 标记（半径由 VPK 里的 `particles/mortarbug_fx.pcf` 改成 75 = 减半）/ 补发间隔秒数（越小跟得越紧）/ 候选轮换秒数（0 = 关闭）/ 是否写控制点；`VIP_FX_ENABLE` 为总开关 |
+| 休眠武斗虫（4.14） | `DORMANT_BRAWLER_HP` / `DORMANT_BRAWLER_WAKE_DMG` / `DORMANT_BRAWLER_TYPE` | 2300 / 300 / 9（Beta 10） | 血量 / 累计唤醒伤害 / `ELITE_NAMES` 中的休眠武斗虫索引 |
+| 烈焰爪虫（4.15） | `FLAME_CLAW_HP` / `FLAME_CLAW_SCALE` / `FLAME_CLAW_DMG` / `FLAME_CLAW_TYPE` | 500 / 1.2 / 30 / 10（Beta 11） | 血量 / 体型 / 近战基础伤害 / `ELITE_NAMES` 索引；`FLAME_TRAIL_SECONDS=3.0`、`FLAME_TRAIL_SPACING=24.0` 控制残留火寿命与生成间距 |
+| VIP 特效 | `VIP_FX_MARKER` / `VIP_FX_PARTICLE_NORMAL` / `VIP_FX_PARTICLE_BURST` / `VIP_FX_REFRESH_SECS` | true / `powerup_increased_speed` / `mortar_explosion_ground_flash` / 0.5 | 普通护送与爆发双状态原生粒子 / 补发间隔秒数；无自定义 PCF、CP1 或轮换；`VIP_FX_ENABLE` 为总开关 |
 | | `SLEEPER_DORMANT_SPEED` / `SLEEPER_SPEED_MULT` | 0.0 / 1.1 | 未惊醒 0 速（原地静止）/ 惊醒后 1.1 倍移速 |
 | | `SLEEPER_HARD_FREEZE` | true | 休眠期完全冻结（`m_flFrozen=1`）双保险；改 false 可保住纯黑外观 |
 | | `SLEEPER_WAKE_DMG` / `SLEEPER_MARINE_DMG` / `SLEEPER_ATTACK_POWER` | 500 / 100 / 100 | 累计挨打惊醒阈值 / 对玩家每下伤害 / 对门等非玩家目标 |
@@ -868,6 +855,7 @@ asw_harvester_speedboost    1.4   // 收割者
 8. **积分优先级建议**：前期 `#1` 强化（视野 + 血 + 移速）→ 中期带好护甲 → 后期 `#3` 哨戒塔 + `#2` 核弹解场。
 9. **哨戒塔弹药无限**：`#3` 放一座就能一直打，但塔的击杀不计分，别指望靠塔刷分。
 10. **梦魇虫别手贱**：它独立刷新（**每 120~240 秒随机 1 只**，场上可以同时存在多只），未惊醒时不攻击、原地静止（被完全冻结，外观带冰霜），但累计吃到 **500** 点伤害就会惊醒 —— 解冻、恢复 1.1 倍移速、每下 **100** 伤害，先显形 10 秒后进入「隐身 2 秒 / 显形 5 秒」循环且挨打不显形。绕开最省事；真要打就集中火力一轮带走 30000 血，别用低伤害武器一点点蹭到惊醒阈值。**血量跌破 10000（约三分之一）后它会每 3 秒召 3~6 只梦魇幼虫**（100 血、0.9 体型、1.3 移速、纯黑、免硬直、不隐身、每下 30 伤害），清不过来会被围死 —— 要么在 10000 以上一口气打穿，要么提前准备好 AoE。
+11. **烈焰爪虫别踩火线**：喷火器和燃烧地雷对它无效，应换其它武器集火；它的路径火焰会残留 3 秒，被咬或踩火后按原版规则持续燃烧，可用冰雷、医疗救助或等待自然熄灭。
 
 ---
 

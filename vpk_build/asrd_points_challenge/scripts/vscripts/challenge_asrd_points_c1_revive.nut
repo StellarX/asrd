@@ -140,7 +140,15 @@ BRAWLER_SCALE         <- 1.2;     // 武斗虫体型倍数 (沿用原红巨爪�
 BRAWLER_DMG_MULT      <- 1.5;     // 武斗虫近战伤害倍数 (1.0 = 原版)
 DORMANT_BRAWLER_HP       <- 2300.0;  // 休眠武斗虫血量 (武斗虫 RED_GIANT_HP=1200 -> 2300)
 DORMANT_BRAWLER_WAKE_DMG <- 300.0;   // 累计受到玩家伤害 >= 该值才唤醒
-DORMANT_BRAWLER_TYPE     <- 9;       // ELITE_NAMES 末尾索引 (普通版 9 / C3 Beta 10)
+DORMANT_BRAWLER_TYPE     <- 9;       // 休眠武斗虫索引 (普通版 9 / C3 Beta 10)
+FLAME_CLAW_TYPE          <- 10;      // 烈焰爪虫索引 (普通版 10 / C3 Beta 11)
+FLAME_CLAW_HP            <- 500;     // 烈焰爪虫血量
+FLAME_CLAW_SCALE         <- 1.2;     // 烈焰爪虫体型
+FLAME_CLAW_DMG           <- 30.0;    // 烈焰爪虫近战固定伤害
+FLAME_BODY_IGNITE_SECS   <- 30.0;    // 本体熄灭后补点燃的单次时长
+FLAME_TRAIL_SECONDS      <- 3.0;     // 残留火焰从生成到删除严格为 3 秒
+FLAME_TRAIL_SPACING      <- 24.0;    // 每移动约 24 单位留下一团原版火焰
+FLAME_TRAIL_MIN_INTERVAL <- 0.1;     // 残留火生成节流 (秒)
 // 休眠武斗虫: 生成即完全冻结 (m_fSpeedScale=0 + m_flFrozen), 不主动攻击;
 // 挨打累计 300 后解冻, 先原地 roar 发怒, 再按武斗虫属性开打。
 // 武斗虫 / 重甲虫命中玩家 -> 按概率把人撞倒 (Knockdown)。
@@ -279,7 +287,7 @@ SLEEPER_BGM_SONGS <- [
 ];
 
 // 精英种类索引 (每波同一种, 波次随机不重复):
-//   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者
+//   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者 / 9 休眠武斗虫 / 10 烈焰爪虫
 // ── C1 Faster Hordes: 普通怪移速 x1.4 由挑战 txt 全局下发, 不走脚本 ──
 // 见 asrd_points_c1.txt: asw_drone_speedboost / asw_shieldbug_speedboost /
 // asw_mortarbug_speedboost / asw_parasite_speedboost / asw_harvester_speedboost = 1.4。
@@ -292,7 +300,7 @@ SLEEPER_BGM_SONGS <- [
 // 没有对应的 speedboost ConVar, 只能按实体写 m_fSpeedScale, 见 TickFallbackSpeed()。
 NORMAL_SPEED_FALLBACK <- 1.4;    // 上面那几类的移速倍率 (等价于普通怪 x1.4)
 FALLBACK_SPEED_CLASSES <- ["asw_boomer", "asw_ranger", "asw_shaman"];
-ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫"];
+ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫"];
 // 每波刷出时的全服广播 (下标与 ELITE_NAMES 一一对应)
 ELITE_SPAWN_MSG       <- [
 	"追踪虫来袭！请保护VIP！",
@@ -304,7 +312,8 @@ ELITE_SPAWN_MSG       <- [
 	"潜猎虫来袭！猜猜它在哪？？",
 	"检测到暗影蚁狮！！！猜猜它在哪？？",
 	"检测到超级收割者！",
-	"检测到休眠武斗虫！别惊动它们！"
+	"检测到休眠武斗虫！别惊动它们！",
+	"检测到烈焰爪虫！！"
 ];
 // 上表对应的英文 (同为一行一条, 播报时中文 + 空格 + 英文)
 ELITE_SPAWN_MSG_EN    <- [
@@ -317,7 +326,8 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Stalker incoming! Guess where it is??",
 	"Shadow Antlion detected!!! Guess where it is??",
 	"Super Harvester detected!",
-	"Dormant Brawlers detected! Do not wake them!"
+	"Dormant Brawlers detected! Do not wake them!",
+	"Flame Clawbug detected!!"
 ];
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
@@ -641,6 +651,8 @@ g_rushUntil    <- 0.0;      // 任务节点高频刷虫窗口到期时刻 (事�
 g_slipAt       <- 0.0;      // 下一次 VIP 滑倒时刻 (2~5 分钟随机)
 g_pressureWave <- 0;        // 已刷波数 (决定每波数量)
 g_zappers      <- {};       // 电甲爪虫 entindex -> 下次触电时刻
+g_flameElites  <- {};       // 烈焰爪虫 entindex -> { ent, lastPos, nextFireAt }
+g_flameFires   <- {};       // 残留火 entindex -> { ent, expiresAt } (生成后严格 3 秒删除)
 g_shieldEnd    <- {};       // marine entindex -> 护盾结束时刻
 g_shieldReadyAt<- 0.0;      // 全队共享的护盾冷却截止时刻
 g_camDist      <- -1;       // 已下发的相机距离 (-1=未下发)
@@ -847,6 +859,15 @@ function CleanupOnMissionEnd()
 	g_x33Until    = {};
 	g_stalkers    = {};
 	g_zappers     = {};
+	foreach (idx, rec in g_flameFires)
+	{
+		if (rec.ent != null && rec.ent.IsValid())
+		{
+			try { EntFireByHandle(rec.ent, "Kill", "", 0, null, null); } catch (e) {}
+		}
+	}
+	g_flameFires  = {};
+	g_flameElites = {};
 	g_shieldEnd   = {};
 	g_tintWpn     = {};
 	g_sentryEnh   = {};
@@ -1075,6 +1096,7 @@ function Update()
 	try { TickStalkers(now); } catch (e) { ErrOnce("stalkers", e); }
 	try { TickNightVision(now); } catch (e) { ErrOnce("nightvision", e); }
 	try { TickZappers(now); } catch (e) { ErrOnce("zappers", e); }
+	try { TickFlameElites(now); } catch (e) { ErrOnce("flameelites", e); }
 	try { TickHints(now); } catch (e) { ErrOnce("hints", e); }
 
 	g_lastTick = now;
@@ -5377,7 +5399,7 @@ function SpawnEliteDirect(t)
 	{
 		a = SpawnAlien("asw_harvester", pos);
 	}
-	else              // 追踪/电甲/重甲/潜猎: 普通爪虫底材
+	else              // 追踪/电甲/重甲/潜猎/烈焰: 普通爪虫底材
 	{
 		a = SpawnAlien("asw_drone", pos);
 	}
@@ -5643,6 +5665,16 @@ function MutateElite(a, t)
 		TrySetModelScale(a, HARVESTER_SCALE);
 		g_harvesters[a.entindex()] <- a;
 		try { printl("[护送][收割者] 超级收割者已登记 idx=" + a.entindex() + " hp=" + a.GetHealth()); } catch (e) {}
+	}
+	else if (t == FLAME_CLAW_TYPE)
+	{
+		// 烈焰爪虫: 移速不写 m_fSpeedScale, 与电甲虫一样只继承挑战的全局爪虫速度
+		a.SetMaxHealth(FLAME_CLAW_HP);
+		a.SetHealth(FLAME_CLAW_HP);
+		TrySetModelScale(a, FLAME_CLAW_SCALE);
+		local fidx = a.entindex();
+		g_flameElites[fidx] <- { ent = a, lastPos = a.GetOrigin(), nextFireAt = 0.0 };
+		try { a.Ignite(FLAME_BODY_IGNITE_SECS); } catch (e) { ErrOnce("flameignite", e); }
 	}
 	else if (t == DORMANT_BRAWLER_TYPE)
 	{
@@ -6797,6 +6829,93 @@ function TickStalkers(now)
 	}
 }
 
+// 烈焰爪虫近战命中玩家时, 使用原版当前难度对应的燃烧时长。
+// VScript Ignite 不替脚本选择难度 ConVar, 因此这里与原版自然火一样按 asw_skill 选择。
+function FlameMarineBurnSeconds()
+{
+	local skill = Convars.GetFloat("asw_skill");
+	local cvar = "asw_marine_burn_time_normal";
+	if (skill <= 1.0)
+	{
+		cvar = "asw_marine_burn_time_easy";
+	}
+	else if (skill >= 4.0)
+	{
+		cvar = "asw_marine_burn_time_insane";
+	}
+	else if (skill >= 3.0)
+	{
+		cvar = "asw_marine_burn_time_hard";
+	}
+	return Convars.GetFloat(cvar);
+}
+
+// 烈焰爪虫: 本体保持燃烧; 移动路径留下原版 env_fire, 玩家接触后由引擎执行原版点燃/灭火。
+// StartFire 的 flags=28 = START_ON(4)|START_FULL(8)|DONT_DROP(16), 不含 INFINITE。
+// env_fire 燃料耗尽还会额外淡出 1 秒, 所以同时安排 3 秒整 Kill, 保证残留不超时。
+function TickFlameElites(now)
+{
+	local fireDel = [];
+	foreach (fidx, fireRec in g_flameFires)
+	{
+		if (fireRec.ent == null || !fireRec.ent.IsValid() || now >= fireRec.expiresAt)
+		{
+			if (fireRec.ent != null && fireRec.ent.IsValid())
+			{
+				try { EntFireByHandle(fireRec.ent, "Kill", "", 0, null, null); } catch (e) {}
+			}
+			fireDel.append(fidx);
+		}
+	}
+	foreach (fidx in fireDel)
+	{
+		delete g_flameFires[fidx];
+	}
+
+	local del = [];
+	foreach (idx, rec in g_flameElites)
+	{
+		local a = rec.ent;
+		if (a == null || !a.IsValid() || a.GetHealth() <= 0)
+		{
+			del.append(idx);
+			continue;
+		}
+
+		// 已燃烧时不能重复 Ignite: 引擎会走 ExtendBurning 累积时长。
+		local burning = false;
+		try { burning = NetProps.GetPropBool(a, "m_bOnFire"); } catch (e) {}
+		if (!burning)
+		{
+			try { a.Ignite(FLAME_BODY_IGNITE_SECS); } catch (e) { ErrOnce("flameignite", e); }
+		}
+
+		if (now < rec.nextFireAt)
+		{
+			continue;
+		}
+		local pos = a.GetOrigin();
+		if ((pos - rec.lastPos).Length() < FLAME_TRAIL_SPACING)
+		{
+			continue;
+		}
+		rec.lastPos = pos;
+		rec.nextFireAt = now + FLAME_TRAIL_MIN_INTERVAL;
+		local fire = null;
+		try { fire = StartFire(pos, FLAME_TRAIL_SECONDS, 28); }
+		catch (e) { ErrOnce("flametrail", e); }
+		if (fire != null && fire.IsValid())
+		{
+			g_flameFires[fire.entindex()] <- { ent = fire, expiresAt = now + FLAME_TRAIL_SECONDS };
+			try { EntFireByHandle(fire, "Kill", "", FLAME_TRAIL_SECONDS, null, null); } catch (e) {}
+		}
+	}
+	foreach (idx in del)
+	{
+		delete g_flameElites[idx];
+	}
+}
+
 // 电甲爪虫: 贴近的玩家每秒被电 8 点血 (伤害类型 256=DMG_SHOCK, 音效用游戏原生电击声)
 function TickZappers(now)
 {
@@ -7230,6 +7349,16 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	{
 		return damage;
 	}
+	// 烈焰爪虫免疫原版火焰/燃烧地雷: DMG_BURN=8, DMG_PLASMA=16777216。
+	// 必须早于下面的攻击者专属提前 return, 否则部分火焰伤害会绕过免疫。
+	try
+	{
+		if ((victim.entindex() in g_flameElites) && ((damageType & (8 | 16777216)) != 0))
+		{
+			return 0.0;
+		}
+	}
+	catch (e) {}
 	// 暗影蚁狮: 受击立刻显形 (到点由 TickShadowAntlion 恢复隐身)
 	try
 	{
@@ -7463,6 +7592,24 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		{
 			return 0.0;
 		}
+	}
+
+	// 烈焰爪虫近战: 固定 30, 命中陆战队员后按原版当前难度时长点燃。
+	// 燃烧 DoT、冰雷/医疗灭火和自然熄灭全部由引擎原版 Ignite 流程处理。
+	if (attacker != null && attacker.IsValid())
+	{
+		try
+		{
+			if ((attacker.entindex() in g_flameElites) && ((damageType & 4) != 0))
+			{
+				if (isMarine && victim.GetHealth() > 0)
+				{
+					victim.Ignite(FlameMarineBurnSeconds());
+				}
+				return FinishDamage(victim, attacker, FLAME_CLAW_DMG * armorMul);
+			}
+		}
+		catch (e) {}
 	}
 
 	// 精英自爆虫脚踢: 固定 200 (引擎原版 sk_asw_boomer_melee_damage 4~6, asw_boomer.cpp:39-40);
