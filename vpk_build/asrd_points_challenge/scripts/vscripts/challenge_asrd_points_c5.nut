@@ -147,24 +147,26 @@ ANTGUARD_CHARGE_DMG   <- 80.0;     // 冲撞伤害 (原版 20)
 ANTGUARD_MELEE_DMG    <- 30.0;     // 近战/推撞伤害 (原版 10)
 ANTGUARD_KNOCK_FORCE  <- 700.0;    // 撞倒水平力度 (asw_shieldbug_knockdown_force, 原版 500)
 ANTGUARD_SCALE        <- 1.15;   // 体型倍率 (略微放大以便辨识)
-ANTGUARD_TINT         <- "50 20 80";   // 深紫罗兰色调 (深色, 与普通蚁狮守卫区分)
+ANTGUARD_TINT         <- "20 20 24";   // 近黑色调 (深色, 与普通蚁狮守卫区分)
 ANTGUARD_WAVE_MIN     <- 2;      // 暗影蚁狮体型大, 每波压低数量 (2~5)
 ANTGUARD_WAVE_MAX     <- 5;
-SHADOW_REVEAL_SECS <- 0.15;  // 暗影蚁狮受击显形时长 (秒), 到点立刻恢复隐身
+SHADOW_REVEAL_SECS <- 1.0;   // 暗影蚁狮受击显形时长 (秒), 到点立刻恢复隐身
+ANTGUARD_REVEAL_ALPHA <- 110; // 显形时的不透明度 0~255 (110 = 半透明暗影; 255 = 完全不透明)
 
 // ── 收割者精英 (asw_harvester 底材) ──
 HARVESTER_HP           <- 3000;   // 超级收割者血量 (原版 rd_harvester_health=200)
-HARVESTER_SCALE        <- 1.8;    // 体型倍数 (原版 1.0)
+HARVESTER_SCALE        <- 2.0;    // 体型倍数 (原版 1.0)
 HARVESTER_BURST_R_MIN <- 20.0;   // 死亡爆崽散布半径下限 (原 8, x2.5)
 HARVESTER_BURST_R_MAX <- 70.0;   // 散布半径上限 (原 28, x2.5)
 HARVESTER_TOUCH_DMG    <- 20.0;   // 接触伤害 (原版 asw_harvester_touch_damage=5)
 HARVESTER_MAX_CRITTERS <- 40;     // 产崽上限 (原版 5, 引擎全局 ConVar)
-HARVESTER_SPAWN_INT    <- 0.3;    // 产崽间隔 (原版 1.0, 引擎全局 ConVar)
+HARVESTER_SPAWN_INT    <- 1.0;    // 产崽间隔 (原版 1.0, 引擎全局 ConVar; 实测由动画节奏主导)
 HARVESTER_CHILD_HP     <- 20;     // 崽血量 = 原版 rd_parasite_defanged_health 10 x2
 HARVESTER_CHILD_DMG    <- 30.0;   // 崽酸液伤害 = 原版 asw_parasite_defanged_damage 15 x2
 HARVESTER_DEATH_MIN    <- 10;     // 死亡爆崽总量下限 (引擎自带 4~6)
 HARVESTER_DEATH_MAX    <- 20;     // 死亡爆崽总量上限
-HARVESTER_KID_RMIN    <- 60.0;   // 产崽水平散布半径下限 (必须超出 1.8 倍体型外壳)
+HARVESTER_MANUAL_SPAWN <- false;  // 脚本直产总开关 (false = 交还引擎, 每秒 1 只)
+HARVESTER_KID_RMIN    <- 60.0;   // 脚本直产时的水平散布半径下限
 HARVESTER_KID_RMAX    <- 90.0;   // 上限
 HARVESTER_KID_LIFT    <- 40.0;   // 生成高度 (靠重力落地, 避免卡在体内)
 HARVESTER_WAVE_MIN     <- 1;      // 产崽型, 每波少量
@@ -181,7 +183,7 @@ HARVESTER_WAVE_MAX     <- 3;
 // 想再偏蓝一点用 "0 220 255"; 想更偏绿用 "0 255 200"
 TRACKER_TINT          <- "0 255 255";
 // ── 梦魇虫 (第 8 种精英, 独立刷新且可多只并存, 测试期固定 30s / 正式 120~240s 随机) ──
-SLEEPER_HP             <- 20000;   // 血量
+SLEEPER_HP             <- 30000;   // 血量
 SLEEPER_SPEED_MULT     <- 1.1;     // 惊醒后移速: 普通虫 1.1 倍 (m_fSpeedScale)
 SLEEPER_DORMANT_SPEED  <- 0.0;     // 未惊醒时移速 0 -> 原地静止, 不跟随玩家
 SLEEPER_SCALE          <- 1.3;     // 体型: 普通虫 1.3 倍
@@ -203,14 +205,14 @@ SLEEPER_INVIS_DURATION  <- 2.0;    // 每段隐身持续 2 秒
 SLEEPER_VISIBLE_DURATION<- 5.0;    // 每段显形持续 5 秒 (隐身 2 + 显形 5 = 7 秒一轮, 无限交替)
 SLEEPER_MINION_HP_GATE   <- 10000.0; // 精英血量低于该值才进入"召唤幼虫"状态
 SLEEPER_MINION_INTERVAL  <- 3.0;     // 幼虫波间隔 (秒)
-SLEEPER_MINION_MIN       <- 1;       // 每波幼虫数量下限
-SLEEPER_MINION_MAX       <- 4;       // 每波幼虫数量上限
+SLEEPER_MINION_MIN       <- 3;       // 每波幼虫数量下限
+SLEEPER_MINION_MAX       <- 6;       // 每波幼虫数量上限
 SLEEPER_MINION_CAP       <- 40;      // 场上幼虫存活硬上限 (防无限叠加卡服)
 SLEEPER_MINION_HP        <- 100;     // 幼虫血量
 SLEEPER_MINION_SCALE     <- 0.9;     // 幼虫体型: 普通虫 0.9 倍
-SLEEPER_MINION_SPEED_MULT<- 1.1;     // 幼虫移速: 普通虫 1.1 倍 (m_fSpeedScale)
+SLEEPER_MINION_SPEED_MULT<- 1.3;     // 幼虫移速: 普通虫 1.3 倍 (m_fSpeedScale)
 SLEEPER_MINION_DMG       <- 30.0;    // 幼虫攻击力: 命中任何目标固定 30
-SLEEPER_MINION_RADIUS    <- 160.0;   // 在精英周围该半径内随机生成 (比精英波的 FindHordePosition 近得多)
+SLEEPER_MINION_RADIUS    <- 160.0;   // 兜底半径: FindHordePosition 取不到点时退回到精英周围该范围内生成
 SLEEPER_SENTRY_CHECK     <- 0.25;   // "路径是否被哨戒塔挡住"的检测间隔 (秒)
 SLEEPER_SENTRY_WIDTH     <- 70.0;   // 塔中心到"虫->最近玩家"连线的水平距离 <= 该值 视为挡路
 SLEEPER_SENTRY_NEAR      <- 48.0;   // 连线两端各让开该距离 (贴在脚下/贴在玩家身上不算挡路)
@@ -453,7 +455,7 @@ PO_AMMO_COUNT <- {
 	asw_weapon_medkit = 5, asw_weapon_heal_grenade = 6,
 	asw_weapon_gas_grenades = 3, asw_weapon_stim = 2, asw_weapon_buff_grenade = 3,
 	asw_weapon_medical_satchel = 30, asw_weapon_sentry = 2105, asw_weapon_devastator = 200,
-	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 30,
+	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 2,
 	asw_weapon_shotgun = 16, asw_weapon_mining_laser = 33, asw_weapon_fire_extinguisher = 140,
 	// AVK-36: 总弹药 24 / 弹匣 12 = 2 个弹匣, 低于 PO_NOCLIP_PENALTY(4) 会触发单弹匣惩罚
 	// 把弹匣压到 ceil(12 * (1 - 0.55/2)) = 9 发; 这里显式固定 12, 保证"12 发弹匣 x 2 个"。
@@ -2518,7 +2520,9 @@ function TickSleeperSpawn(now)
 	{
 		return;
 	}
-	local a = SpawnAlien("asw_drone", pos, { flinchable = "0" });
+	// freezable=0: 冰雷的 FreezeAliensInRadius -> CASW_Inhabitable_NPC::Freeze()
+	// 第一行就是 `if (!m_bFreezable) return;` (asw_inhabitable_npc.cpp:876) -> 完全免冰
+	local a = SpawnAlien("asw_drone", pos, { flinchable = "0", freezable = "0" });
 	if (a == null)
 	{
 		return;
@@ -2868,13 +2872,20 @@ function SpawnSleeperMinions(a, count)
 	{
 		return 0;
 	}
-	local org = a.GetOrigin();
 	local spawned = 0;
 	for (local i = 0; i < count; i++)
 	{
-		local ang = 3.14159265 * 2.0 * RandomFloat(0.0, 1.0);
-		local rad = RandomFloat(SLEEPER_MINION_RADIUS * 0.35, SLEEPER_MINION_RADIUS);
-		local pos = Vector(org.x + cos(ang) * rad, org.y + sin(ang) * rad, org.z + 8.0);
+		// 刷新点与精英波一致: 走 Director.FindHordePosition 的合法远点
+		local pos = null;
+		try { pos = Director.FindHordePosition(RandomInt(0, 1) == 0); } catch (e) {}
+		if (pos == null)
+		{
+			// 取不到合法点就退回"精英身边"兜底, 至少不丢这一只
+			local org = a.GetOrigin();
+			local ang = 3.14159265 * 2.0 * RandomFloat(0.0, 1.0);
+			local rad = RandomFloat(SLEEPER_MINION_RADIUS * 0.35, SLEEPER_MINION_RADIUS);
+			pos = Vector(org.x + cos(ang) * rad, org.y + sin(ang) * rad, org.z + 8.0);
+		}
 		local mini = SpawnAlien("asw_drone", pos, { flinchable = "0" });
 		if (mini == null)
 		{
@@ -2916,6 +2927,13 @@ function TickSleepers(now)
 			del.append(idx);
 			continue;
 		}
+		// 电击/受伤减速免疫: ShouldMoveSlow() 的唯一判据就是这个时间戳
+		// (asw_inhabitable_npc_shared.cpp:47 `curtime < m_fHurtSlowMoveTime`),
+		// 而 GetIdealSpeed / ModifyAutoMovement 里的 asw_alien_stunned_speed
+		// 与 asw_alien_hurt_speed 都写在 `if (ShouldMoveSlow())` 内部 -> 每拍清 0 即失效
+		// (与电甲虫抵消减速的写法一致)。不清 m_bElectroStunned, 电死特效照旧。
+		try { NetProps.SetPropFloat(a, "m_fHurtSlowMoveTime", 0.0); } catch (e) {}
+
 		if (!rec.awake)
 		{
 			ClearSleeperAggro(a);
@@ -5310,6 +5328,7 @@ function MutateElite(a, t)
 		a.SetHealth(HARVESTER_HP);
 		TrySetModelScale(a, HARVESTER_SCALE);
 		g_harvesters[a.entindex()] <- a;
+		try { printl("[护送][收割者] 超级收割者已登记 idx=" + a.entindex() + " hp=" + a.GetHealth()); } catch (e) {}
 	}
 	else
 	{
@@ -5359,7 +5378,8 @@ function EnsureHarvesterConvars()
 	g_harvCvarsSet = true;
 	try { Convars.SetValue("asw_harvester_max_critters", HARVESTER_MAX_CRITTERS); } catch (e) {}
 	try { Convars.SetValue("asw_harvester_spawn_interval", HARVESTER_SPAWN_INT); } catch (e) {}
-	try { Convars.SetValue("asw_harverter_suppress_children", 1); } catch (e) {}
+	// 引擎原生产仔: suppress 必须为 0, 为 1 时引擎完全不产崽 (asw_harvester.cpp:430)
+	try { Convars.SetValue("asw_harverter_suppress_children", 0); } catch (e) {}
 	try { Convars.SetValue("rd_parasite_defanged_health", HARVESTER_CHILD_HP); } catch (e) {}
 	try { Convars.SetValue("asw_parasite_defanged_damage", HARVESTER_CHILD_DMG); } catch (e) {}
 }
@@ -5396,13 +5416,13 @@ function SpawnHarvesterDeathBurst(pos, count)
 	}
 }
 
-// 超级收割者手动产崽: 引擎产仔动画 (laying_egg) 本身有 1~2 秒, 光改
-// asw_harvester_spawn_interval 只能去掉动画后的冷却, 达不到 0.3 秒;
-// 这里抑制引擎自动产仔 (asw_harverter_suppress_children=1), 由脚本每 0.3 秒直产一只, 上限 40。
+// 超级收割者产崽: 默认交还引擎 (asw_harverter_suppress_children=0, 间隔 1.0 秒), 原版节奏。
+// 引擎产仔速率受 laying_egg 动画长度 (1~2 秒) 主导, 调 spawn_interval 无法再快;
+// 要加快只能改为脚本直产 (HARVESTER_MANUAL_SPAWN = true, 按 HARVESTER_SPAWN_INT 直产)。
 function TickSuperHarvester(now)
 {
 	if (g_escortDone) { return; }
-	if (g_harvManualOff) { return; }   // 已回退引擎原生产仔
+	if (!HARVESTER_MANUAL_SPAWN || g_harvManualOff) { return; }   // 默认关: 由引擎原生产仔
 
 	// 清理已不属于任何活收割者的孤儿产仔计时/句柄表
 	local orphan = [];
@@ -6295,26 +6315,43 @@ function TickBeaconDeploy(now)
 // 显形由伤害钩子调 SetStalkerHidden(a, false) 触发, TickStalkers 到点后重新隐身。
 // 暗影蚁狮隐身: kRenderNone(10) 完全不可见; 受击时切回 0 显形, 到点再隐藏。
 // 不复用 SetStalkerHidden —— 后者在夜视镜开启时会强制显形, 而暗影蚁狮要求"只有受伤才显形"。
+// 暗影蚁狮渲染: 隐身 = kRenderNone(10) + alpha 0; 显形 = 半透明暗影。
+// 为什么不用染色: npc_antlionguard 的材质 (materials/models/antlion_guard/antlionguard.vmt)
+// 是 RDCharacter 着色器且**没有 $color2**, 引擎的 m_clrRender 根本不参与着色 ->
+// EntFire "Color" 写了也看不出来 (青蓝/近黑都没生效, 用户实测确认)。
+// 唯一可靠的"变暗"手段是透明度: kRenderTransAlpha + 低 alpha, 远看就是一团暗影。
 function SetShadowAntlionHidden(a, hidden)
 {
 	if (a == null || !a.IsValid()) { return; }
-	local mode = hidden ? 10 : 0;
-	local alpha = hidden ? 0 : 255;
-	try { NetProps.SetPropInt(a, "m_nRenderMode", mode); } catch (e) {}
-	try { EntFireByHandle(a, "Alpha", "" + alpha, 0, a, a); } catch (e) {}
+	if (hidden)
+	{
+		try { NetProps.SetPropInt(a, "m_nRenderMode", 10); } catch (e) {}
+		try { EntFireByHandle(a, "Alpha", "0", 0, a, a); } catch (e) {}
+		return;
+	}
+	// 显形: EntFire Alpha 会把 RenderMode 设成 kRenderTransAlpha(4);
+	// alpha=255 时等价于不透明, 想调半透明就改 ANTGUARD_REVEAL_ALPHA (0~255)
+	try { EntFireByHandle(a, "Alpha", "" + ANTGUARD_REVEAL_ALPHA, 0, a, a); } catch (e) {}
 }
 
 // 暗影蚁狮: 受击显形 SHADOW_REVEAL_SECS 秒后恢复隐身 (主循环每帧检查, 做到"立刻")
 function TickShadowAntlion(now)
 {
 	if (g_antlions.len() == 0) { return; }
+	local nv = NightVisionOn();   // 夜视镜开启: 隐身一律失效, 全部显形
 	foreach (idx, a in g_antlions)
 	{
 		if (a == null || !a.IsValid() || a.GetHealth() <= 0) { continue; }
 		local rt = (idx in g_antlionReveal) ? g_antlionReveal[idx] : 0.0;
-		if (rt > 0.0 && now >= rt)
+		if (nv)
 		{
-			g_antlionReveal[idx] = 0.0;
+			SetShadowAntlionHidden(a, false);
+			continue;
+		}
+		// 不在显形窗口内 -> 保持隐身 (离开夜视也会立刻回到这个分支)
+		if (!(rt > 0.0 && now < rt))
+		{
+			if (rt > 0.0) { g_antlionReveal[idx] = 0.0; }
 			SetShadowAntlionHidden(a, true);
 		}
 	}

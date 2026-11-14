@@ -140,6 +140,14 @@
 		// (asw_marine_skills.cpp:268), 满级会 +50, 写死 0/0 保证恒定 3000。
 		// 注意它与 22A3-1 下挂用的 GRENADE_DMG 是两个不同子技能。
 		"rd_grenades_dmg_base"				"3000"
+		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 单发 500, 弹匣 2 发 ──
+		// 单发伤害 rd_grenade_launcher_dmg_base (>0 时替换装备表基础 80;
+		//   asw_weapon_grenade_launcher.cpp:156-159, 默认 0 表示不覆盖)
+		// 弹匣容量 = 装备表 MaxAmmo1 = asw_ammo_count_grenade_launcher (默认 6;
+		//   CASW_EquipItem::MaxAmmo1() 每次读 ConVar -> 运行时可改), 这里压到 2 发
+		// 备弹池 sk_max_asw_gl 不覆盖, 保持原版 18
+		"rd_grenade_launcher_dmg_base"	"500"
+		"asw_ammo_count_grenade_launcher"	"2"
 		"asw_skill_grenades_cluster_dmg_base"	"0"
 		"asw_skill_grenades_cluster_dmg_step"	"0"
 		// 主爆后分裂 1 枚集束弹: 集束数量 = asw_skill_grenades_clusters_base + step * 技能点
@@ -316,7 +324,7 @@
 		// (itemdefid 2016); 19 = ASW_EQUIP_SENTRY_CANNON, IAF 高速型哨戒炮 (itemdefid 2019)。
 		// 两件都改为开局可常规携带; 因此积分购买列表 (#buy 4) 同步移除 AVK-36,
 		// 避免「能免费带还花 300 分买」, 见 challenge_*.nut 的 WEAPONS / ShowHelp。
-		"rd_weapons_regular_allowed"		"4 7 10 17 20"
+		"rd_weapons_regular_allowed"		"4 7 10 17"
 		"rd_weapons_regular_allowed_inverted"	"1"
 		// 额外道具黑名单: 1 焊枪 / 2 照明弹 / 12 手电
 		// 已解禁: 4 L3a 重型战术护甲 (可常规携带, 效果与工程兵买的完全一致; #buy 7 已取消)
