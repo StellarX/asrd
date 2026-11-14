@@ -77,32 +77,13 @@ ESCORT_HP_RATIO           <- 0.5;   // 开局 VIP 最大血量 = 原生血量 x 
 // 粒子不循环也没关系: 每 VIP_FX_REFRESH_SECS 补发一次, 旧实例自己结束;
 // VIP 换人 / 阵亡 / 任务结束用 hVip.StopParticleEffect(name) 一次清干净。
 VIP_FX_ENABLE        <- true;
-VIP_FX_MARKER        <- true;                    // 脚下标记开关
-VIP_FX_PARTICLE      <- "asrd_vip_ring_fx_trail_13";  // particle_ring_wave 脚下圆环 (material=particle_ring_wave_additive.vmt); 半径由 pcf 字面量控制
-// 自定义粒子名必须显式预缓存；否则服务器按名派发时找不到索引，客户端不会创建特效。
-PrecacheParticleSystem(VIP_FX_PARTICLE);
-VIP_FX_REFRESH_SECS  <- 0.5;                    // 补发间隔 (秒); 每次补发前先停掉旧实例 (去残影)
-VIP_FX_USE_CP1       <- false;                   // 落点/ping 类特效半径由 C++ 端经 CP1 传入 (CP1.x=半径, CP1.y=展开进度); 用 DispatchParticleEffectCP1 覆盖 pcf 默认
-VIP_FX_CP1           <- Vector(13, 1, 0);       // 控制点: x=半径(13, 比玩家模型略小一圈); y=展开进度(1=完全展开, 无向外扩散动画)
-// ── 脚下圆盘候选 (轮换实测用; 定案后把选中的写进 VIP_FX_PARTICLE 并设 VIP_FX_CYCLE_SECS = 0) ──
-// ★ 前提 1: 粒子必须"能按名字查到", hVip.DispatchParticleEffect(name) 才派发得出来。
-//   buffgrenade_pulse 那组子特效 (ground_display / radius_ring / ground_display_timer /
-//   center_light) 在 .pcf 里是 buffgrenade_pulse 的内部 child, 带 preventNameBasedLookup 标记,
-//   引擎禁止按名查找 -> 派发静默失败, 画面上一点东西都没有 (2026-11-14 实测 4 个候选全无效果)。
-//   下面候选都是游戏自己按名 Create/DispatchParticleEffect 的, 必定能派发。
-// ★ 前提 2: 大小/动效靠控制点 CP1 控制。AoE 手雷的 ping 特效客户端写法是
-//   `pEffect->SetControlPoint(1, Vector(m_flRadius, 1 - burnout/duration, 0))`
-//   (c_asw_aoegrenade_projectile.cpp:297) —— CP1.x = 半径, CP1.y = 展开进度(0→1)。
-//   我们用实体方法 `DispatchParticleEffectCP1(name, cp1)` 写自己的 CP1:
-//   半径给小值、进度给 1 (完全展开 = 不再向外扩散, 也就没有那圈扩散动画)。
-//   cp1 字段省略 = 不写控制点, 用特效自带的参数。
-VIP_FX_CANDIDATES <- [
-	{ name = "asrd_vip_ring_fx_trail_13", cp1 = Vector(24, 1, 0), cn = "1 小圆环 (半径24)" },
-	{ name = "asrd_vip_ring_fx_trail_13", cp1 = Vector(56, 1, 0), cn = "2 中圆环 (半径56)" },
-	{ name = "asrd_vip_ring_fx_trail_13", cn = "3 穹顶HUD标记 (对照, 偏大)" },
-	{ name = "electrified_armor_burst",   cn = "4 折射圆环" }
-];
-VIP_FX_CYCLE_SECS   <- 0.0;   // 0 = 不轮换 (已定案); >0 时每 N 秒轮换一个候选并广播名字
+VIP_FX_MARKER        <- true;   // 脚下标记开关
+// 两款均使用游戏原生默认尺寸，不传 CP1；普通/爆发切换时先停旧效果再发新效果。
+VIP_FX_PARTICLE_NORMAL <- "powerup_increased_speed";
+VIP_FX_PARTICLE_BURST  <- "mortar_explosion_ground_flash";
+VIP_FX_REFRESH_SECS  <- 0.5;    // 补发前停掉同名旧实例，避免残影
+PrecacheParticleSystem(VIP_FX_PARTICLE_NORMAL);
+PrecacheParticleSystem(VIP_FX_PARTICLE_BURST);
 
 // ── 保镖全灭后的 VIP 爆发 (叠加在开局血量减半之上) ──
 VIP_BURST_HP_MULT   <- 4;       // 最大血量倍率 (x4 并补满)
@@ -624,9 +605,7 @@ g_nukeReadyAt  <- 0.0;
 // 人数: 单人 0 / 2~8 人 1 / 9 人及以上 2 (见 VipCount); 选人: 完全随机
 g_escorts      <- {};
 g_vipFxAt     <- {};        // VIP entindex -> 下次补发脚下标记的时刻
-g_vipFxName   <- "";        // 当前正在用的脚下特效名 (轮换时会变)
-g_vipFxCur    <- -1;        // 当前候选下标 (-1 = 还没选过)
-g_vipFxNextSwap <- 0.0;     // 下次轮换候选的时刻
+g_vipFxName   <- "";        // 当前脚下特效名（普通/爆发切换时更新）
 g_escortDone   <- false;
 g_failBroadcasted <- false;    // 失败播报去重: VIP 阵亡与引擎 mission_failed 都可能触发, 只播一次
 g_escortPicked <- false;    // 是否已完成过开局点名 (true 后护送名单清空 = 补选场景, 补选人数同 VipCount 规则)
@@ -877,8 +856,6 @@ function CleanupOnMissionEnd()
 	}
 	g_vipFxAt = {};
 	g_vipFxName = "";
-	g_vipFxCur = -1;
-	g_vipFxNextSwap = 0.0;
 	g_bgmCleaned = false;   // 同图重试时, 下一局首帧再清一次音轨
 	g_armorHinted = {};
 	g_regenAccum  = {};
@@ -4541,23 +4518,23 @@ function RewardVipRevive(vidx)
 // ============================================================
 function StopVipFx(hMarine)
 {
-	// 轮换时"当前特效名"会变, 所以按 g_vipFxName 停 (轮换切换处已先停过旧名)。
-	local nm = (g_vipFxName != "") ? g_vipFxName : VIP_FX_PARTICLE;
-	try { hMarine.StopParticleEffect(nm); } catch (e) {}
+	// 两种都停，覆盖普通→爆发切换、换人、阵亡和任务结束。
+	try { hMarine.StopParticleEffect(VIP_FX_PARTICLE_NORMAL); } catch (e) {}
+	try { hMarine.StopParticleEffect(VIP_FX_PARTICLE_BURST); } catch (e) {}
 }
 
 function TickVipFx(now)
 {
 	if (!VIP_FX_ENABLE) { return; }
 
-	// 当前存活 VIP: entindex -> 句柄
+	// 当前存活 VIP: entindex -> 句柄。revive 倒地期间血量仍 > 0，因此特效继续保留。
 	local live = {};
 	foreach (hVip, e in g_escorts)
 	{
 		if (hVip != null && hVip.IsValid() && hVip.GetHealth() > 0) { live[hVip.entindex()] <- hVip; }
 	}
 
-	// 过期 VIP (换人 / 阵亡 / 任务结束 / 开关关闭): 停掉粒子并删记录
+	// 过期 VIP（换人 / 真正阵亡 / 任务结束 / 开关关闭）：两种粒子都停并删记录。
 	local del = [];
 	foreach (idx, t in g_vipFxAt)
 	{
@@ -4572,47 +4549,16 @@ function TickVipFx(now)
 
 	if (g_escortDone || !VIP_FX_MARKER || g_escorts.len() == 0) { return; }
 
-	// 选当前要用的粒子。
-	// VIP_FX_CYCLE_SECS > 0 时每 N 秒轮换一个候选并广播名字 (实测用): 一次测试就能肉眼比对出想要的那个;
-	// 定案后把选中的名字写死进 VIP_FX_PARTICLE 并把 VIP_FX_CYCLE_SECS 设 0。
-	local fxName = VIP_FX_PARTICLE;
-	if (VIP_FX_CYCLE_SECS > 0.0 && VIP_FX_CANDIDATES.len() > 0)
+	// 爆发后永久切换为锯齿能量环，直到重开；倒地/扶起不改变 g_vipBurstDone。
+	local fxName = g_vipBurstDone ? VIP_FX_PARTICLE_BURST : VIP_FX_PARTICLE_NORMAL;
+	if (fxName != g_vipFxName)
 	{
-		if (g_vipFxCur < 0 || now >= g_vipFxNextSwap)
+		foreach (idx2, h2 in live)
 		{
-			local oldName = g_vipFxName;
-			g_vipFxCur = (g_vipFxCur + 1) % VIP_FX_CANDIDATES.len();
-			g_vipFxNextSwap = now + VIP_FX_CYCLE_SECS;
-			fxName = VIP_FX_CANDIDATES[g_vipFxCur].name;
-			// 换特效: 停掉旧名字的实例, 并让下一次补发立刻执行
-			if (oldName != "" && oldName != fxName)
-			{
-				foreach (idx2, h2 in live)
-				{
-					try { h2.StopParticleEffect(oldName); } catch (e) {}
-					if (idx2 in g_vipFxAt) { g_vipFxAt[idx2] = 0.0; } else { g_vipFxAt[idx2] <- 0.0; }
-				}
-			}
-			g_vipFxName = fxName;
-			BroadcastBN("[VIP 脚下特效] " + VIP_FX_CANDIDATES[g_vipFxCur].cn,
-				"[VIP ground FX] " + VIP_FX_CANDIDATES[g_vipFxCur].cn);
+			StopVipFx(h2);
+			if (idx2 in g_vipFxAt) { g_vipFxAt[idx2] = 0.0; } else { g_vipFxAt[idx2] <- 0.0; }
 		}
-		else
-		{
-			fxName = VIP_FX_CANDIDATES[g_vipFxCur].name;
-		}
-	}
-	else
-	{
-		g_vipFxName = VIP_FX_PARTICLE;
-	}
-
-	// 当前候选项 (可能带 cp1 控制点)。只在轮换模式下取候选项;
-	// 定案后 (VIP_FX_CYCLE_SECS = 0) 走 VIP_FX_PARTICLE, 不带任何控制点。
-	local cand = null;
-	if (VIP_FX_CYCLE_SECS > 0.0 && VIP_FX_CANDIDATES.len() > 0)
-	{
-		cand = VIP_FX_CANDIDATES[((g_vipFxCur < 0) ? 0 : g_vipFxCur)];
+		g_vipFxName = fxName;
 	}
 
 	foreach (idx, hVip in live)
@@ -4621,22 +4567,9 @@ function TickVipFx(now)
 		if (now < nextAt) { continue; }
 		local nextTick = now + VIP_FX_REFRESH_SECS;
 		if (idx in g_vipFxAt) { g_vipFxAt[idx] = nextTick; } else { g_vipFxAt[idx] <- nextTick; }
-		// 先停掉旧实例再发新的: 否则每秒多一个实例叠着走 = 残影 (2026-11-14 实测)。
-		// 同名也停, 保证同一时刻脚下只有一个标记。
-		try { hVip.StopParticleEffect(g_vipFxName); } catch (err) {}
-		// 有 cp1 就写控制点 (控制半径/展开进度), 没有就按默认派发。
-		if (cand != null && ("cp1" in cand))
-		{
-			try { hVip.DispatchParticleEffectCP1(fxName, cand.cp1); } catch (err) {}
-		}
-		else if (VIP_FX_USE_CP1)
-		{
-			try { hVip.DispatchParticleEffectCP1(fxName, VIP_FX_CP1); } catch (err) {}
-		}
-		else
-		{
-			try { hVip.DispatchParticleEffect(fxName); } catch (err) {}
-		}
+		// 同名也先停再发，保证同一时刻只有一个实例；两款均按原生默认尺寸派发。
+		try { hVip.StopParticleEffect(fxName); } catch (err) {}
+		try { hVip.DispatchParticleEffect(fxName); } catch (err) {}
 	}
 }
 
