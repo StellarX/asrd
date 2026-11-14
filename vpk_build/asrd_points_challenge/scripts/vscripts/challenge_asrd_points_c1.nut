@@ -70,6 +70,42 @@ SHIELD_PUSH_SPEED   <- 1000.0;  // 弹开虫族的速度
 
 // ── 护送 ────────────────────────────────────────────────
 ESCORT_HP_RATIO           <- 0.5;   // 开局 VIP 最大血量 = 原生血量 x 0.5 (保留, 爆发见 TickVipBurst)
+// ── VIP 辨识特效 (所有版本) ──
+// 脚下跟随一个圆盘/圆环: 用实体方法 hVip.DispatchParticleEffect(name) 触发,
+// 引擎走 PATTACH_ABSORIGIN_FOLLOW (particle_parse.cpp:486-489), 粒子绑定 VIP 实体,
+// 人走到哪圆盘跟到哪; 不创建实体、不在世界坐标发一次性粒子 -> 绝无轨迹残留。
+// 旧版三层光球实体实测两版均不可见, 已整体废弃; 更早每 0.45 秒
+// DispatchParticleEffect(位置) 的一次性世界光环才会在地面留一串轨迹, 也已废弃。
+// 粒子不循环也没关系: 每 VIP_FX_REFRESH_SECS 补发一次, 旧实例自己结束;
+// VIP 换人 / 阵亡 / 任务结束用 hVip.StopParticleEffect(name) 一次清干净。
+VIP_FX_ENABLE        <- true;
+VIP_FX_MARKER        <- true;                    // 脚下标记开关
+VIP_FX_PARTICLE      <- "asrd_vip_ring_fx_trail_13";  // particle_ring_wave 脚下圆环 (material=particle_ring_wave_additive.vmt); 半径由 pcf 字面量控制
+// 自定义粒子名必须显式预缓存；否则服务器按名派发时找不到索引，客户端不会创建特效。
+PrecacheParticleSystem(VIP_FX_PARTICLE);
+VIP_FX_REFRESH_SECS  <- 0.5;                    // 补发间隔 (秒); 每次补发前先停掉旧实例 (去残影)
+VIP_FX_USE_CP1       <- false;                   // 落点/ping 类特效半径由 C++ 端经 CP1 传入 (CP1.x=半径, CP1.y=展开进度); 用 DispatchParticleEffectCP1 覆盖 pcf 默认
+VIP_FX_CP1           <- Vector(13, 1, 0);       // 控制点: x=半径(13, 比玩家模型略小一圈); y=展开进度(1=完全展开, 无向外扩散动画)
+// ── 脚下圆盘候选 (轮换实测用; 定案后把选中的写进 VIP_FX_PARTICLE 并设 VIP_FX_CYCLE_SECS = 0) ──
+// ★ 前提 1: 粒子必须"能按名字查到", hVip.DispatchParticleEffect(name) 才派发得出来。
+//   buffgrenade_pulse 那组子特效 (ground_display / radius_ring / ground_display_timer /
+//   center_light) 在 .pcf 里是 buffgrenade_pulse 的内部 child, 带 preventNameBasedLookup 标记,
+//   引擎禁止按名查找 -> 派发静默失败, 画面上一点东西都没有 (2026-11-14 实测 4 个候选全无效果)。
+//   下面候选都是游戏自己按名 Create/DispatchParticleEffect 的, 必定能派发。
+// ★ 前提 2: 大小/动效靠控制点 CP1 控制。AoE 手雷的 ping 特效客户端写法是
+//   `pEffect->SetControlPoint(1, Vector(m_flRadius, 1 - burnout/duration, 0))`
+//   (c_asw_aoegrenade_projectile.cpp:297) —— CP1.x = 半径, CP1.y = 展开进度(0→1)。
+//   我们用实体方法 `DispatchParticleEffectCP1(name, cp1)` 写自己的 CP1:
+//   半径给小值、进度给 1 (完全展开 = 不再向外扩散, 也就没有那圈扩散动画)。
+//   cp1 字段省略 = 不写控制点, 用特效自带的参数。
+VIP_FX_CANDIDATES <- [
+	{ name = "asrd_vip_ring_fx_trail_13", cp1 = Vector(24, 1, 0), cn = "1 小圆环 (半径24)" },
+	{ name = "asrd_vip_ring_fx_trail_13", cp1 = Vector(56, 1, 0), cn = "2 中圆环 (半径56)" },
+	{ name = "asrd_vip_ring_fx_trail_13", cn = "3 穹顶HUD标记 (对照, 偏大)" },
+	{ name = "electrified_armor_burst",   cn = "4 折射圆环" }
+];
+VIP_FX_CYCLE_SECS   <- 0.0;   // 0 = 不轮换 (已定案); >0 时每 N 秒轮换一个候选并广播名字
+
 // ── 保镖全灭后的 VIP 爆发 (叠加在开局血量减半之上) ──
 VIP_BURST_HP_MULT   <- 4;       // 最大血量倍率 (x4 并补满)
 VIP_BURST_SPEED     <- 1.2;     // 爆发后移速 (m_fSpeedScale)
@@ -114,13 +150,18 @@ BLUE_GIANT_HP         <- 5000;    // 重甲虫血量
 BLUE_GIANT_SPEED_MULT <- 0.5;     // 重甲虫移速倍率 (m_fSpeedScale, 原速 50%)
 BLUE_GIANT_SCALE      <- 1.5;     // 重甲虫体型倍数
 BLUE_GIANT_DMG        <- 50.0;    // 重甲虫近战固定伤害 (原版爪虫 15; 直接写绝对值, 不吃难度缩放)
-BRAWLER_SPEED_MULT    <- 1.5;     // 武斗虫移速倍率 (原速 150%)
+BRAWLER_SPEED_MULT    <- 1.4;     // 武斗虫移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 1.96)
 BRAWLER_SCALE         <- 1.2;     // 武斗虫体型倍数 (沿用原红巨爪的 1.2)
 // 武斗虫攻击力: 近战伤害 x BRAWLER_DMG_MULT (在 OnTakeDamage_Alive_Any 里按实体 entindex 放大)。
 // 攻速**不再加速**: 爪虫的近战间隔 = 攻击动画长度 / 播放倍率, 而播放倍率每帧都由
 // CASW_Drone_Advanced::RunTask 按 ConVar asw_drone_attack_speed(1.25) 重写
 // (asw_drone_advanced.cpp:1315-1318), 脚本逐帧抢写既不可靠, 也会和引擎打架, 已放弃。
 BRAWLER_DMG_MULT      <- 1.5;     // 武斗虫近战伤害倍数 (1.0 = 原版)
+DORMANT_BRAWLER_HP       <- 2300.0;  // 休眠武斗虫血量 (武斗虫 RED_GIANT_HP=1200 -> 2300)
+DORMANT_BRAWLER_WAKE_DMG <- 300.0;   // 累计受到玩家伤害 >= 该值才唤醒
+DORMANT_BRAWLER_TYPE     <- 9;       // ELITE_NAMES 末尾索引 (普通版 9 / C3 Beta 10)
+// 休眠武斗虫: 生成即完全冻结 (m_fSpeedScale=0 + m_flFrozen), 不主动攻击;
+// 挨打累计 300 后解冻, 先原地 roar 发怒, 再按武斗虫属性开打。
 // 武斗虫 / 重甲虫命中玩家 -> 按概率把人撞倒 (Knockdown)。
 // 原地摔: Knockdown 的参数会被归一化成摔倒方向, 同时又当**绝对速度冲量**施加
 // (asw_marine.cpp:5714-5735), 所以只传一个单位水平向量 = 有方向没位移;
@@ -133,18 +174,19 @@ STALKER_HP            <- 250;     // 潜猎虫血量 (其余属性同普通爪�
 STALKER_ALPHA         <- 0;
 STALKER_REVEAL_SECS   <- 2.0;     // 被打中后显形时长 (秒), 超时重新隐身
 TRACKER_HP            <- 250;     // 追踪虫血量
-TRACKER_SPEED_MULT    <- 2.0;     // 追踪虫移速倍率 (m_fSpeedScale, 原版 2 倍)
+TRACKER_SPEED_MULT    <- 1.7;     // 追踪虫移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 2.38)
 TRACKER_DMG_MULT      <- 2.0;     // 追踪虫攻击力倍数 (近战伤害, 走 OnTakeDamage_Alive_Any 钩子)
 STALKER_DMG_MULT      <- 1.2;     // 潜猎虫攻击力倍数 (近战伤害 = 普通爪虫 x1.2, 走同钩子)
 
 // ── 暗影蚁狮精英 (npc_antlionguard_normal 底材) ──
-// 速度 = 普通蚁狮守卫 x2: CNPC_AntlionGuard::GetIdealSpeed = boost * Base::GetIdealSpeed * m_flPlaybackRate
-// (npc_antlionguard.cpp:273-278), m_flPlaybackRate 默认 1.0, 写 2.0 即整体速度翻倍。
+// 速度 = 普通蚁狮守卫 x ANTGUARD_PLAYBACK (C1 家族/C2 = 1.8):
+// CNPC_AntlionGuard::GetIdealSpeed = boost * Base::GetIdealSpeed * m_flPlaybackRate
+// (npc_antlionguard.cpp:273-278), 默认 1.0; 再乘本挑战 1.4 基数 = 实际 2.52。
 // 伤害: 由引擎原生 ConVar 给出 (EnsureAntlionConvars 下发)
 //   冲撞 = ANTGUARD_CHARGE_DMG (sk_antlionguard_dmg_charge, 原版 20)
 //   近战 = ANTGUARD_MELEE_DMG  (sk_antlionguard_dmg_shove,  原版 10)
-ANTGUARD_HP           <- 500;   // 暗影蚁狮血量 (原版 sk_antlionguard_health=500)
-ANTGUARD_PLAYBACK     <- 2.0;    // 移速倍率 (m_flPlaybackRate, 2.0 = 普通蚁狮守卫两倍)
+ANTGUARD_HP           <- 2000;  // 暗影蚁狮血量 (原版 sk_antlionguard_health=500, 本挑战 4 倍)
+ANTGUARD_PLAYBACK     <- 1.8;    // 移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 2.52)
 ANTGUARD_CHARGE_DMG   <- 80.0;     // 冲撞伤害 (原版 20)
 ANTGUARD_MELEE_DMG    <- 30.0;     // 近战/推撞伤害 (原版 10)
 ANTGUARD_KNOCK_FORCE  <- 700.0;    // 撞倒水平力度 (asw_shieldbug_knockdown_force, 原版 500)
@@ -152,7 +194,7 @@ ANTGUARD_SCALE        <- 1.15;   // 体型倍率 (略微放大以便辨识)
 ANTGUARD_TINT         <- "20 20 24";   // 近黑色调 (深色, 与普通蚁狮守卫区分)
 ANTGUARD_WAVE_MIN     <- 2;      // 暗影蚁狮体型大, 每波压低数量 (2~5)
 ANTGUARD_WAVE_MAX     <- 5;
-SHADOW_REVEAL_SECS <- 1.0;   // 暗影蚁狮受击显形时长 (秒), 到点立刻恢复隐身
+SHADOW_REVEAL_SECS <- 0.5;   // 受击显形窗口 (秒): 每次受击都刷新, 0.5 秒没再挨打才恢复隐身
 ANTGUARD_REVEAL_ALPHA <- 110; // 显形时的不透明度 0~255 (110 = 半透明暗影; 255 = 完全不透明)
 
 // ── 收割者精英 (asw_harvester 底材) ──
@@ -262,13 +304,14 @@ SLEEPER_BGM_SONGS <- [
 // asw_mortarbug_speedboost / asw_parasite_speedboost / asw_harvester_speedboost = 1.4。
 // 这些是引擎自己的 GetIdealSpeed 基数 (drone/shieldbug/mortarbug/parasite/harvester
 // 各自的 GetIdealSpeed 里乘它, 蚁狮守卫也读 asw_shieldbug_speedboost), 是全局常量级开关,
-// 不需要每帧扫描实体; 下面的精英倍率因此保持原版值, 相对关系自动 x1.4
-// (追踪 2.8 / 武斗 2.1 / 重甲 0.7 / 暗影蚁狮 2.8 / 梦魇 1.54 / 幼虫 1.82 / 电甲·潜猎·泰坦·收割者 1.4)。
+// 不需要每帧扫描实体。C1 家族/C2 把追踪 1.7 / 武斗 1.4 / 暗影蚁狮 1.8 单独调低, 其余精英保持原版值;
+// 与 1.4 基准相乘后实际移速: 追踪 2.38 / 武斗 1.96 / 重甲 0.7 / 暗影蚁狮 2.52 /
+// 梦魇 1.54 / 幼虫 1.82 / 电甲·潜猎·泰坦·收割者 1.4。
 // 例外: asw_boomer / asw_ranger / asw_shaman 直接继承 CASW_Inhabitable_NPC, 引擎里
 // 没有对应的 speedboost ConVar, 只能按实体写 m_fSpeedScale, 见 TickFallbackSpeed()。
 NORMAL_SPEED_FALLBACK <- 1.4;    // 上面那几类的移速倍率 (等价于普通怪 x1.4)
 FALLBACK_SPEED_CLASSES <- ["asw_boomer", "asw_ranger", "asw_shaman"];
-ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者"];
+ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫"];
 // 每波刷出时的全服广播 (下标与 ELITE_NAMES 一一对应)
 ELITE_SPAWN_MSG       <- [
 	"追踪虫来袭！请保护VIP！",
@@ -278,8 +321,9 @@ ELITE_SPAWN_MSG       <- [
 	"检测到泰坦自爆虫！",
 	"寄生虫潮来袭！",
 	"潜猎虫来袭！猜猜它在哪？？",
-	"暗影蚁狮来袭！小心它的重击！",
-	"检测到超级收割者！"
+	"检测到暗影蚁狮！！！猜猜它在哪？？",
+	"检测到超级收割者！",
+	"检测到休眠武斗虫！别惊动它们！"
 ];
 // 上表对应的英文 (同为一行一条, 播报时中文 + 空格 + 英文)
 ELITE_SPAWN_MSG_EN    <- [
@@ -290,8 +334,9 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Titan Boomer detected!",
 	"Parasite swarm incoming!",
 	"Stalker incoming! Guess where it is??",
-	"Antlion Guard incoming! Beware its heavy strike!",
-	"Super Harvester detected!"
+	"Shadow Antlion detected!!! Guess where it is??",
+	"Super Harvester detected!",
+	"Dormant Brawlers detected! Do not wake them!"
 ];
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
@@ -354,13 +399,13 @@ ARMOR_REGEN       <- 2.0;
 // ── 武器/道具 (增强效果复刻原 SourceMod 插件, 见 challenges/asrd_points.txt convars 块) ──
 // 伤害增强由引擎 ConVar 全局下发 (官方 traitors 挑战同款做法):
 //   电锯 rd_chainsaw_dmg_base=600 (原插件掉落电锯 x10), 守望者 sk_plr_dmg_ar2=30 (原 x2),
-//   导轨 rd_railgun_dmg_base=210 (基础翻倍), AVK36 asw_skill_accuracy_sniper_rifle_dmg_base=65,
+//   导轨 rd_railgun_dmg_base=300 (挑战 txt 下发, 覆盖装备表 105), AVK36 asw_skill_accuracy_sniper_rifle_dmg_base=65,
 //   黏弹 asw_skill_grenades_flechette_dmg_base=50 (原插件默认 50)
 // 此处负责: 掉落武器染色标记 (引擎会周期性复位 m_clrRender, 故每拍重涂),
 //           拾取时弹匣/备弹写满 (m_iClip1/m_iClip2/m_iPrimaryAmmoCount/m_iSecondaryAmmoCount),
 //           增强电锯按住攻击键时锯片转速 x3 (原 asrd_chainsaw_turbo 的 m_flPlaybackRate 方案)
 WEAPON_ENH <- {
-	asw_weapon_chainsaw     = { tint = [255, 255, 255], clip1 = -1,   clip2 = -1,  ammo1 = -1,  ammo2 = -1  },   // 纯白染色 (原插件默认)
+	asw_weapon_chainsaw     = { tint = [255, 0, 0],     clip1 = -1,   clip2 = -1,  ammo1 = -1,  ammo2 = -1  },   // 红色染色 (本挑战增强标记色)
 	asw_weapon_ar2          = { tint = [0, 200, 255],   clip1 = 200,  clip2 = 10,  ammo1 = 200, ammo2 = 10  },   // 青色染色; 弹匣 200 + 备弹 200 = 共 2 个弹匣
 	asw_weapon_flechette    = { tint = null,            clip1 = 60,   clip2 = -1,  ammo1 = 60,  ammo2 = -1  },
 	asw_weapon_railgun      = { tint = null,            clip1 = 36,   clip2 = -1,  ammo1 = 36,  ammo2 = -1  },
@@ -454,7 +499,7 @@ PO_REGEN_INTERVAL <- {
 	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 60,
 	asw_weapon_heal_grenade = 60, asw_weapon_gas_grenades = 125,
 	asw_weapon_stim = 130, asw_weapon_buff_grenade = 105, asw_weapon_devastator = 10,
-	asw_weapon_pistol = 20, asw_weapon_grenade_launcher = 50, asw_weapon_shotgun = 10,
+	asw_weapon_pistol = 20, asw_weapon_grenade_launcher = 50, asw_weapon_shotgun = 30,
 	asw_weapon_medical_satchel = 30, asw_weapon_medkit = 30, asw_weapon_jump_jet = 100,
 	asw_weapon_blink = 50, asw_weapon_fire_extinguisher = 25, asw_weapon_flechette = 50,
 	asw_weapon_mining_laser = 2, asw_weapon_flashlight = 0, asw_weapon_night_vision = 0,
@@ -468,8 +513,8 @@ PO_AMMO_COUNT <- {
 	asw_weapon_medkit = 5, asw_weapon_heal_grenade = 6,
 	asw_weapon_gas_grenades = 3, asw_weapon_stim = 2, asw_weapon_buff_grenade = 3,
 	asw_weapon_medical_satchel = 30, asw_weapon_sentry = 2105, asw_weapon_devastator = 200,
-	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 2,
-	asw_weapon_shotgun = 16, asw_weapon_mining_laser = 33, asw_weapon_fire_extinguisher = 140,
+	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 6,
+	asw_weapon_shotgun = 32, asw_weapon_mining_laser = 33, asw_weapon_fire_extinguisher = 140,
 	// AVK-36: 总弹药 24 / 弹匣 12 = 2 个弹匣, 低于 PO_NOCLIP_PENALTY(4) 会触发单弹匣惩罚
 	// 把弹匣压到 ceil(12 * (1 - 0.55/2)) = 9 发; 这里显式固定 12, 保证"12 发弹匣 x 2 个"。
 	asw_weapon_sniper_rifle = 12
@@ -593,6 +638,10 @@ g_nukeReadyAt  <- 0.0;
 // 护送目标集合: marine 实体句柄 -> { player, name, downAt, usedDown, origMax }
 // 人数: 单人 0 / 2~8 人 1 / 9 人及以上 2 (见 VipCount); 选人: 完全随机
 g_escorts      <- {};
+g_vipFxAt     <- {};        // VIP entindex -> 下次补发脚下标记的时刻
+g_vipFxName   <- "";        // 当前正在用的脚下特效名 (轮换时会变)
+g_vipFxCur    <- -1;        // 当前候选下标 (-1 = 还没选过)
+g_vipFxNextSwap <- 0.0;     // 下次轮换候选的时刻
 g_escortDone   <- false;
 g_failBroadcasted <- false;    // 失败播报去重: VIP 阵亡与引擎 mission_failed 都可能触发, 只播一次
 g_escortPicked <- false;    // 是否已完成过开局点名 (true 后护送名单清空 = 补选场景, 补选人数同 VipCount 规则)
@@ -624,6 +673,7 @@ g_vipHunters   <- {};       // 强制追杀 VIP 的精英 entindex -> true (追�
 g_huntTarget   <- {};       // entindex -> 上次下令追击的要员句柄 (只在目标变化时重新下令)
 g_trackersAt   <- 0.0;      // 追杀仇恨刷新节流
 g_brawlers     <- {};       // 武斗虫 entindex -> 实体句柄 (伤害钩子按它放大近战伤害)
+g_dormants    <- {};       // 休眠武斗虫 entindex -> { ent, awake, dmg, rageUntil, rageSeq }
 g_heavies      <- {};       // 重甲虫 entindex -> 实体句柄 (命中玩家按概率撞倒)
 g_antlions     <- {};       // 暗影蚁狮 entindex -> 实体句柄 (近战固定 50 / 移速 x2)
 g_antlionReveal <- {};       // 暗影蚁狮 entindex -> 显形截止时刻 (0=隐身中)
@@ -671,6 +721,7 @@ g_sleepers     <- {};       // 梦魇虫 entindex -> { ent, awake, dmg, nextInvi
 g_sleeperMinions <- {};     // 梦魇幼虫 entindex -> ent (召唤出的小虫, 只用于伤害钳制与存活上限统计)
 g_sleeperAt    <- 0.0;      // 下次刷新时刻 (独立计时, 与精英波无关)
 g_bgmOn        <- false;    // BGM 轨道是否在跑 (场上有活着的梦魇虫)
+g_bgmCleaned   <- false;    // 本局是否已做过"跨局 BGM 清场" (脚本重建后自动为 false)
 g_bgmSong      <- "";       // 当前曲子的 soundscript 名 (空串 = 正处于两首之间的间隔)
 g_bgmEndAt     <- 0.0;      // 当前这首该切掉的时刻
 g_bgmPlayAt    <- 0.0;      // 该起播的时刻
@@ -799,6 +850,7 @@ function CleanupOnMissionEnd()
 	g_vipHunters  = {};
 	g_huntTarget  = {};
 	g_brawlers    = {};
+	g_dormants    = {};
 	g_heavies     = {};
 	g_antlions    = {};
 	g_antlionReveal = {};
@@ -833,6 +885,17 @@ function CleanupOnMissionEnd()
 	g_sleeperMinions = {};
 	g_sleeperAt    = 0.0;
 	SleeperBgmStopAll();
+	// VIP 脚下标记是跟随实体的粒子, 任务结束按名字停掉, 不等换图
+	foreach (idx, t in g_vipFxAt)
+	{
+		local h = EntIndexToHScript(idx);
+		if (h != null && h.IsValid()) { StopVipFx(h); }
+	}
+	g_vipFxAt = {};
+	g_vipFxName = "";
+	g_vipFxCur = -1;
+	g_vipFxNextSwap = 0.0;
+	g_bgmCleaned = false;   // 同图重试时, 下一局首帧再清一次音轨
 	g_armorHinted = {};
 	g_regenAccum  = {};
 	g_armorMissing = {};
@@ -930,6 +993,7 @@ HINTS <- [
 	["穿戴 L3a 动力护甲可提升移速和回血速度", "Wearing L3a powered armor boosts movement speed and health regeneration"],
 	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
 	["梦魇虫和潜猎虫具备隐身能力，携带夜视镜以应对", "Nightmare aliens and stalkers can turn invisible; carry night vision to counter them"],
+	["被泰坦自爆虫踹一脚会变得不幸！", "Getting kicked by a Titan Boomer will ruin your day!"],
 	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"]
 ];
 
@@ -1009,6 +1073,7 @@ function Update()
 	try { TickShield(now); } catch (e) { ErrOnce("shield", e); }
 	Guard("vipburst", TickVipBurst);
 	try { TickEscort(now); } catch (e) { ErrOnce("escort", e); }
+	try { TickVipFx(now); } catch (e) { ErrOnce("vipfx", e); }
 	try { TickEscortFail(now); } catch (e) { ErrOnce("escortfail", e); }
 	try { TickVipSlip(now); } catch (e) { ErrOnce("vipslip", e); }
 	Guard("downed", TickDownedRule);
@@ -1017,6 +1082,8 @@ function Update()
 	try { TickSuperHarvester(now); } catch (e) { ErrOnce("superharv", e); }
 	try { TickSleeperSpawn(now); } catch (e) { ErrOnce("sleeperspawn", e); }
 	try { TickSleepers(now); } catch (e) { ErrOnce("sleepers", e); }
+	try { TickDormantBrawlers(now); } catch (e) { ErrOnce("dormants", e); }
+	try { TickSharedBgm(now); } catch (e) { ErrOnce("sharedbgm", e); }
 	try { TickSleeperBgm(now); } catch (e) { ErrOnce("sleeperbgm", e); }
 	Guard("mutate", TickMutate);
 	Guard("boomerdeath", TickBoomerDeaths);
@@ -2536,8 +2603,8 @@ function TickSleeperSpawn(now)
 	{
 		return;
 	}
-	// freezable=0: 冰雷的 FreezeAliensInRadius -> CASW_Inhabitable_NPC::Freeze()
-	// 第一行就是 `if (!m_bFreezable) return;` (asw_inhabitable_npc.cpp:876) -> 完全免冰
+	// freezable=0: 冰雷的 FreezeAliensInRadius -> CASW_Inhabitable_NPC::Freeze()
+	// 第一行就是 `if (!m_bFreezable) return;` (asw_inhabitable_npc.cpp:876) -> 完全免冰
 	local a = SpawnAlien("asw_drone", pos, { flinchable = "0", freezable = "0" });
 	if (a == null)
 	{
@@ -2577,12 +2644,28 @@ function SleeperBgmStopSong()
 	g_bgmSong = "";
 }
 
-function SleeperBgmStopAll()
+// 跨局清场: 按名字把整个曲库逐个 StopSound, 不依赖 g_bgmSong。
+// 脚本作用域重建后 g_bgmSong 会变回 "", 只停"当前记录的那首"会漏掉上一局的孤儿静态音;
+// CHAN_STATIC 的音乐长达 73~146 秒, 足以一路响到下一局。
+function SleeperBgmStopAllSongs()
 {
-	SleeperBgmStopSong();
+	local ws = SleeperBgmSpeaker();
+	if (ws != null)
+	{
+		foreach (i, song in SLEEPER_BGM_SONGS)
+		{
+			try { ws.StopSound(song.name); } catch (e) {}
+		}
+	}
+	g_bgmSong = "";
 	g_bgmOn = false;
 	g_bgmPlayAt = 0.0;
 	g_bgmEndAt = 0.0;
+}
+
+function SleeperBgmStopAll()
+{
+	SleeperBgmStopAllSongs();
 }
 
 function SleeperBgmPick()
@@ -2678,6 +2761,154 @@ function TickSleeperBgm(now)
 		SleeperBgmPlayNext(now);
 	}
 }
+
+// 共享 BGM 音源: "已惊醒且存活的梦魇虫" 与 "场上有存活的暗影蚁狮" 任一成立就继续播。
+// 两类怪共用同一条 g_bgmOn 轨道, 谁最后死谁负责停, 不会中途断歌, 也不会叠两首。
+// 场上是否「仅剩 VIP」: 至少 1 名存活 VIP, 且没有任何存活的保镖 (与 TickVipBurst 同口径)。
+// 作为共享 BGM 的第三个音源; 与梦魇虫 / 暗影蚁狮共用同一条轨道, 不会叠歌。
+function VipAloneNow()
+{
+	if (g_escortDone || g_escorts.len() == 0) { return false; }
+	local aliveVip = 0;
+	local aliveGuard = 0;
+	local m = null;
+	while ((m = Entities.FindByClassname(m, "asw_marine")) != null)
+	{
+		if (m == null || !m.IsValid() || m.GetHealth() <= 0) { continue; }
+		if (IsEscort(m))
+		{
+			aliveVip++;
+		}
+		else
+		{
+			aliveGuard++;
+		}
+	}
+	return (aliveVip > 0 && aliveGuard == 0);
+}
+
+function BgmHasSource()
+{
+	if (VipAloneNow()) { return true; }   // 场上仅剩 VIP (保镖全灭) 也算音源
+	foreach (idx, a in g_antlions)
+	{
+		if (a != null && a.IsValid() && a.GetHealth() > 0) { return true; }
+	}
+	foreach (bidx, brec in g_sleepers)
+	{
+		if (!("awake" in brec) || !brec.awake) { continue; }
+		if (!("ent" in brec)) { continue; }
+		local e = brec.ent;
+		if (e != null && e.IsValid() && e.GetHealth() > 0) { return true; }
+	}
+	return false;
+}
+
+function TickSharedBgm(now)
+{
+	// 本局第一次 tick: 无条件清掉可能从上一局遗留下来的静态音乐。
+	// 此时 worldspawn 已存在、还没判定任何音源, 不会误停本局刚起播的曲子。
+	if (!g_bgmCleaned)
+	{
+		g_bgmCleaned = true;
+		SleeperBgmStopAllSongs();
+	}
+	if (!SLEEPER_BGM_ENABLED) { return; }
+	if (g_escortDone)
+	{
+		if (g_bgmOn)
+		{
+			SleeperBgmStopAll();
+		}
+		return;
+	}
+	if (!g_bgmOn)
+	{
+		// 场上仅剩 VIP (保镖全灭): 随机起播同一套战斗 BGM
+		if (VipAloneNow()) { StartSleeperBgm(now); }
+		return;
+	}
+	if (!BgmHasSource()) { SleeperBgmStopAll(); }
+}
+
+// ============================================================
+//  休眠武斗虫 (第 10 种波次精英; C3 Beta 为第 11 种)
+//  底材/体型/免硬直/伤害倍率/撞倒全部沿用武斗虫, 血量 2300;
+//  生成即冻结不动, 累计 300 点伤害唤醒 -> 原地 roar 发怒 -> 正常攻击。
+// ============================================================
+function MutateDormantBrawler(a)
+{
+	a.SetMaxHealth(DORMANT_BRAWLER_HP);
+	a.SetHealth(DORMANT_BRAWLER_HP);
+	try { EntFireByHandle(a, "Color", "255 0 0", 0, a, a); } catch (e) {}
+	TrySetModelScale(a, BRAWLER_SCALE);
+	try { NetProps.SetPropFloat(a, "m_fSpeedScale", 0.0); } catch (e) {}
+	g_brawlers[a.entindex()] <- a;
+	local idx = a.entindex();
+	g_dormants[idx] <- {
+		ent = a,
+		awake = false,
+		dmg = 0.0,
+		rageUntil = 0.0,
+		rageSeq = -1
+	};
+	ClearSleeperAggro(a);
+}
+
+function WakeDormantBrawler(rec, now)
+{
+	if (rec.awake) { return; }
+	rec.awake = true;
+	local a = rec.ent;
+	if (a == null || !a.IsValid()) { return; }
+	try { NetProps.SetPropFloat(a, "m_flFrozen", 0.0); } catch (e) {}
+	try { NetProps.SetPropFloat(a, "m_flFrozenTime", 0.0); } catch (e) {}
+	try { NetProps.SetPropFloat(a, "m_fSpeedScale", BRAWLER_SPEED_MULT); } catch (e) {}
+	try { a.ChaseNearestMarine(); } catch (e) {}
+	local best = NearestAliveMarine(a);
+	if (best != null) { try { NetProps.SetPropEntity(a, "m_hEnemy", best); } catch (e) {} }
+	// 先原地发怒: 复用梦魇虫的 roar 序列 / 咆哮音 / 屏幕抖动 (发怒期移速 0)
+	StartSleeperRage(rec, now);
+}
+
+function TickDormantBrawlers(now)
+{
+	if (g_dormants.len() == 0) { return; }
+	local del = [];
+	foreach (idx, rec in g_dormants)
+	{
+		local a = rec.ent;
+		if (a == null || !a.IsValid() || a.GetHealth() <= 0) { del.append(idx); continue; }
+		if (!rec.awake)
+		{
+			ClearSleeperAggro(a);
+			try { NetProps.SetPropFloat(a, "m_fSpeedScale", 0.0); } catch (e) {}
+			try { NetProps.SetPropFloat(a, "m_flFrozen", 1.0); } catch (e) {}
+			try { NetProps.SetPropFloat(a, "m_flFrozenTime", now + 60.0); } catch (e) {}
+			continue;
+		}
+		if (rec.rageUntil > 0.0)
+		{
+			if (now < rec.rageUntil)
+			{
+				try { NetProps.SetPropFloat(a, "m_fSpeedScale", 0.0); } catch (e) {}
+				if (rec.rageSeq >= 0)
+				{
+					local curSeq = -1;
+					try { curSeq = a.GetSequence(); } catch (e2) { curSeq = -1; }
+					if (curSeq != rec.rageSeq) { try { a.SetSequence(rec.rageSeq); } catch (e2) {} }
+				}
+			}
+			else
+			{
+				rec.rageUntil = 0.0;
+				try { NetProps.SetPropFloat(a, "m_fSpeedScale", BRAWLER_SPEED_MULT); } catch (e) {}
+			}
+		}
+	}
+	foreach (idx in del) { delete g_dormants[idx]; }
+}
+
 
 function MutateSleeper(a)
 {
@@ -3058,25 +3289,8 @@ function TickSleepers(now)
 	{
 		delete g_sleepers[idx];
 	}
-	// BGM 的存续条件: 场上还有"已惊醒(处于攻击状态)"的梦魇虫。
-	// 只剩沉睡状态的梦魇虫不播 (它们还没发现玩家, 放战斗 BGM 没意义);
-	// 全部打死当然也停。多只并存时只要有一只还在攻击就继续放。
-	if (g_bgmOn)
-	{
-		local anyAwake = false;
-		foreach (bidx, brec in g_sleepers)
-		{
-			if (brec.awake)
-			{
-				anyAwake = true;
-				break;
-			}
-		}
-		if (!anyAwake)
-		{
-			SleeperBgmStopAll();
-		}
-	}
+	// BGM 的停止条件统一由 TickSharedBgm() 每帧判断 (见梦魇虫 BGM 区块):
+	// 音源 = 已惊醒且存活的梦魇虫, 或场上有存活的暗影蚁狮; 两类都消失才停。
 }
 
 
@@ -4332,6 +4546,117 @@ function RewardVipRevive(vidx)
 	return true;
 }
 
+// ============================================================
+//  VIP 辨识特效: 脚下跟随的圆盘/圆环 (所有玩家可见)
+//  · hVip.DispatchParticleEffect(name) => PATTACH_ABSORIGIN_FOLLOW, 粒子绑定 VIP 实体,
+//    人走到哪圆盘跟到哪, 不创建实体、不在地面留痕 (particle_parse.cpp:486-489)。
+//  · hVip.StopParticleEffect(name) 按名字停掉该实体上这个效果的全部实例
+//    (particle_parse.cpp:518-521), 用于 VIP 换人 / 阵亡 / 任务结束。
+//  · g_vipFxAt 的 key 是 entindex 整数; g_escorts 的 key 是实体句柄,
+//    判定"是否仍是 VIP"必须用 entindex 集合 (写 idx in g_escorts 恒 false)。
+//  · 旧的三层光球实体方案实测两版均不可见, 已整体移除。
+// ============================================================
+function StopVipFx(hMarine)
+{
+	// 轮换时"当前特效名"会变, 所以按 g_vipFxName 停 (轮换切换处已先停过旧名)。
+	local nm = (g_vipFxName != "") ? g_vipFxName : VIP_FX_PARTICLE;
+	try { hMarine.StopParticleEffect(nm); } catch (e) {}
+}
+
+function TickVipFx(now)
+{
+	if (!VIP_FX_ENABLE) { return; }
+
+	// 当前存活 VIP: entindex -> 句柄
+	local live = {};
+	foreach (hVip, e in g_escorts)
+	{
+		if (hVip != null && hVip.IsValid() && hVip.GetHealth() > 0) { live[hVip.entindex()] <- hVip; }
+	}
+
+	// 过期 VIP (换人 / 阵亡 / 任务结束 / 开关关闭): 停掉粒子并删记录
+	local del = [];
+	foreach (idx, t in g_vipFxAt)
+	{
+		if (g_escortDone || !VIP_FX_MARKER || !(idx in live))
+		{
+			local h = EntIndexToHScript(idx);
+			if (h != null && h.IsValid()) { StopVipFx(h); }
+			del.append(idx);
+		}
+	}
+	foreach (idx in del) { delete g_vipFxAt[idx]; }
+
+	if (g_escortDone || !VIP_FX_MARKER || g_escorts.len() == 0) { return; }
+
+	// 选当前要用的粒子。
+	// VIP_FX_CYCLE_SECS > 0 时每 N 秒轮换一个候选并广播名字 (实测用): 一次测试就能肉眼比对出想要的那个;
+	// 定案后把选中的名字写死进 VIP_FX_PARTICLE 并把 VIP_FX_CYCLE_SECS 设 0。
+	local fxName = VIP_FX_PARTICLE;
+	if (VIP_FX_CYCLE_SECS > 0.0 && VIP_FX_CANDIDATES.len() > 0)
+	{
+		if (g_vipFxCur < 0 || now >= g_vipFxNextSwap)
+		{
+			local oldName = g_vipFxName;
+			g_vipFxCur = (g_vipFxCur + 1) % VIP_FX_CANDIDATES.len();
+			g_vipFxNextSwap = now + VIP_FX_CYCLE_SECS;
+			fxName = VIP_FX_CANDIDATES[g_vipFxCur].name;
+			// 换特效: 停掉旧名字的实例, 并让下一次补发立刻执行
+			if (oldName != "" && oldName != fxName)
+			{
+				foreach (idx2, h2 in live)
+				{
+					try { h2.StopParticleEffect(oldName); } catch (e) {}
+					if (idx2 in g_vipFxAt) { g_vipFxAt[idx2] = 0.0; } else { g_vipFxAt[idx2] <- 0.0; }
+				}
+			}
+			g_vipFxName = fxName;
+			BroadcastBN("[VIP 脚下特效] " + VIP_FX_CANDIDATES[g_vipFxCur].cn,
+				"[VIP ground FX] " + VIP_FX_CANDIDATES[g_vipFxCur].cn);
+		}
+		else
+		{
+			fxName = VIP_FX_CANDIDATES[g_vipFxCur].name;
+		}
+	}
+	else
+	{
+		g_vipFxName = VIP_FX_PARTICLE;
+	}
+
+	// 当前候选项 (可能带 cp1 控制点)。只在轮换模式下取候选项;
+	// 定案后 (VIP_FX_CYCLE_SECS = 0) 走 VIP_FX_PARTICLE, 不带任何控制点。
+	local cand = null;
+	if (VIP_FX_CYCLE_SECS > 0.0 && VIP_FX_CANDIDATES.len() > 0)
+	{
+		cand = VIP_FX_CANDIDATES[((g_vipFxCur < 0) ? 0 : g_vipFxCur)];
+	}
+
+	foreach (idx, hVip in live)
+	{
+		local nextAt = (idx in g_vipFxAt) ? g_vipFxAt[idx] : 0.0;
+		if (now < nextAt) { continue; }
+		local nextTick = now + VIP_FX_REFRESH_SECS;
+		if (idx in g_vipFxAt) { g_vipFxAt[idx] = nextTick; } else { g_vipFxAt[idx] <- nextTick; }
+		// 先停掉旧实例再发新的: 否则每秒多一个实例叠着走 = 残影 (2026-11-14 实测)。
+		// 同名也停, 保证同一时刻脚下只有一个标记。
+		try { hVip.StopParticleEffect(g_vipFxName); } catch (err) {}
+		// 有 cp1 就写控制点 (控制半径/展开进度), 没有就按默认派发。
+		if (cand != null && ("cp1" in cand))
+		{
+			try { hVip.DispatchParticleEffectCP1(fxName, cand.cp1); } catch (err) {}
+		}
+		else if (VIP_FX_USE_CP1)
+		{
+			try { hVip.DispatchParticleEffectCP1(fxName, VIP_FX_CP1); } catch (err) {}
+		}
+		else
+		{
+			try { hVip.DispatchParticleEffect(fxName); } catch (err) {}
+		}
+	}
+}
+
 function TickEscort(now)
 {
 	if (g_escortDone)
@@ -4495,6 +4820,17 @@ function TickEscort(now)
 		RefillEscorts();
 	}
 
+	// g_vipDownCause 只活 4 秒 (判友伤扣分用, 见上面消费端 (now - rec.t) <= 4.0), 过期条目清掉防表无限增长。
+	// 注意: 原来这里误写成一个根本不存在的全局 staleFF, 每帧抛
+	// "the index 'staleFF' does not exist", 把 TickEscort 后半段 (倒地结算 / 补选 / 过期清理) 全打断。
+	local staleFF = [];
+	foreach (vidx, rec in g_vipDownCause)
+	{
+		if (!("t" in rec) || (now - rec.t) > 4.0)
+		{
+			staleFF.append(vidx);
+		}
+	}
 	foreach (vidx in staleFF)
 	{
 		delete g_vipDownCause[vidx];
@@ -5096,6 +5432,10 @@ function SpawnEliteDirect(t)
 	{
 		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
 	}
+	else if (t == DORMANT_BRAWLER_TYPE)  // 休眠武斗虫: 底材同武斗虫, 免硬直
+	{
+		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
+	}
 	else if (t == 7)  // 暗影蚁狮 (HL2 系 NPC, 已注册为 npc_antlionguard_normal)
 	{
 		a = SpawnAlien("npc_antlionguard_normal", pos);
@@ -5274,7 +5614,7 @@ function TickMutate()
 }
 
 // 把一只虫变异为本波指定精英类型 (血量均以顶部常量为准):
-// 0 追踪虫(TRACKER_HP,速度x2,优先咬VIP) / 1 武斗虫(RED_GIANT_HP,免硬直,速度x1.5,近战伤害x1.5,撞倒玩家) /
+// 0 追踪虫(TRACKER_HP,速度x1.7,优先咬VIP) / 1 武斗虫(RED_GIANT_HP,免硬直,速度x1.4,近战伤害x1.5,撞倒玩家) /
 // 2 电甲虫(ELITE_HP) / 3 重甲虫(BLUE_GIANT_HP,体型1.5,速度x0.5,撞倒玩家) /
 // 4 泰坦自爆虫(BOOMER_HP,体型2倍,炮弹62只) / 6 潜猎虫(STALKER_HP,隐身,追杀VIP)
 function MutateElite(a, t)
@@ -5282,7 +5622,7 @@ function MutateElite(a, t)
 	g_eliteIdx[a.entindex()] <- true;
 	if (t == 0)
 	{
-		// 追踪虫: 青色 (TRACKER_TINT, 乘色把红通道清零 -> 暖橄榄变青绿) + TRACKER_HP + 移速 x2,
+		// 追踪虫: 青色 (TRACKER_TINT, 乘色把红通道清零 -> 暖橄榄变青绿) + TRACKER_HP + 移速 x1.7,
 		// 仇恨由 TickTrackers 每拍指向最近存活要员; 引擎在两次刷新之间若顺手打了别人,
 		// 伤害照常结算 (虫族对任何玩家都必须有伤害), 伤害钩子只会立刻把仇恨纠偏回要员
 		try { EntFireByHandle(a, "Color", TRACKER_TINT, 0, a, a); } catch (e) {}
@@ -5295,7 +5635,7 @@ function MutateElite(a, t)
 	}
 	else if (t == 1)
 	{
-		// 武斗虫 (原红巨爪): 红色 + 体型 1.2 + RED_GIANT_HP + 移速 x1.5 + 近战伤害 x1.5
+		// 武斗虫 (原红巨爪): 红色 + 体型 1.2 + RED_GIANT_HP + 移速 x1.4 + 近战伤害 x1.5
 		// 免硬直: 实体是由 SpawnAlien(..., {flinchable="0"}) 新建的,
 		// m_bFlinchable=False 后 ShouldStumble 直接返回 false (asw_ai_behavior_flinch.cpp:221)
 		a.SetMaxHealth(RED_GIANT_HP);
@@ -5349,7 +5689,7 @@ function MutateElite(a, t)
 	}
 	else if (t == 7)
 	{
-		// 暗影蚁狮: 血量 ANTGUARD_HP + 移速 x2 (m_flPlaybackRate 直接乘进 GetIdealSpeed)
+		// 暗影蚁狮: 血量 ANTGUARD_HP + 移速 x1.8 (C1 家族/C2 定制, m_flPlaybackRate 直接乘进 GetIdealSpeed)
 		// + 攻击固定 50 (伤害钩子按 g_antlions 改写); 体型略放大 + 青蓝染色便于辨识
 		a.SetMaxHealth(ANTGUARD_HP);
 		a.SetHealth(ANTGUARD_HP);
@@ -5359,6 +5699,8 @@ function MutateElite(a, t)
 		g_antlions[a.entindex()] <- a;
 		g_antlionReveal[a.entindex()] <- 0.0;
 		SetShadowAntlionHidden(a, true);
+		// 刷新即随机起播共享 BGM (曲目与梦魇虫一致; 已在播则不打断当前这首)
+		StartSleeperBgm(Time());
 	}
 	else if (t == 8)
 	{
@@ -5368,6 +5710,11 @@ function MutateElite(a, t)
 		TrySetModelScale(a, HARVESTER_SCALE);
 		g_harvesters[a.entindex()] <- a;
 		try { printl("[护送][收割者] 超级收割者已登记 idx=" + a.entindex() + " hp=" + a.GetHealth()); } catch (e) {}
+	}
+	else if (t == DORMANT_BRAWLER_TYPE)
+	{
+		// 休眠武斗虫: 属性同武斗虫, 血量 2300; 生成即冻结, 累计 300 伤害唤醒
+		MutateDormantBrawler(a);
 	}
 	else
 	{
@@ -5892,7 +6239,7 @@ function TickMeleeTables(now)
 		}
 	}
 
-	// 暗影蚁狮: m_flPlaybackRate 会被逐段动作重写, 每 0.5 秒补写一次 2 倍速;
+	// 暗影蚁狮: m_flPlaybackRate 会被逐段动作重写, 每 0.5 秒补写一次定制倍率 (C1 家族/C2 = 1.8);
 	// 同时清理已死亡 / 失效句柄
 	local delA = [];
 	foreach (idx, a in g_antlions)
@@ -6048,6 +6395,25 @@ function IsInvisAlien(e)
 	return false;
 }
 
+// 夜视轰炸的"休眠保护": 尚未触发攻击行为的梦魇虫 / 休眠武斗虫,
+// 既不能被选为目标, 也不能被爆炸的范围伤害波及 (500 伤害会直接打醒它们,
+// 跳过"累计伤害唤醒 -> 原地发怒"的机关)。唤醒后 awake=true 才解除保护。
+function NightVisionBombSkip(e)
+{
+	local idx = e.entindex();
+	if (idx in g_sleepers)
+	{
+		local rs = g_sleepers[idx];
+		if (!("awake" in rs) || !rs.awake) { return true; }
+	}
+	if (idx in g_dormants)
+	{
+		local rd = g_dormants[idx];
+		if (!("awake" in rd) || !rd.awake) { return true; }
+	}
+	return false;
+}
+
 // 选轰炸目标: 只在夜视玩家视野锥 / 近身范围内挑, 优先隐身虫, 其次血厚
 function NightVisionBombTarget(users)
 {
@@ -6066,10 +6432,10 @@ function NightVisionBombTarget(users)
 			{
 				continue;
 			}
-			// 还没被惊醒的梦魇虫不炸: 它的攻击行为尚未触发, 提前炸掉会破坏机关,
-			// 玩家开夜视是为了清场, 不该白送击杀
-			local eidx = e.entindex();
-			if ((eidx in g_sleepers) && !g_sleepers[eidx].awake)
+			// 未触发攻击行为的休眠类精英不炸 (梦魇虫 / 休眠武斗虫):
+			// 提前炸会直接把它打醒、跳过机关, 玩家开夜视不该白送击杀。
+			// 唤醒后 awake=true 才进入可轰炸池。
+			if (NightVisionBombSkip(e))
 			{
 				continue;
 			}
@@ -6150,6 +6516,11 @@ function NightVisionBomb(users)
 			continue;
 		}
 		if (!IsAlienClassname(e.GetClassname()))
+		{
+			continue;
+		}
+		// 未唤醒的休眠类精英完全免疫这次轰炸 (含范围伤害), 只有 awake 后才可被打
+		if (NightVisionBombSkip(e))
 		{
 			continue;
 		}
@@ -6392,8 +6763,11 @@ function SetShadowAntlionHidden(a, hidden)
 		try { EntFireByHandle(a, "Alpha", "0", 0, a, a); } catch (e) {}
 		return;
 	}
-	// 显形: EntFire Alpha 会把 RenderMode 设成 kRenderTransAlpha(4);
+	// 显形: 必须显式把 m_nRenderMode 从 kRenderNone(10) 改回 kRenderTransAlpha(4)。
+	// EntFire "Alpha" 只写 m_clrRender.a (baseentity.cpp:4594 InputAlpha -> SetRenderAlpha),
+	// 不改 RenderMode; 之前只发 Alpha 会让实体一直停在 kRenderNone, 夜视/受击都看不见。
 	// alpha=255 时等价于不透明, 想调半透明就改 ANTGUARD_REVEAL_ALPHA (0~255)
+	try { NetProps.SetPropInt(a, "m_nRenderMode", 4); } catch (e) {}
 	try { EntFireByHandle(a, "Alpha", "" + ANTGUARD_REVEAL_ALPHA, 0, a, a); } catch (e) {}
 }
 
@@ -6406,17 +6780,14 @@ function TickShadowAntlion(now)
 	{
 		if (a == null || !a.IsValid() || a.GetHealth() <= 0) { continue; }
 		local rt = (idx in g_antlionReveal) ? g_antlionReveal[idx] : 0.0;
-		if (nv)
+		// 夜视开启 或 仍在受击显形窗口 -> 每帧补写显形 (防引擎复位 RenderMode)
+		if (nv || (rt > 0.0 && now < rt))
 		{
 			SetShadowAntlionHidden(a, false);
 			continue;
 		}
-		// 不在显形窗口内 -> 保持隐身 (离开夜视也会立刻回到这个分支)
-		if (!(rt > 0.0 && now < rt))
-		{
-			if (rt > 0.0) { g_antlionReveal[idx] = 0.0; }
-			SetShadowAntlionHidden(a, true);
-		}
+		if (rt > 0.0) { g_antlionReveal[idx] = 0.0; }
+		SetShadowAntlionHidden(a, true);
 	}
 }
 
@@ -7049,6 +7420,24 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 			{
 				WakeSleeper(g_sleepers[svidx], Time());
 			}
+		}
+	}
+	catch (e) {}
+
+	// 休眠武斗虫: 未唤醒时攻击伤害归零; 玩家累计打满 300 唤醒 (解冻 + 原地发怒)
+	try
+	{
+		if (attacker != null && attacker.IsValid())
+		{
+			local dbidx = attacker.entindex();
+			if (dbidx in g_dormants && !g_dormants[dbidx].awake) { return 0.0; }
+		}
+		local dbv = victim.entindex();
+		if (dbv in g_dormants && !g_dormants[dbv].awake)
+		{
+			local rec = g_dormants[dbv];
+			rec.dmg = rec.dmg + damage;
+			if (rec.dmg >= DORMANT_BRAWLER_WAKE_DMG) { WakeDormantBrawler(rec, Time()); }
 		}
 	}
 	catch (e) {}

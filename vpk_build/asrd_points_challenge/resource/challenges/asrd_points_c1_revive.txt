@@ -1,13 +1,13 @@
 "CHALLENGE"
 {
-	"name"	"Escort VIP C1 WB Faster Hordes Revive"
-	"description"	"护送要员：随机多名要员，要员血量减半，保镖全灭后要员当前最大血量×4并补满，倒地流血可被救援，任意要员阵亡则任务失败；非护送队员倒地直接阵亡。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C1 原版出怪量（猛攻波间隔 30~45 秒），精英改为高刷（每 10~15 秒一波），全部普通怪移速 ×1.4。 Escort VIP: random VIPs with half health (4x current max HP and full heal when all escorts fall); a downed VIP bleeds out and can be revived, and if any VIP dies the mission fails. Non-VIP marines die instantly when downed. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C1 (original) spawn count with onslaught waves every 30-45 seconds and Faster Hordes elite waves (one wave every 10-15 seconds); all normal aliens move 1.4x faster."
+	"name"	"EscortVIP C1 WB Faster Hordes Revive"
+	"description"	"护送要员：随机多名要员，要员血量减半，保镖全灭后要员当前最大血量×4并补满，倒地流血可被救援，任意要员阵亡则任务失败；非护送队员倒地直接阵亡。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C1 原版出怪量（猛攻波间隔 15~30 秒），精英改为高刷（每 10~15 秒一波），全部普通怪移速 ×1.4。 EscortVIP: random VIPs with half health (4x current max HP and full heal when all escorts fall); a downed VIP bleeds out and can be revived, and if any VIP dies the mission fails. Non-VIP marines die instantly when downed. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C1 (original) spawn count with onslaught waves every 15-30 seconds and Faster Hordes elite waves (one wave every 10-15 seconds); all normal aliens move 1.4x faster."
 	"icon"	"vgui/challenges/asrd_points"
 
 	"convars"
 	{
-		// ── C1: 原版出怪量 (猛攻波 30~45 秒) ──
-		// carnage 压回 1; C3 那套 director 节奏覆盖去掉, 只把猛攻波间隔收紧到 30~45 秒
+		// ── C1: 原版出怪量 (猛攻波 15~30 秒) ──
+		// carnage 压回 1; C3 那套 director 节奏覆盖去掉, 只把猛攻波间隔收紧到 15~30 秒
 		//   (引擎默认 45~65), peak 1~3 / relaxed 25~40 保持引擎默认, 也不额外预刷虫。
 		// 保留 horde/wanderer 强制开启 (否则 AS 战役图默认没有虫潮), 保留刷怪距离 1200~2000
 		// (这是"在哪刷"而不是"刷多少", 用来让精英波在玩家视野外出现)。
@@ -23,9 +23,9 @@
 		"asw_horde_min_distance"	"1200"
 		"asw_horde_max_distance"	"2000"
 		"asw_wanderer_override"		"1"
-		// 猛攻波间隔: 引擎默认 45~65 秒 -> 收紧到 30~45 秒
-		"asw_horde_interval_min"	"30"
-		"asw_horde_interval_max"	"45"
+		// 猛攻波间隔: 引擎默认 45~65 秒 -> 收紧到 15~30 秒
+		"asw_horde_interval_min"	"15"
+		"asw_horde_interval_max"	"30"
 		// ── C1 Faster Hordes: 普通怪移速 x1.4 ──
 		// 引擎 GetIdealSpeed 的基数 (drone/shieldbug/mortarbug/parasite/harvester 各自乘它,
 		// 蚁狮守卫读 asw_shieldbug_speedboost), 在生成阶段就参与计算, 无需脚本逐帧改实体。
@@ -58,6 +58,12 @@
 		// 原版装备表 fire rate=0, 弹匣大于 1 发后若不钳制会变成每帧可开火)
 		"asw_ammo_count_railgun"	"36"
 		"sk_max_asw_rg"		"72"
+		// ── 导轨步枪单发伤害 300 ──
+		// GetWeaponBaseDamageOverride() 读 rd_railgun_dmg_base (asw_weapon_railgun_shared.cpp:535-542),
+		// > 0 时整体替换装备表基础 105; 精度子技能写死 0/0, 去掉技能点浮动, 保证恒定 300。
+		"rd_railgun_dmg_base"			"300"
+		"asw_skill_accuracy_railgun_dmg_base"	"0"
+		"asw_skill_accuracy_railgun_dmg_step"	"0"
 
 		// 守望者脉冲步枪 / 增强电锯的伤害由 challenge_asrd_points.nut 的伤害钩子
 		// (OnTakeDamage_Alive_Any) 对掉落标记武器施加 (只作用于角色类目标, 用于虫子);
@@ -95,13 +101,13 @@
 		// 35 式泵动霰弹枪 (8) 与 Potato 完全一致: Potato 在 challenge_laidback_potato__inc_convars.nut
 		// 里把 sk_max_asw_sg 设为 0, 否则 VScript GetMaxAmmo1() = 弹匣 4 + 备弹 48 = 52,
 		// 52/4 = 13 >= Potato 的 noClipPenalty(4), 它的 ammoCount.shotgun=16 永远不会生效 (弹匣只有 4);
-		// 备弹归零后 4/4 = 1 < 4, 才会走覆盖分支把弹匣撑到 16
+		// 备弹归零后 4/4 = 1 < 4, 才会走覆盖分支把弹匣撑到 32
 		"sk_max_asw_sg"	"0"
-		// 弹匣 16: 装备表 ammo1/ammo2 都指向 asw_ammo_count_shotgun (asw_equipment_list.cpp:244),
+		// 弹匣 32: 装备表 ammo1/ammo2 都指向 asw_ammo_count_shotgun (asw_equipment_list.cpp:244),
 		// 引擎默认 4 —— 这才是"35 式初始弹匣只有 4 发"的直接原因。脚本侧 PO_AMMO_COUNT
-		// (asw_weapon_shotgun=16) 只是补弹匣, 引擎换弹时仍按 convar 走, 所以必须在这里改
+		// (asw_weapon_shotgun=32) 只是补弹匣, 引擎换弹时仍按 convar 走, 所以必须在这里改
 		// 引擎值; 否则一旦脚本弹药系统被拖死, 弹匣就退回 4 发。
-		"asw_ammo_count_shotgun"		"16"
+		"asw_ammo_count_shotgun"		"32"
 
 		// 武器弹药 (原插件常用配置)
 		"asw_ammo_count_sniper_rifle"	"12"
@@ -146,14 +152,14 @@
 		// (asw_marine_skills.cpp:268), 满级会 +50, 写死 0/0 保证恒定 3000。
 		// 注意它与 22A3-1 下挂用的 GRENADE_DMG 是两个不同子技能。
 		"rd_grenades_dmg_base"				"3000"
-		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 单发 500, 弹匣 2 发 ──
+		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 单发 500, 弹匣恢复原版 6 发 ──
 		// 单发伤害 rd_grenade_launcher_dmg_base (>0 时替换装备表基础 80;
 		//   asw_weapon_grenade_launcher.cpp:156-159, 默认 0 表示不覆盖)
 		// 弹匣容量 = 装备表 MaxAmmo1 = asw_ammo_count_grenade_launcher (默认 6;
-		//   CASW_EquipItem::MaxAmmo1() 每次读 ConVar -> 运行时可改), 这里压到 2 发
+		//   CASW_EquipItem::MaxAmmo1() 每次读 ConVar -> 运行时可改), 这里保持引擎默认 6 发
 		// 备弹池 sk_max_asw_gl 不覆盖, 保持原版 18
 		"rd_grenade_launcher_dmg_base"	"500"
-		"asw_ammo_count_grenade_launcher"	"2"
+		"asw_ammo_count_grenade_launcher"	"6"
 		"asw_skill_grenades_cluster_dmg_base"	"0"
 		"asw_skill_grenades_cluster_dmg_step"	"0"
 		// 主爆后分裂 1 枚集束弹: 集束数量 = asw_skill_grenades_clusters_base + step * 技能点

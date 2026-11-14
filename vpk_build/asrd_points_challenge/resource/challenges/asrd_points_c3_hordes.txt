@@ -1,7 +1,7 @@
 "CHALLENGE"
 {
-	"name"	"Escort VIP C3 WB Hordes"
-	"description"	"护送要员：随机多名要员，要员血量减半，保镖全灭后要员当前最大血量×4并补满，无倒地状态，任意要员阵亡则任务失败。精英怪高刷版：每 5~15 秒刷新一波精英。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C3 刷怪量。 Escort VIP: random VIPs with half health (4x current max HP and full heal when all escorts fall) and no knockdown state; if any VIP dies the mission fails. Hordes variant: an elite wave spawns every 5-15 seconds. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C3 spawn rate."
+	"name"	"EscortVIP C3 WB Hordes"
+	"description"	"护送要员：随机多名要员，要员血量减半，保镖全灭后要员当前最大血量×4并补满，无倒地状态，任意要员阵亡则任务失败。精英怪高刷版：每 5~15 秒刷新一波精英。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C3 刷怪量。 EscortVIP: random VIPs with half health (4x current max HP and full heal when all escorts fall) and no knockdown state; if any VIP dies the mission fails. Hordes variant: an elite wave spawns every 5-15 seconds. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C3 spawn rate."
 	"icon"	"vgui/challenges/asrd_points"
 
 	"convars"
@@ -60,6 +60,12 @@
 		// 原版装备表 fire rate=0, 弹匣大于 1 发后若不钳制会变成每帧可开火)
 		"asw_ammo_count_railgun"	"36"
 		"sk_max_asw_rg"		"72"
+		// ── 导轨步枪单发伤害 300 ──
+		// GetWeaponBaseDamageOverride() 读 rd_railgun_dmg_base (asw_weapon_railgun_shared.cpp:535-542),
+		// > 0 时整体替换装备表基础 105; 精度子技能写死 0/0, 去掉技能点浮动, 保证恒定 300。
+		"rd_railgun_dmg_base"			"300"
+		"asw_skill_accuracy_railgun_dmg_base"	"0"
+		"asw_skill_accuracy_railgun_dmg_step"	"0"
 
 		// 守望者脉冲步枪 / 增强电锯的伤害由 challenge_asrd_points.nut 的伤害钩子
 		// (OnTakeDamage_Alive_Any) 对掉落标记武器施加 (只作用于角色类目标, 用于虫子);
@@ -97,13 +103,13 @@
 		// 35 式泵动霰弹枪 (8) 与 Potato 完全一致: Potato 在 challenge_laidback_potato__inc_convars.nut
 		// 里把 sk_max_asw_sg 设为 0, 否则 VScript GetMaxAmmo1() = 弹匣 4 + 备弹 48 = 52,
 		// 52/4 = 13 >= Potato 的 noClipPenalty(4), 它的 ammoCount.shotgun=16 永远不会生效 (弹匣只有 4);
-		// 备弹归零后 4/4 = 1 < 4, 才会走覆盖分支把弹匣撑到 16
+		// 备弹归零后 4/4 = 1 < 4, 才会走覆盖分支把弹匣撑到 32
 		"sk_max_asw_sg"	"0"
-		// 弹匣 16: 装备表 ammo1/ammo2 都指向 asw_ammo_count_shotgun (asw_equipment_list.cpp:244),
+		// 弹匣 32: 装备表 ammo1/ammo2 都指向 asw_ammo_count_shotgun (asw_equipment_list.cpp:244),
 		// 引擎默认 4 —— 这才是"35 式初始弹匣只有 4 发"的直接原因。脚本侧 PO_AMMO_COUNT
-		// (asw_weapon_shotgun=16) 只是补弹匣, 引擎换弹时仍按 convar 走, 所以必须在这里改
+		// (asw_weapon_shotgun=32) 只是补弹匣, 引擎换弹时仍按 convar 走, 所以必须在这里改
 		// 引擎值; 否则一旦脚本弹药系统被拖死, 弹匣就退回 4 发。
-		"asw_ammo_count_shotgun"		"16"
+		"asw_ammo_count_shotgun"		"32"
 
 		// 武器弹药 (原插件常用配置)
 		"asw_ammo_count_sniper_rifle"	"12"
@@ -148,14 +154,14 @@
 		// (asw_marine_skills.cpp:268), 满级会 +50, 写死 0/0 保证恒定 3000。
 		// 注意它与 22A3-1 下挂用的 GRENADE_DMG 是两个不同子技能。
 		"rd_grenades_dmg_base"				"3000"
-		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 单发 500, 弹匣 2 发 ──
+		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 单发 500, 弹匣恢复原版 6 发 ──
 		// 单发伤害 rd_grenade_launcher_dmg_base (>0 时替换装备表基础 80;
 		//   asw_weapon_grenade_launcher.cpp:156-159, 默认 0 表示不覆盖)
 		// 弹匣容量 = 装备表 MaxAmmo1 = asw_ammo_count_grenade_launcher (默认 6;
-		//   CASW_EquipItem::MaxAmmo1() 每次读 ConVar -> 运行时可改), 这里压到 2 发
+		//   CASW_EquipItem::MaxAmmo1() 每次读 ConVar -> 运行时可改), 这里保持引擎默认 6 发
 		// 备弹池 sk_max_asw_gl 不覆盖, 保持原版 18
 		"rd_grenade_launcher_dmg_base"	"500"
-		"asw_ammo_count_grenade_launcher"	"2"
+		"asw_ammo_count_grenade_launcher"	"6"
 		"asw_skill_grenades_cluster_dmg_base"	"0"
 		"asw_skill_grenades_cluster_dmg_step"	"0"
 		// 主爆后分裂 1 枚集束弹: 集束数量 = asw_skill_grenades_clusters_base + step * 技能点
