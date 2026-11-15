@@ -482,7 +482,7 @@ PO_INF_WEAPON <- {
 // 慢速回填: 数值 = 补满一次弹匣需要的秒数 (每发间隔 = 0.1 + 数值 / 总备弹)
 PO_REGEN_INTERVAL <- {
 	asw_weapon_mines = 125, asw_weapon_electrified_armor = 148, asw_weapon_freeze_grenades = 70,
-	asw_weapon_grenades = 75, asw_weapon_laser_mines = 150, asw_weapon_tesla_trap = 40,
+	asw_weapon_grenades = 75, asw_weapon_laser_mines = 60, asw_weapon_tesla_trap = 40,
 	asw_weapon_hornet_barrage = 40, asw_weapon_smart_bomb = 60,
 	asw_weapon_heal_grenade = 60, asw_weapon_gas_grenades = 125,
 	asw_weapon_stim = 130, asw_weapon_buff_grenade = 105, asw_weapon_devastator = 10,
@@ -495,7 +495,7 @@ PO_REGEN_INTERVAL <- {
 // 单弹匣武器的弹匣上限覆盖 (照搬 Potato 的 ammoCount)
 PO_AMMO_COUNT <- {
 	asw_weapon_mines = 3, asw_weapon_electrified_armor = 4, asw_weapon_freeze_grenades = 3,
-	asw_weapon_grenades = 5, asw_weapon_laser_mines = 9, asw_weapon_tesla_trap = 8,
+	asw_weapon_grenades = 5, asw_weapon_laser_mines = 3, asw_weapon_tesla_trap = 8,
 	asw_weapon_hornet_barrage = 4, asw_weapon_smart_bomb = 2,
 	asw_weapon_medkit = 5, asw_weapon_heal_grenade = 6,
 	asw_weapon_gas_grenades = 3, asw_weapon_stim = 2, asw_weapon_buff_grenade = 3,
@@ -538,7 +538,8 @@ PO_REGEN_PERSHOT <- {
 	asw_weapon_tesla_trap     = 15.0,
 	asw_weapon_hornet_barrage = 15.0,
 	asw_weapon_grenades      = 15.0,   // FG-01 手雷: 15 秒/颗 (与 PO_REGEN_INTERVAL 的 75 = 15x5 同口径)
-	asw_weapon_smart_bomb    = 30.0    // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
+	asw_weapon_smart_bomb    = 30.0,   // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
+	asw_weapon_laser_mines   = 20.0    // ML30 激光式跳雷: 20 秒/颗, 3 颗满匣 = 60 秒补满
 };
 
 // ── IAF 电磁哨戒线圈 / ML30 激光式跳雷 ──────────────────────────
@@ -552,7 +553,20 @@ PO_REGEN_PERSHOT <- {
 TESLA_DMG            <- 44.0;    // 每次放电伤害 (原版 5)
 TESLA_RADIUS         <- 400.0;   // 作用半径, 原版 m_flRadius 200 的两倍
 TESLA_TICK           <- 0.5;     // 钳制间隔 (秒)
-LASER_MINE_DMG_MULT  <- 15.0;    // 跳雷兜底倍率: 默认 100 -> 1500
+LASER_MINE_DMG_MULT  <- 30.0;    // 跳雷兜底倍率: 默认 100 -> 3000
+// 全场跳雷数量闸门: 布置跳雷时引擎会往一个全局 CUtlVector 追加记录, 记录到 8 条后
+// 再次扩容会踩坏内存 (2026-11-15 两次转储都停在 tier0+0x18EDC), 场上雷越多越容易触发。
+// 场上总数到 LASER_MINE_FIELD_MAX 就不再允许部署 (再放一颗就是 13, 越过阈值)。
+LASER_MINE_FIELD_MAX  <- 12;     // 场上跳雷数量上限
+LASER_MINE_GATE_MSG_CN <- "由于游戏缺陷，跳雷数量过多会导致崩溃，暂时无法部署";
+LASER_MINE_GATE_MSG_EN <- "Too many laser mines on the field; deployment is temporarily disabled to prevent a crash.";
+g_lmFieldCount <- 0;     // 场上 asw_laser_mine 数量 (每 0.1 秒统计一次)
+g_lmGateAt     <- 0.0;   // 上次闸门提示时刻 (3 秒节流)
+// 贴附在门/道具上的跳雷会被引擎注册进全局实体监听者列表 (asw_laser_mine.cpp:329-333),
+// 该列表第 9 条扩容会踩坏内存崩服; 脚本拦不住注册, 只能下一拍立刻回收 (Kill 会触发移除监听者)
+LASER_MINE_STICK_MSG_CN <- "跳雷贴在门或道具上会导致游戏崩溃, 已自动回收并返还弹药, 请扔在地面上";
+LASER_MINE_STICK_MSG_EN <- "Laser mines attached to props/doors can crash the game; mine removed and ammo refunded. Please deploy on the ground.";
+g_lmStickAt <- 0.0;      // 上次贴附回收提示时刻 (3 秒节流)
 g_teslaAt            <- 0.0;     // 下次钳制时刻
 
 // #buy 4 购买列表 (4 把)。AVK-36 神射手步枪已由 rd_weapons_regular_allowed 解禁为
@@ -3560,6 +3574,72 @@ function TickPotatoAmmo(now)
 	}
 	g_poAt = now + PO_REFILL_TICK;
 
+	// 场上跳雷清点 + 回收贴附在门/道具上的跳雷
+	// 引擎在跳雷贴到非世界实体时会把它注册进全局实体监听者列表 (asw_laser_mine.cpp:329-333),
+	// 该列表第 9 条扩容会踩坏内存直接崩服 (2026-11-15 三次转储都停在 tier0+0x18EDC)。
+	// 注册动作脚本拦不住, 只能在下一拍 (0.1 秒) 立刻 Kill: 删除时 UpdateOnRemove ->
+	// StopLoopingSounds -> RemoveListenerEntity, 监听者随之移除。
+	local lmCount = 0;
+	local lmRefunded = {};
+	local lme = null;
+	while ((lme = Entities.FindByClassname(lme, "asw_laser_mine")) != null)
+	{
+		if (lme == null || !lme.IsValid())
+		{
+			continue;
+		}
+
+		local lmparent = null;
+		try { lmparent = lme.GetMoveParent(); } catch (eP) { lmparent = null; }
+		if (lmparent != null && lmparent.IsValid())
+		{
+			// 贴附雷: 先返还弹药 (一发 3 颗, 每次投掷最多补 1 发), 再移除
+			local lmowner = null;
+			try { lmowner = lme.GetOwner(); } catch (eO) { lmowner = null; }
+			if (lmowner != null && lmowner.IsValid())
+			{
+				local oidx = lmowner.entindex();
+				if (!(oidx in lmRefunded))
+				{
+					lmRefunded[oidx] <- true;
+					local lw = null;
+					for (lw = lmowner.FirstMoveChild(); lw != null; lw = lw.NextMovePeer())
+					{
+						if (lw == null || !lw.IsValid())
+						{
+							continue;
+						}
+						if (lw.GetClassname() == "asw_weapon_laser_mines")
+						{
+							local capAmmo = 3;
+							if ("asw_weapon_laser_mines" in PO_AMMO_COUNT)
+							{
+								capAmmo = PO_AMMO_COUNT["asw_weapon_laser_mines"];
+							}
+							if (lw.Clip1() < capAmmo)
+							{
+								lw.SetClip1(lw.Clip1() + 1);
+							}
+							break;
+						}
+					}
+				}
+				if (now >= g_lmStickAt)
+				{
+					g_lmStickAt = now + 3.0;
+					local pc = null;
+					try { pc = lmowner.GetCommander(); } catch (eC) { pc = null; }
+					ReplyBN(pc, LASER_MINE_STICK_MSG_CN, LASER_MINE_STICK_MSG_EN);
+				}
+			}
+			try { EntFireByHandle(lme, "Kill", "", 0, null, null); } catch (eK) {}
+			continue;
+		}
+
+		lmCount++;
+	}
+	g_lmFieldCount = lmCount;
+
 	local m = null;
 	while ((m = Entities.FindByClassname(m, "asw_marine")) != null)
 	{
@@ -3586,6 +3666,32 @@ function TickPotatoAmmo(now)
 			try { maxClip1 = w.GetMaxClip1(); } catch (e1) { okClip1 = false; }
 			if (!okClip1 || maxClip1 < 1)
 			{
+				continue;
+			}
+
+			// 跳雷投掷是"按下后延迟 0.2 秒才 m_iClip1 -= 1" (asw_weapon_laser_mines.cpp:320),
+			// 闸门若在这 0.2 秒内清零, 延迟投掷会把弹匣压成 -1, HUD 就会显示负数; 统一夹回 0
+			if (cls == "asw_weapon_laser_mines" && w.Clip1() < 0)
+			{
+				w.SetClip1(0);
+			}
+
+			// 跳雷闸门: 场上已达上限 -> 清空弹匣阻止继续部署 (本拍不参与回填)
+			if (cls == "asw_weapon_laser_mines" && g_lmFieldCount >= LASER_MINE_FIELD_MAX)
+			{
+				if (w.Clip1() != 0)
+				{
+					w.SetClip1(0);
+				}
+				g_poLast[idx] = 0;
+				g_poNext[idx] = now + PO_REFILL_TICK;
+				if (now >= g_lmGateAt)
+				{
+					g_lmGateAt = now + 3.0;
+					local gp = null;
+					try { gp = m.GetCommander(); } catch (eG) { gp = null; }
+					ReplyBN(gp, LASER_MINE_GATE_MSG_CN, LASER_MINE_GATE_MSG_EN);
+				}
 				continue;
 			}
 
@@ -7402,9 +7508,9 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	catch (eS2) {}
 
 	// ML30 激光式跳雷: m_flDamage 是 datamap 字段, NetProps 摸不到; 而
-	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 1500 在实机上
-	// 不生效 (仍是默认 100)。这里按起爆实体类名兜底放大: 100 x 20 = 2000。
-	// damage <= 500 时才乘, 避免 convar 哪天生效了(已经是 2000)再乘一次。
+	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 3000 在实机上
+	// 不生效 (仍是默认 100)。这里按起爆实体类名兜底放大: 100 x 30 = 3000。
+	// damage <= 500 时才乘, 避免 convar 哪天生效了(已经是 3000)再乘一次。
 	// 只放大虫族等非角色目标, 友军(marine / 要员)照旧吃原版伤害。
 	try
 	{
