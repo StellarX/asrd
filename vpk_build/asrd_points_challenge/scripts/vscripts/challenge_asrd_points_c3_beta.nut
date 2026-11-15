@@ -146,6 +146,7 @@ FLAME_CLAW_TYPE          <- 11;      // 烈焰爪虫索引 (普通版 10 / C3 Be
 FLAME_CLAW_HP            <- 500;     // 烈焰爪虫血量
 FLAME_CLAW_SCALE         <- 1.2;     // 烈焰爪虫体型
 FLAME_CLAW_DMG           <- 30.0;    // 烈焰爪虫近战固定伤害
+FLAME_CLAW_SPEED_MULT    <- 1.3;     // 烈焰爪虫脚本移速倍率 (m_fSpeedScale)
 FLAME_BODY_IGNITE_SECS   <- 30.0;    // 本体熄灭后补点燃的单次时长
 FLAME_TRAIL_SECONDS      <- 3.0;     // 残留火焰从生成到删除严格为 3 秒
 FLAME_TRAIL_SPACING      <- 24.0;    // 每移动约 24 单位留下一团原版火焰
@@ -387,7 +388,7 @@ ZAP_INTERVAL    <- 1.0;     // 同一只电甲虫的触电间隔
 // ── 护甲 ────────────────────────────────────────────────
 ARMOR_CLASS       <- "asw_weapon_normal_armor";
 ARMOR_LAYERS      <- 3;    // 与 txt 的 rd_marine_passive_armor_layers_amount 必须一致 (引擎回层上限)
-ARMOR_HIT_SCALE   <- 0.2;   // 有层时实受伤害倍率 (减伤 80%); 0 层实受 100%
+ARMOR_HIT_SCALE   <- 0.5;   // 有层时实受伤害倍率 (减伤 50%); 0 层实受 100%
 ARMOR_SPEED_BONUS <- 1.3;
 ARMOR_REGEN       <- 2.0;
 
@@ -418,7 +419,7 @@ STUN_CURE_RADIUS  <- 280.0;  // 读不到投射物 m_DmgRadius 时的回退半�
 STUN_ARMOR_SECS   <- 6.0;    // 爆炸后队员"电甲式"防寄生时长 (与 asw_stun_grenade_time 6s 一致)
 STUN_PARASITE_DMG <- 9999.0; // 电死寄生虫的伤害 (配合 DMG_SHOCK=256)
 
-// ── V45 电力护甲 (asw_weapon_electrified_armor) 持续电击 + 90% 减伤 ──
+// ── V45 电力护甲 (asw_weapon_electrified_armor) 持续电击 + 70% 减伤 ──
 // 引擎原版: 只有 PrimaryAttack 那一下调 ASWGameRules()->ShockNearbyAliens()
 // (asw_weapon_electrified_armor.cpp:94; 实现 asw_gamerules.cpp:6922-6983:
 //  半径 160, 每只虫 5 点 DMG_SHOCK + 闪电特效); 之后 12 秒里只剩
@@ -435,7 +436,7 @@ STUN_PARASITE_DMG <- 9999.0; // 电死寄生虫的伤害 (配合 DMG_SHOCK=256)
 SHOCK_ARMOR_RADIUS   <- 160.0;  // 电击半径 (与引擎 ShockNearbyAliens 一致)
 SHOCK_ARMOR_DMG      <- 5.0;    // 每次电击伤害 (与引擎一致, 靠持续硬直压虫)
 SHOCK_ARMOR_INTERVAL <- 0.5;    // 同一队员两次电击的间隔 (秒)
-SHOCK_ARMOR_DMG_SCALE<- 0.1;    // 期间的伤害减免: 实受 10% (= 减免 90%)
+SHOCK_ARMOR_DMG_SCALE<- 0.3;    // 期间的伤害减免: 实受 30% (= 减免 70%)
 SHOCK_ARMOR_DURATION <- 12.0;   // asw_electrified_armor_duration 默认值 (秒)
 SHOCK_ARMOR_MIN_REMAIN <- 6.5;  // 兜底判据: 剩余时间 > 该值才算"玩家主动使用" (眩晕雷只写 6 秒)
 
@@ -995,7 +996,7 @@ HINTS <- [
 	["使用肾上腺素短暂提升移速", "Adrenaline briefly boosts movement speed for the whole team"],
 	["医疗信标已增强，可有效治愈大范围友军", "The heal beacon is enhanced and heals friendlies over a large area"],
 	["蜂窝和智能炸弹每枚伤害 200", "Hornet Barrage and Smart Bomb rockets deal 200 damage each"],
-	["L3a 重型护甲 3 层，消耗 1 层减伤 80%，8 秒后恢复", "L3a heavy armor has 3 layers; losing one cuts damage by 80%, and it regenerates after 8 seconds"],
+	["L3a 重型护甲 3 层，消耗 1 层减伤 50%，8 秒后恢复", "L3a heavy armor has 3 layers; losing one cuts damage by 50%, and it regenerates after 8 seconds"],
 	["L3a 护甲自带电击被动效果", "L3a armor has a built-in passive electric shock"],
 	["穿戴 L3a 动力护甲可提升移速和回血速度", "Wearing L3a powered armor boosts movement speed and health regeneration"],
 	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
@@ -1805,8 +1806,8 @@ function TickArmor(now)
 			try { pc = owner.GetCommander(); } catch (e) { pc = null; }
 			if (pc != null && pc.IsValid())
 			{
-				ReplyBN(pc, "动力护甲: 每层减伤 80% (层耗尽失效) | 免疫火/寄生/毒气 | 移速提升 | 防小爆虫",
-					"Power Armor: each layer blocks 80% of one hit (gone once depleted) | immune to fire/parasite/gas | +move speed | blocks small boomer blobs");
+				ReplyBN(pc, "动力护甲: 每层减伤 50% (层耗尽失效) | 免疫火/寄生/毒气 | 移速提升 | 防小爆虫",
+					"Power Armor: each layer blocks 50% of one hit (gone once depleted) | immune to fire/parasite/gas | +move speed | blocks small boomer blobs");
 			}
 		}
 
@@ -1818,7 +1819,7 @@ function TickArmor(now)
 		//   ② 被爪击/脚踢 (DMG_SLASH|DMG_CLUB) 命中时反伤 20 点并击退攻击者 (asw_marine.cpp:1562)
 		//   ③ DMG_SLASH 伤害被吸收 (asw_marine.cpp:1786)
 		// 这些正是"和原版电力护甲效果一样"的表现, 按需求保留。
-		// 本挑战增强过的 V45 (12 秒持续放电 + 90% 减伤) 不会被误触发:
+		// 本挑战增强过的 V45 (12 秒持续放电 + 70% 减伤) 不会被误触发:
 		// TickShockArmor 登记真激活时用 now+ARMOR_ELEC_SECS+1 做阈值, 把虚构的 now+2 排除在外。
 
 		// 护甲满层时缓慢回血 (2 生命/秒, 浮点累积攒够 1 点再加, 与原插件一致;
@@ -2048,7 +2049,7 @@ function StunGrenadeKillClass(pos, radius, cls)
 
 
 // ============================================================
-//  V45 电力护甲: 持续电击 + 90% 减伤
+//  V45 电力护甲: 持续电击 + 70% 减伤
 // ============================================================
 // 引擎原版只在 PrimaryAttack 那一瞬间调 ASWGameRules()->ShockNearbyAliens()
 // (asw_weapon_electrified_armor.cpp:94 -> asw_gamerules.cpp:6922-6983:
@@ -2158,11 +2159,11 @@ function TickShockArmor(now)
 			// 不再用 m_flElectrifiedArmorEndTime 反推"玩家是否主动开电甲"。
 			// 那个字段是多方共用的: 动力护甲为防寄生每拍把它续到 now+2, 眩晕雷写 now+6,
 			// 都不是"主动开 V45", 却会被阈值判成持续放电 —— 于是穿动力护甲 / 挨一颗眩晕雷
-			// 就白吃主动电击 + 90% 减伤 (多人混战时最明显)。
+			// 就白吃主动电击 + 70% 减伤 (多人混战时最明显)。
 			// 现在只有 ① (V45 弹匣真的少一颗) 才登记, 语义唯一:
 			//   动力护甲 -> 只有引擎的被动效果 (被近战打时反伤 20 + 击退、寄生立即治愈);
 			//   眩晕雷   -> 只有 6 秒防寄生 + 电弧视觉;
-			//   V45      -> 12 秒主动电击 + 90% 减伤。
+			//   V45      -> 12 秒主动电击 + 70% 减伤。
 			continue;
 		}
 		// marine 实体被引擎回收后 entindex 会复用给新队员, 旧记录会"传染"给对方。
@@ -5757,10 +5758,11 @@ function MutateElite(a, t)
 	}
 	else if (t == FLAME_CLAW_TYPE)
 	{
-		// 烈焰爪虫: 移速不写 m_fSpeedScale, 与电甲虫一样只继承挑战的全局爪虫速度
+		// 烈焰爪虫: 独立脚本移速倍率 1.3
 		a.SetMaxHealth(FLAME_CLAW_HP);
 		a.SetHealth(FLAME_CLAW_HP);
 		TrySetModelScale(a, FLAME_CLAW_SCALE);
+		try { NetProps.SetPropFloat(a, "m_fSpeedScale", FLAME_CLAW_SPEED_MULT); } catch (e) { ErrOnce("flamespeed", e); }
 		local fidx = a.entindex();
 		g_flameElites[fidx] <- { ent = a, lastPos = a.GetOrigin(), nextFireAt = 0.0 };
 		try { a.Ignite(FLAME_BODY_IGNITE_SECS); } catch (e) { ErrOnce("flameignite", e); }
@@ -7626,7 +7628,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	// ── 动力护甲减伤判定 ──────────────────────────────────
 	// 引擎 ApplyPassiveArmorEffects 在 VScript 钩子之前先扣层 (asw_marine.cpp:1996
 	// 再 1655 调 BaseClass), 钩子里直接读 m_iLayersMissing 拿到的是击后值。
-	// 故用 TickArmor 每拍同步的击前缓存 pre (已损失层数) 判定: pre<10 有层实受 20%,
+	// 故用 TickArmor 每拍同步的击前缓存 pre (已损失层数) 判定: pre<10 有层实受 50%,
 	// pre>=10 (0 层) 实受 100%。
 	// 引擎 ConVar 已设中性 (armor_scale=1, protection=0), 减伤全由这里接管。
 	local armorEnt = null;
@@ -7644,10 +7646,10 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		}
 	}
 
-	// ── V45 电力护甲减伤 90% ──────────────────────────────
+	// ── V45 电力护甲减伤 70% ──────────────────────────────
 	// 只对"玩家主动使用 V45"生效 (g_shockArmor 只由 TickShockArmor ① 登记, 即弹匣真少一颗),
 	// 不认挑战自身为动力护甲/眩晕雷写的 now+2 / now+6 续期值 —— 那些只是引擎的被动判定。
-	// 与动力护甲层层叠加: 有层 20% x 10% = 2%, 无层 100% x 10% = 10%。
+	// 与动力护甲层层叠加: 有层 50% x 30% = 15%, 无层 100% x 30% = 30%。
 	if (isMarine)
 	{
 		local vidx2 = victim.entindex();
