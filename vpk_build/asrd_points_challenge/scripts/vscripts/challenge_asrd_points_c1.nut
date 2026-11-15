@@ -1092,6 +1092,7 @@ function Update()
 	try { TickHealBeacon(now); } catch (e) { ErrOnce("healbeacon", e); }
 	try { TickBeaconDeploy(now); } catch (e) { ErrOnce("beacondeploy", e); }
 	try { TickLandmines(now); } catch (e) { ErrOnce("landmines", e); }
+	try { TickCrabBugHealth(now); } catch (e) { ErrOnce("crabbughp", e); }
 	try { TickNuke(now); } catch (e) { ErrOnce("nuke", e); }
 	try { TickNukeEta(now); } catch (e) { ErrOnce("nukeeta", e); }
 	try { TickEnhancedWeapons(now); } catch (e) { ErrOnce("enhweapons", e); }
@@ -6670,6 +6671,66 @@ BEACON_DEPLOY_MAX_DIST <- 500.0;   // 信标最远可部署距离 (游戏单位)
 
 // 线圈: 引擎在 Spawn 时用 convar 写死 m_flDamage / m_flRadius (=5 / 200),
 // convar 在实机上不生效, 所以这里每 0.5 秒重新写一遍 (两者都是 SendProp)。
+g_nextCrabFix <- 0.0;
+
+// ── 普通爪虫 (asw_drone) 血量对齐官方 ASBI ──
+// ASBI 的 asbi.txt 里只关了 "人少降难度" (asw_adjust_difficulty_by_number_of_marines 0),
+// 并没有单独的爪虫血量设置; 所以它的爪虫血量 = 40 × (1 + (任务难度 - 5) × 0.2),
+// 与人数无关 (brutal 难度 13 -> 104; 我们单人默认是难度 11 -> 88)。
+// 这里只给普通爪虫补这个差额: 精英 / 梦魇虫 / 收割者的 MaxHealth 远大于 200, 直接跳过,
+// 其他异形与 "人少降难度" 的原有表现完全不变。
+function CrabBugHealthTarget()
+{
+	local diff = 5;
+	local skill = Convars.GetFloat("asw_skill");
+	if (skill <= 1.0)
+	{
+		diff = 3;
+	}
+	else if (skill < 3.0)
+	{
+		diff = 5;
+	}
+	else if (skill < 4.0)
+	{
+		diff = 7;
+	}
+	else if (skill < 5.0)
+	{
+		diff = 10;
+	}
+	else
+	{
+		diff = 13;
+	}
+	try { diff += Convars.GetFloat("rd_difficulty_tier").tointeger() * 12; } catch (e) {}
+	if (diff < 2) { diff = 2; }
+	return (40.0 * (1.0 + (diff - 5) * 0.2)).tointeger();
+}
+
+function TickCrabBugHealth(now)
+{
+	// 每 0.2 秒扫一次: 只看满血且 MaxHealth 还没到目标值的普通爪虫
+	if (now < g_nextCrabFix) { return; }
+	g_nextCrabFix = now + 0.2;
+
+	local target = CrabBugHealthTarget();
+	local e = null;
+	while ((e = Entities.FindByClassname(e, "asw_drone")) != null)
+	{
+		if (e == null || !e.IsValid()) { continue; }
+		local mx = e.GetMaxHealth();
+		if (mx <= 0 || mx > 200) { continue; }	// 精英 / 梦魇虫 / 收割者等, 不动
+		// 只认引擎自己的难度血量: 目标值(=满人数) / 目标值-8(=3人) / 目标值-16(<=2人);
+		// 别的数值说明是脚本自设血量(例如幼虫 100 血), 一律不动
+		if (mx != target - 8 && mx != target - 16) { continue; }
+		local hp = e.GetHealth();
+		if (hp <= 0 || hp != mx) { continue; }	// 只处理刚生成满血的, 已受伤的不管
+		e.SetMaxHealth(target);
+		e.SetHealth(target);
+	}
+}
+
 function TickLandmines(now)
 {
 	if (now < g_teslaAt)
