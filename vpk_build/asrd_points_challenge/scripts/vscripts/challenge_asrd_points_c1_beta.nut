@@ -159,6 +159,14 @@ FLAME_BODY_IGNITE_SECS   <- 30.0;    // 本体熄灭后补点燃的单次时长
 FLAME_TRAIL_SECONDS      <- 3.0;     // 残留火焰从生成到删除严格为 3 秒
 FLAME_TRAIL_SPACING      <- 24.0;    // 每移动约 24 单位留下一团原版火焰
 FLAME_TRAIL_MIN_INTERVAL <- 0.1;     // 残留火生成节流 (秒)
+// 大型蚊蜂 (asw_buzzer 底材): 原版血 30 / 接触伤害 15(按间隔累计) / 最大速度 300。
+// 电击免疫: 伤害钩子归零 DMG_SHOCK; 生成前写 teslable=0, 电击不触发 ElectroStun(硬直+减速)。
+BUZZER_TYPE              <- 11;      // 大型蚊蜂索引 (普通版 11 / C3 Beta 12)
+BUZZER_HP                <- 250;     // 血量
+BUZZER_SCALE             <- 1.8;     // 体型倍数
+BUZZER_DMG_MULT          <- 3.0;     // 近战伤害倍数
+BUZZER_SPEED_MULT        <- 2.0;     // 移速倍率 (ManhackMaxSpeed = 300 x 该值)
+BUZZER_POISON_SECS       <- 1.0;     // asw_buzzer_poison_duration (原版默认 0.6)
 // 休眠武斗虫: 生成即完全冻结 (m_fSpeedScale=0 + m_flFrozen), 不主动攻击;
 // 挨打累计 300 后解冻, 先原地 roar 发怒, 再按武斗虫属性开打。
 // 武斗虫 / 重甲虫命中玩家 -> 按概率把人撞倒 (Knockdown)。
@@ -297,7 +305,7 @@ SLEEPER_BGM_SONGS <- [
 ];
 
 // 精英种类索引 (每波同一种, 波次随机不重复):
-//   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者 / 9 休眠武斗虫 / 10 烈焰爪虫
+//   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者 / 9 休眠武斗虫 / 10 烈焰爪虫 / 11 大型蚊蜂
 // ── C1 Faster Hordes: 普通怪移速 x1.4 由挑战 txt 全局下发, 不走脚本 ──
 // 见 asrd_points_c1.txt: asw_drone_speedboost / asw_shieldbug_speedboost /
 // asw_mortarbug_speedboost / asw_parasite_speedboost / asw_harvester_speedboost = 1.4。
@@ -310,7 +318,7 @@ SLEEPER_BGM_SONGS <- [
 // 没有对应的 speedboost ConVar, 只能按实体写 m_fSpeedScale, 见 TickFallbackSpeed()。
 NORMAL_SPEED_FALLBACK <- 1.4;    // 上面那几类的移速倍率 (等价于普通怪 x1.4)
 FALLBACK_SPEED_CLASSES <- ["asw_boomer", "asw_ranger", "asw_shaman"];
-ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫"];
+ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫", "大型蚊蜂"];
 // 每波刷出时的全服广播 (下标与 ELITE_NAMES 一一对应)
 ELITE_SPAWN_MSG       <- [
 	"追踪虫来袭！请保护VIP！",
@@ -323,7 +331,8 @@ ELITE_SPAWN_MSG       <- [
 	"检测到暗影蚁狮！！！猜猜它在哪？？",
 	"检测到超级收割者！",
 	"检测到休眠武斗虫！别惊动它们！",
-	"检测到烈焰爪虫！！"
+	"检测到烈焰爪虫！！",
+	"检测到大型蚊蜂！！"
 ];
 // 上表对应的英文 (同为一行一条, 播报时中文 + 空格 + 英文)
 ELITE_SPAWN_MSG_EN    <- [
@@ -337,7 +346,8 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Shadow Antlion detected!!! Guess where it is??",
 	"Super Harvester detected!",
 	"Dormant Brawlers detected! Do not wake them!",
-	"Flame Clawbug detected!!"
+	"Flame Clawbug detected!!",
+	"Giant Buzzer detected!!"
 ];
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
@@ -663,6 +673,8 @@ g_pressureWave <- 0;        // 已刷波数 (决定每波数量)
 g_zappers      <- {};       // 电甲爪虫 entindex -> 下次触电时刻
 g_flameElites  <- {};       // 烈焰爪虫 entindex -> { ent, lastPos, nextFireAt }
 g_flameFires   <- {};       // 残留火 entindex -> { ent, expiresAt } (生成后严格 3 秒删除)
+g_bigBuzzers   <- {};       // 大型蚊蜂 entindex -> true (伤害 x3 + 电击免疫)
+g_buzzerCvarSet<- false;    // asw_buzzer_poison_duration 是否已下发 (一次性)
 g_shieldEnd    <- {};       // marine entindex -> 护盾结束时刻
 g_shieldReadyAt<- 0.0;      // 全队共享的护盾冷却截止时刻
 g_camDist      <- -1;       // 已下发的相机距离 (-1=未下发)
@@ -878,6 +890,7 @@ function CleanupOnMissionEnd()
 	}
 	g_flameFires  = {};
 	g_flameElites = {};
+	g_bigBuzzers  = {};
 	g_shieldEnd   = {};
 	g_tintWpn     = {};
 	g_sentryEnh   = {};
@@ -1064,6 +1077,8 @@ function Update()
 	try { EnsureHarvesterConvars(); } catch (e) { ErrOnce("harvcvars", e); }
 	// 暗影蚁狮的冲撞/近战伤害与撞倒力度: 一次性下发
 	try { EnsureAntlionConvars(); } catch (e) { ErrOnce("antcvars", e); }
+	// 大型蚊蜂: 玩家被毒雾影响的时长 0.6 -> 1.0 (一次性下发)
+	try { EnsureBuzzerConvars(); } catch (e) { ErrOnce("buzzercvar", e); }
 	try { TickPower(now); } catch (e) { ErrOnce("power", e); }
 	Guard("stimspeed", TickStimSpeed);
 	try { TickArmor(now); } catch (e) { ErrOnce("armor", e); }
@@ -5409,6 +5424,10 @@ function SpawnEliteDirect(t)
 	{
 		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
 	}
+	else if (t == BUZZER_TYPE)  // 大型蚊蜂: 生成前写 teslable=0 (电击不硬直/不减速)
+	{
+		a = SpawnAlien("asw_buzzer", pos, { teslable = "0" });
+	}
 	else if (t == DORMANT_BRAWLER_TYPE)  // 休眠武斗虫: 底材同武斗虫, 免硬直
 	{
 		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
@@ -5699,6 +5718,15 @@ function MutateElite(a, t)
 		g_flameElites[fidx] <- { ent = a, lastPos = a.GetOrigin(), nextFireAt = 0.0 };
 		try { a.Ignite(FLAME_BODY_IGNITE_SECS); } catch (e) { ErrOnce("flameignite", e); }
 	}
+	else if (t == BUZZER_TYPE)
+	{
+		// 大型蚊蜂: 血 250 / 体型 1.8 / 移速 2 倍 / 原版外观; 伤害 x3 由伤害钩子处理
+		a.SetMaxHealth(BUZZER_HP);
+		a.SetHealth(BUZZER_HP);
+		TrySetModelScale(a, BUZZER_SCALE);
+		try { NetProps.SetPropFloat(a, "m_fSpeedScale", BUZZER_SPEED_MULT); } catch (e) { ErrOnce("buzzerspeed", e); }
+		g_bigBuzzers[a.entindex()] <- true;
+	}
 	else if (t == DORMANT_BRAWLER_TYPE)
 	{
 		// 休眠武斗虫: 属性同武斗虫, 血量 2300; 生成即冻结, 累计 300 伤害唤醒
@@ -5743,6 +5771,17 @@ function MutateElite(a, t)
 	}
 }
 
+
+// 大型蚊蜂的引擎全局 ConVar: 玩家被毒雾影响的时长 (原版默认 0.6)
+function EnsureBuzzerConvars()
+{
+	if (g_buzzerCvarSet)
+	{
+		return;
+	}
+	g_buzzerCvarSet = true;
+	try { Convars.SetValue("asw_buzzer_poison_duration", BUZZER_POISON_SECS); } catch (e) { ErrOnce("buzzercvar", e); }
+}
 
 // 收割者的引擎全局 ConVar: 产崽上限/间隔、崽血量/伤害 (无 per-entity 字段, 只能全局下发)
 function EnsureHarvesterConvars()
@@ -7372,13 +7411,27 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	{
 		return damage;
 	}
-	// 烈焰爪虫免疫原版火焰/燃烧地雷: DMG_BURN=8, DMG_PLASMA=16777216。
+	// 火焰免疫: 烈焰爪虫 / 武斗虫 / 休眠武斗虫 / 暗影蚁狮 / 梦魇虫。
+	// DMG_BURN=8, DMG_PLASMA=16777216。
 	// 必须早于下面的攻击者专属提前 return, 否则部分火焰伤害会绕过免疫。
+	// 伤害归零后 result=0, 引擎 (asw_inhabitable_npc.cpp:737) 的点燃条件不成立,
+	// 因此这几类虫也不会出现身上着火的特效。
 	try
 	{
-		if ((victim.entindex() in g_flameElites) && ((damageType & (8 | 16777216)) != 0))
+		local fividx = victim.entindex();
+		// 大型蚊蜂: 完全免疫电击伤害 (teslable=0 已阻止 ElectroStun, 这里再把伤害归零)
+		if ((fividx in g_bigBuzzers) && ((damageType & 256) != 0))
 		{
 			return 0.0;
+		}
+		if ((damageType & (8 | 16777216)) != 0)
+		{
+			if ((fividx in g_flameElites) || (fividx in g_brawlers) ||
+				(fividx in g_dormants) || (fividx in g_antlions) ||
+				(fividx in g_sleepers))
+			{
+				return 0.0;
+			}
 		}
 	}
 	catch (e) {}
@@ -7707,6 +7760,19 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 			{
 				TryKnockdownMarine(victim, attacker);
 				return FinishDamage(victim, attacker, damage * BRAWLER_DMG_MULT * armorMul);
+			}
+		}
+		catch (e) {}
+	}
+
+	// 大型蚊蜂: 近战伤害 x3 (原版 buzzer 为持续接触累计, 保留原版结算节奏)
+	if (attacker != null && attacker.IsValid())
+	{
+		try
+		{
+			if (attacker.entindex() in g_bigBuzzers)
+			{
+				return FinishDamage(victim, attacker, damage * BUZZER_DMG_MULT * armorMul);
 			}
 		}
 		catch (e) {}

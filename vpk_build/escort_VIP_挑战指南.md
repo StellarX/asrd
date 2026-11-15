@@ -436,10 +436,11 @@
 | 猎手（**仅 Beta**） | `npc_hunter` | 1500 | 1.15 | 原版 | HL2 EP2 系 NPC；**远程飞刺**（8 发 × 15 + 爆炸 40，射程 100~1200）+ 冲撞 60 / 挥击 60；每波 2~4 只 |
 | 休眠武斗虫 | `asw_drone_uber`（`flinchable=0`） | **2300** | 1.2 | 同武斗虫 | **生成即完全冻结、不会主动攻击**；累计挨打 **300** 才唤醒，唤醒后**先原地发怒**再按武斗虫属性开打；每波 5~10 只（见 4.14） |
 | 烈焰爪虫 | `asw_drone` | **500** | **1.2** | 本体持续燃烧 | 免疫火焰与燃烧地雷；移动留下 **3 秒**原版火焰；近战基础伤害 **30** 并点燃玩家；踩火或被咬后的持续燃烧、冰雷/医疗灭火、自然熄灭均走原版机制；脚本移速倍率 **1.3**，每波数量同电甲虫（见 4.15） |
+| 大型蚊蜂 | `asw_buzzer` | **250** | **1.8** | 原版（不染色） | 近战/接触伤害 **×3**（原版 `sk_asw_buzzer_melee_dmg`=15）；移速 **×2**（300 → **600**，正好等于引擎 `LimitSpeed(300×2)` 的上限）；**完全免疫电击伤害**，且**被电击不会硬直/减速**；毒雾致盲时长 `asw_buzzer_poison_duration` 0.6 → **1.0** 秒；每波 5~10 只（见 4.16） |
 | 梦魇虫 | 新建 `asw_drone`（`flinchable=0`） | 30000 | 1.3 | 纯黑 `0 0 0`（乘色三通道归零 → 纯黑剪影） | **独立刷 1 只、可多只并存**（120~240 秒随机；不进波次轮换）；未惊醒时不攻击、**原地静止 + 完全冻结**，累计挨打 500 才暴走（解冻并恢复 1.1 倍移速）；惊醒后先显形 10 秒，之后隐身 2 秒 / 显形 5 秒交替；**血量跌破 10000 后每 3 秒召 3~6 只梦魇幼虫**（见 4.9） |
 
 > 所有精英生成后都会强制锁定最近的存活队员为仇恨目标，避免远距生成时原地发呆。 **梦魇虫 / 休眠武斗虫例外**：未唤醒时每帧清空仇恨（不攻击，**梦魇虫已实机验证**）、把移速压 0、写 `m_flFrozen=1` 完全冻结 → 原地静止、不跟随玩家（梦魇虫的代价是冰霜材质盖掉黑色，详见 4.9）。
-> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！
+> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！ / 检测到大型蚊蜂！！
 
 ### 4.2 追踪虫
 
@@ -457,6 +458,8 @@
 - **攻击速度保持原版**：爪虫近战间隔由攻击动画长度决定，而播放倍率每帧被引擎用全局 convar `asw_drone_attack_speed`（1.25）重写，脚本抢写不可靠，已放弃该方案。
 - **撞倒玩家**：命中玩家操控的陆战队时有 **45%** 概率把人摔倒（`KNOCK_CHANCE`），**原地摔**、不会被击飞或滑走；同一玩家 **4 秒**内最多摔一次（`KNOCK_COOLDOWN`），避免多只围殴时被永久锁在地上。只对玩家生效，AI 队友不摔。这是引擎的 `Knockdown` 摔倒动作，**不是**血量归零的倒地濒死，不涉及救援/扣分逻辑。
 - **免疫硬直**：实体以 `flinchable=0` 在生成前写入（`m_bFlinchable` 是普通 C++ 成员，已刷出的虫无法修改，所以采用“击杀引擎虫 → 原位新建 `asw_drone_uber`”的方式）。
+
+- **免疫火焰**：`DMG_BURN`(8) / `DMG_PLASMA`(16777216) 伤害由伤害钩子直接归零（免疫烈焰爪虫残留火与燃烧地雷）。伤害归零后引擎不会执行点燃（`asw_inhabitable_npc.cpp:737` 要求 `result > 0`），所以**身上不会出现着火特效**。
 
 ### 4.4 电甲虫
 
@@ -505,6 +508,7 @@
 - **免疫减速（电击 / 受伤）**：每帧把 **`m_fHurtSlowMoveTime` 清 0**。它是 `ShouldMoveSlow()` 的唯一判据（`asw_inhabitable_npc_shared.cpp:47`），而 `GetIdealSpeed()` 和 `ModifyAutoMovement()` 里的 `asw_alien_stunned_speed`（电击 0.3×）与 `asw_alien_hurt_speed`（受伤减速）**都写在 `if (ShouldMoveSlow())` 内部** → 清 0 即完全失效（与电甲虫抵消减速同一写法）。不清 `m_bElectroStunned`，所以电击的视觉/电死特效照旧，只是不减速。
 - 结果：冰雷、电枪、电甲虫电弧的减速都压不住梦魇虫；能拖住它的只有爆炸的物理击退和它自己 30000 的血量。
 - **不攻击 + 不跟随**：脚本每帧把 `m_hEnemy` 置空（datamap `FIELD_EHANDLE`；`SetPropEntity(..., null)` 会 `baseHandle.Set(NULL)`）→ AI 失去敌人、不攻击玩家（**已实机验证**）；同时把 `m_fSpeedScale` 压 **0**（`GetIdealSpeed() = BaseClass::GetIdealSpeed() * m_fSpeedScale`，`asw_inhabitable_npc.cpp:466`）→ 理想速度 0。再按实测反馈**启用完全冻结**：`SLEEPER_HARD_FREEZE <- true`，休眠期每帧写 `m_flFrozen=1` + 续期 `m_flFrozenTime`，`IsMovementFrozen()`（`GetFrozenAmount()>0.5`，`asw_inhabitable_npc_shared.cpp:40-43`）让引擎级 `GetIdealSpeed()` 直接返回 0 —— 两层双保险，确保不跟随玩家。`m_flFrozen` 是 `CNetworkVar` + `SendPropFloat`（`baseanimating.h:447 / .cpp:270`），VScript 可写。惊醒时 `WakeSleeper()` 解冻并把移速恢复成 1.1 倍。**代价**：客户端按 `GetFrozenAmount()` 渲染冰霜材质，会盖掉黑色；若想保留纯黑外观，把开关改回 `false`（只靠 0 速静止）。
+- **免疫火焰**：`DMG_BURN` / `DMG_PLASMA` 伤害直接归零（残留火、燃烧地雷都无效）；伤害为 0 时引擎不会点燃，**没有着火特效**。
 - **惊醒**：累计受到玩家 **500** 点伤害后触发，**红色字**广播 `你惊扰了梦魇虫，有什么遗言吗？？？` / `You disturbed the Nightmare. Any last words???`（中英双行），立刻把仇恨指向最近存活队员并开始攻击。
 - **惊醒先发怒**：`StartSleeperRage()` 会先播爪虫模型自带的 **`roar`** 序列（activity = `ACT_ALIEN_SHOVER_ROAR`，引擎自己也用它做 `SCHED_ALIEN_SHOVER_ROAR`），时长取序列实际长度（**0.9~2.4 秒**，`SLEEPER_RAGE_MIN/MAX`）。发怒期间 `m_fSpeedScale` 压 **0**（原地不动、不追人），AI 每拍会改序列，脚本每拍按回 `roar`；同时 `EmitSound("ASW_Drone.Alert")` + 半径 600 内 `ScreenShake` 6 幅度 0.6 秒。吼完恢复 1.1 倍移速正式开打。
 
@@ -537,6 +541,7 @@
 
 - **底材**：`npc_antlionguard_normal`（模型 `models/antlion_guard.mdl`，引擎注册为 `CNPC_AntlionGuard`）。RD 已在其代码里做了 `CASW_Marine::AsMarine()` 适配（`npc_antlionguard.cpp:1408`），会正常把陆战队当敌人。
 - **隐身（核心特性）**：生成即**完全隐身**（`m_nRenderMode = 10` / kRenderNone，连影子都没有）；**只有受伤时才显形，窗口 `SHADOW_REVEAL_SECS` = 0.5 秒**：伤害钩子每次受击都把截止时间重写为 `Time() + 0.5`，所以**连续挨打就一直显形**，只要 0.5 秒内没有再受伤，`TickShadowAntlion()` 每帧检查到点就**立刻恢复隐身**。**开夜视镜时强制显形**（每帧查 `NightVisionOn()`，关掉夜视立刻恢复隐身）。
+- **免疫火焰**：`DMG_BURN` / `DMG_PLASMA` 伤害直接归零（烈焰爪虫残留火、燃烧地雷都无效），且**不会出现着火特效**。注意火焰伤害同样不会触发受击显形（免疫判定在显形之前）。
 - **血量** 2000（`ANTGUARD_HP`，原版 `sk_antlionguard_health` = 500，本挑战 4 倍），**体型** ×1.15。
 - **刷新即起播 BGM**：曲目、随机规则、音量与梦魇虫完全一致（共用 `SLEEPER_BGM_*` 与同一条 `g_bgmOn` 轨道，见 4.9）。只在**场上仍有存活暗影蚁狮**时算音源；若同时有已惊醒的梦魇虫或「仅剩 VIP」状态，要**三类音源都消失**音乐才停；已在播时不重新抽曲，不叠两首。另外**场上仅剩 VIP 时也会随机起播**同一套曲目（第三个音源，见 4.9）。
 - **颜色改不了（材质限制）**：`models/antlion_guard/antlionguard.vmt` 是 `RDCharacter` 着色器且**没有 `$color2`**，引擎的 `m_clrRender` 不参与着色 → `EntFire "Color"` 对它完全无效（青色、近黑都试过，实测都是原版颜色）。所以只能用**透明度**这一个杠杆：`ANTGUARD_REVEAL_ALPHA` 控制显形时的不透明度（现在 **110 = 半透明暗影**）；想要完全不透明就设 255。
@@ -577,11 +582,12 @@
 - **伤害**（Beta txt 下发，原版 → 现在）：挥击 `sk_hunter_dmg_one_slash` 20 → **60**；冲撞 `sk_hunter_dmg_charge` 20 → **60**；飞刺单体 `sk_hunter_dmg_flechette` 4 → **15**（一次 8 发，射程 100~1200）；飞刺爆炸 `sk_hunter_flechette_explode_dmg` 12 → **40**（半径 128）。
 - **只打陆战队，不打虫**：关系串里除了 `asw_marine D_HT 99`，还显式写了 `npc_zombie D_NU 60`、`npc_antlionguard_normal D_NU 60`（僵尸 / 蚁狮守卫对它是中立），其余 AS 虫族类（`CLASS_ASW_*`）在默认关系表里本来就是中立；`TickHunters()` 每 0.5 秒再兜一层——如果它锁到的目标不是 `asw_marine`（虫、门、哨戒塔），直接把 `m_hEnemy` 清空，改成最近的陆战队员。
 - **特性**：会用飞刺远程齐射、会跳扑/冲撞；**冰雷对它无效**（HL2 NPC，`IsInhabitableNPC()` 为 false），电击减速同理压不住它的跳跃逻辑。
-- **只加在 Beta**：其余 11 个版本的 `ELITE_NAMES` 为 11 种（无猎手，有休眠武斗虫与烈焰爪虫），脚本里也没有 `npc_hunter`。
+- **只加在 Beta**：其余 11 个版本的 `ELITE_NAMES` 为 12 种（无猎手，有休眠武斗虫、烈焰爪虫与大型蚊蜂），脚本里也没有 `npc_hunter`。
 
 ### 4.14 休眠武斗虫（第 10 种波次精英；`C3 WB Beta` 为第 11 种）
 
 - **底材 / 属性**：与武斗虫完全一致 —— `asw_drone_uber` 且 Spawn 前写 `flinchable="0"`（免硬直）、体型 ×1.2、近战伤害 ×1.5、命中玩家约 45% 撞倒、移速 `BRAWLER_SPEED_MULT`（常规版 1.5 / `C1 家族 / C2` 为 1.4）。唯一不同的属性是**血量 2300**（`DORMANT_BRAWLER_HP`，武斗虫为 1200）。
+- **免疫火焰**：与武斗虫同一处判定，`DMG_BURN` / `DMG_PLASMA` 伤害归零、不会被点燃；因为伤害在计入唤醒累计之前就被拦下，**火焰伤害也无法唤醒它**。
 - **休眠**：生成即完全冻结 —— 每帧清 `m_hEnemy`、`m_fSpeedScale=0`、`m_flFrozen=1` + 续期 `m_flFrozenTime`，与梦魇虫同款；不会主动攻击，伤害钩子还把它休眠期的攻击伤害兜底归零。每波 **5~10 只**（常规精英档 `ELITE_WAVE_MIN/MAX`，同样吃人数倍率）。
 - **唤醒**：累计受到玩家 **300** 点伤害（`DORMANT_BRAWLER_WAKE_DMG`）后解冻，把仇恨指向最近存活队员，并**先原地发怒**再开打：复用梦魇虫的 `roar` 序列 + 咆哮音 + 屏幕抖动（`StartSleeperRage`，0.9~2.4 秒），发怒期间移速为 0，吼完恢复武斗虫移速。
 - **与梦魇虫的区别**：它是波次轮换里的普通精英（不是 120~240 秒独立刷 1 只），没有隐身循环、不召幼虫、不拆塔、唤醒也不起播 BGM；唤醒后就是一只 2300 血的武斗虫。
@@ -594,6 +600,16 @@
 - **路径残留火焰**：每移动约 **24** 单位在当前位置生成一团原版 `env_fire`，每团在生成后 **3 秒**删除。精英死亡后不再产生新火，已经留下的火仍会保留到各自的 3 秒期限；任务结束会立即清理所有残留火。
 - **玩家燃烧规则**：玩家碰到残留火时，由引擎原版自然火接触逻辑点燃；被烈焰爪虫近战命中也会点燃。持续燃烧伤害、冰雷或医疗灭火、一定时间后自然熄灭都遵循原版机制。近战点燃时长按当前难度读取原版 ConVar：简单 **6 秒**、普通 **8 秒**、困难 **12 秒**、疯狂/残酷 **15 秒**。
 - **刷新广播**：`检测到烈焰爪虫！！ Flame Clawbug detected!!`
+
+### 4.16 大型蚊蜂（第 12 种波次精英；`C3 WB Beta` 为第 13 种）
+
+- **底材 / 属性**：`asw_buzzer`，血量 **250**（`BUZZER_HP`，原版 `sk_asw_buzzer_health` = 30）、体型 **×1.8**（`BUZZER_SCALE`），外观保持原版（不做染色）。
+- **移速 ×2**：生成时写 `m_fSpeedScale = 2.0`（`BUZZER_SPEED_MULT`），`ManhackMaxSpeed()` 返回 `ASW_BUZZER_MAX_SPEED(300) × 2 = 600`；同时引擎自身有 `LimitSpeed(-1, ASW_BUZZER_MAX_SPEED * 2.0)` 的 600 上限，所以 2 倍正好是它可达到的最高速度。
+- **伤害 ×3**：原版近战/接触伤害取自 `sk_asw_buzzer_melee_dmg`（15），按帧间隔累计、对玩家**每 1.5 秒**结算一次（`sk_asw_buzzer_melee_interval`）；伤害钩子把大型蚊蜂造成的伤害整体 **×3**（`BUZZER_DMG_MULT`），护甲减伤照常参与结算。
+- **免疫电击且被电击不减速**：生成前写 KeyValue `teslable = "0"`（对应 `m_bTeslable`，见 `asw_inhabitable_npc.cpp`），引擎的 `ElectroStun()` 因此不会被调用 —— 既不硬直，也不会进入 `m_flElectroStunSlowMoveTime` 的 **×0.1** 减速；伤害钩子再把 `DMG_SHOCK` 伤害归零，做到完全免疫电击伤害。
+- **毒雾时长**：`EnsureBuzzerConvars()` 一次性下发 `asw_buzzer_poison_duration = 1.0`（原版默认 0.6；该 ConVar 会按任务难度最高翻倍）。
+- **刷新**：走常规精英波（`ELITE_WAVE_MIN/MAX` **5~10 只**，吃 5.3 的人数倍率），种类随机且不与上一波重复，与其它波次精英完全一致。
+- **刷新广播**：`检测到大型蚊蜂！！ Giant Buzzer detected!!`
 
 ---
 
@@ -625,7 +641,7 @@
 
 | 精英类型 | 基础区间 | 常量 |
 |---|---|---|
-| 追踪虫 / 武斗虫 / 电甲虫 / 潜猎虫 / 休眠武斗虫 / 烈焰爪虫 | 5 ~ 10 只 | `ELITE_WAVE_MIN/MAX` |
+| 追踪虫 / 武斗虫 / 电甲虫 / 潜猎虫 / 休眠武斗虫 / 烈焰爪虫 / 大型蚊蜂 | 5 ~ 10 只 | `ELITE_WAVE_MIN/MAX` |
 | 重甲虫 / 泰坦自爆虫 | 2 ~ 5 只 | `HEAVY_WAVE_MIN/MAX` / `BOOMER_WAVE_MIN/MAX` |
 | 寄生虫 | 20 ~ 60 只（硬上限 40） | `PARASITE_WAVE_MIN/MAX` / `PARASITE_WAVE_CAP` |
 
@@ -646,7 +662,7 @@
 ### 5.4 种类规则与来袭广播
 
 - 每波**只用一种**精英。
-- 种类从 **11 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫 / 烈焰爪虫）中随机，且**不会与上一波重复**；`C3 WB Beta` 多一个猎手，共 12 种。
+- 种类从 **12 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫 / 烈焰爪虫 / 大型蚊蜂）中随机，且**不会与上一波重复**；`C3 WB Beta` 多一个猎手，共 13 种。
 - **独立刷新的「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上述精英波广播都不适用于它。
 - 各类型（含寄生虫/泰坦自爆虫）均在 `FindHordePosition` 返回的合法远点直接生成，保证出生点合法、不卡墙，且不会误伤地图预刷虫。
 - 每波**至少成功刷出 1 只**时，全服广播该类型的专属提示（`ELITE_SPAWN_MSG` + `ELITE_SPAWN_MSG_EN`，两张表同下标，输出为「中文 英文」）；一只都没刷出（找不到合法点）就不喊。
@@ -665,6 +681,7 @@
 | 猎手（仅 Beta） | 检测到猎手！小心它的飞刺！ Hunter detected! Watch out for flechettes! |
 | 休眠武斗虫 | 检测到休眠武斗虫！别惊动它们！ Dormant Brawlers detected! Do not wake them! |
 | 烈焰爪虫 | 检测到烈焰爪虫！！ Flame Clawbug detected!! |
+| 大型蚊蜂 | 检测到大型蚊蜂！！ Giant Buzzer detected!! |
 
 ---
 
@@ -692,6 +709,7 @@ asw_harvester_speedboost    1.4   // 收割者
 | 梦魇虫 / 梦魇幼虫 | 1.1 / 1.3 | 1.54 / 1.82 |
 | 电甲虫 / 潜猎虫 / 泰坦自爆虫 / 超级收割者 | 1.0 | 1.4 |
 | 烈焰爪虫 | **1.3** | **1.82** |
+| 大型蚊蜂 | **2.0** | **600**（300 × 2.0；`asw_buzzer` 不读 1.4 系 speedboost，且引擎 `LimitSpeed` 上限同为 600） |
 
 > 其余 8 个版本（C3 / C5 系列）没有 1.4 基数，精英倍率仍是原版 2.0 / 1.5 / 2.0。
 
@@ -812,6 +830,7 @@ asw_harvester_speedboost    1.4   // 收割者
 | 梦魇虫（4.9） | `SLEEPER_HP` / `SLEEPER_SCALE` / `SLEEPER_TINT` | 30000 / 1.3 / `0 0 0` | 血量 / 体型 / 纯黑染色（乘色三通道归零，成纯黑剪影；幼虫同色） |
 | 休眠武斗虫（4.14） | `DORMANT_BRAWLER_HP` / `DORMANT_BRAWLER_WAKE_DMG` / `DORMANT_BRAWLER_TYPE` | 2300 / 300 / 9（Beta 10） | 血量 / 累计唤醒伤害 / `ELITE_NAMES` 中的休眠武斗虫索引 |
 | 烈焰爪虫（4.15） | `FLAME_CLAW_HP` / `FLAME_CLAW_SCALE` / `FLAME_CLAW_DMG` / `FLAME_CLAW_SPEED_MULT` / `FLAME_CLAW_TYPE` | 500 / 1.2 / 30 / 1.3 / 10（Beta 11） | 血量 / 体型 / 近战基础伤害 / 脚本移速倍率 / `ELITE_NAMES` 索引；`FLAME_TRAIL_SECONDS=3.0`、`FLAME_TRAIL_SPACING=24.0` 控制残留火寿命与生成间距 |
+| 大型蚊蜂（4.16） | `BUZZER_HP` / `BUZZER_SCALE` / `BUZZER_DMG_MULT` / `BUZZER_SPEED_MULT` / `BUZZER_TYPE` | 250 / 1.8 / 3.0 / 2.0 / 11（Beta 12） | 血量 / 体型 / 近战伤害倍数 / 移速倍率 / `ELITE_NAMES` 索引；`BUZZER_POISON_SECS=1.0` 下发 `asw_buzzer_poison_duration` |
 | VIP 特效 | `VIP_FX_MARKER` / `VIP_FX_PARTICLE_NORMAL` / `VIP_FX_PARTICLE_BURST` / `VIP_FX_REFRESH_SECS` | true / `powerup_increased_speed` / `mortar_explosion_ground_flash` / 0.5 | 普通护送与爆发双状态原生粒子 / 补发间隔秒数；无自定义 PCF、CP1 或轮换；`VIP_FX_ENABLE` 为总开关 |
 | | `SLEEPER_DORMANT_SPEED` / `SLEEPER_SPEED_MULT` | 0.0 / 1.1 | 未惊醒 0 速（原地静止）/ 惊醒后 1.1 倍移速 |
 | | `SLEEPER_HARD_FREEZE` | true | 休眠期完全冻结（`m_flFrozen=1`）双保险；改 false 可保住纯黑外观 |
