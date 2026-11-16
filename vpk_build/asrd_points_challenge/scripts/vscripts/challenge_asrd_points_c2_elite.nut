@@ -63,6 +63,7 @@ NUKE_CLASSES <- [
 
 // ── 自动力场护盾 (原 asrd_points 联动 asrd_repulse 的自动护盾) ──
 SHIELD_HP_THRESHOLD <- 30;      // 任一存活玩家血量低于此值触发
+SHIELD_ENABLED      <- false;   // 总开关: 暂时关闭自动力场护盾 (不触发, 代码保留; 改回 true 即恢复)
 SHIELD_COOLDOWN     <- 120.0;   // 全队共享冷却 (护盾真正加上后才开始计时)
 SHIELD_DURATION     <- 10.0;    // 护盾作用时长
 SHIELD_RADIUS       <- 300.0;   // 斥力半径
@@ -301,7 +302,7 @@ SLEEPER_BGM_SONGS <- [
 //   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者 / 9 休眠武斗虫 / 10 烈焰爪虫 / 11 大型蚊蜂
 // ── C2 Elite WB Hordes: 普通怪移速对齐 ASBI, 由挑战 txt 下发 ──
 // 见 asrd_points_c2_elite.txt: 爪虫/寄生虫 = 1.4 (再叠加引擎难度倍率),
-// 盾虫/迫击虫/收割者 = 1.0 (与官方 ASBI 完全一致), 额外下发 asw_drone_acceleration 10。
+// 盾虫/炮浆虫/收割者 = 1.0 (与官方 ASBI 完全一致), 额外下发 asw_drone_acceleration 10。
 // 这些是引擎自己的 GetIdealSpeed 基数 (drone/shieldbug/mortarbug/parasite/harvester
 // 各自的 GetIdealSpeed 里乘它, 蚁狮守卫也读 asw_shieldbug_speedboost), 是全局常量级开关。
 // 精英倍率沿用 C1 家族/C2: 追踪 1.7 / 武斗 1.4 / 暗影蚁狮(playbackRate) 2.52,
@@ -318,7 +319,7 @@ FALLBACK_SPEED_CLASSES <- ["asw_boomer", "asw_ranger", "asw_shaman"];
 ASBI_SPEED_ONLY       <- true;   // 开启普通异形移速对齐
 ASBI_NORMAL_DAMAGE    <- true;   // 开启普通异形伤害对齐 (补回人数难度下调的差额)
 ASBI_FALLBACK_SPEED   <- 1.0;    // 自爆虫/游侠/萨满: ASBI 里就是原生 1.0 倍速
-ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫", "大型蚊蜂", "寄生爪虫"];
+ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫", "大型蚊蜂", "寄生爪虫", "喷射虫", "炮浆虫"];
 // 每波刷出时的全服广播 (下标与 ELITE_NAMES 一一对应)
 ELITE_SPAWN_MSG       <- [
 	"追踪虫来袭！请保护VIP！",
@@ -333,7 +334,9 @@ ELITE_SPAWN_MSG       <- [
 	"检测到休眠武斗虫！别惊动它们！",
 	"检测到烈焰爪虫！！",
 	"检测到大型蚊蜂！！",
-	"寄生爪虫来袭！它背上还挂着寄生虫！"
+	"寄生爪虫来袭！它背上还挂着寄生虫！",
+	"精英喷射虫来袭！",
+	"检测到精英炮浆虫！！"
 ];
 // 上表对应的英文 (同为一行一条, 播报时中文 + 空格 + 英文)
 ELITE_SPAWN_MSG_EN    <- [
@@ -349,10 +352,35 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Dormant Brawlers detected! Do not wake them!",
 	"Flame Clawbug detected!!",
 	"Giant Buzzer detected!!",
-	"Carrier Drone incoming! Watch the parasite on its back!"
+	"Carrier Drone incoming! Watch the parasite on its back!",
+	"Elite Ranger incoming!",
+	"Elite Mortarbug detected!!"
 ];
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
+// ── 精英喷射虫 (asw_ranger 底材) ──
+// 追加在 ELITE_NAMES 末尾, 索引用 len() 推导: C3 Beta 多一个"猎手", 索引会整体后移,
+// 不能写死 12/13。
+RANGER_TYPE           <- ELITE_NAMES.len() - 2;   // 精英喷射虫索引 (每波同一种)
+RANGER_HP             <- 300;                     // 血量 300
+RANGER_SCALE          <- 1.2;                     // 体型 1.2 倍
+RANGER_TINT           <- "255 140 140";           // 淡红 (Color 输入为乘色)
+RANGER_DMG_MULT       <- 2.5;                     // 伤害 2.5 倍 (伤害钩子统一结算)
+RANGER_WAVE_MIN       <- 4;                       // 每波数量下限
+RANGER_WAVE_MAX       <- 8;                       // 每波数量上限
+// ── 精英炮浆虫 (asw_mortarbug 底材) ──
+MORTAR_TYPE           <- ELITE_NAMES.len() - 1;   // 精英炮浆虫索引
+MORTAR_HP             <- 1000;                    // 血量 1000
+MORTAR_SCALE          <- 1.4;                     // 体型 1.4 倍
+MORTAR_TINT           <- "255 0 0";               // 红 (Color 输入为乘色)
+MORTAR_DMG_MULT       <- 2.0;                     // 伤害 2 倍 (伤害钩子统一结算)
+MORTAR_WAVE_MIN       <- 2;                       // 每波数量下限
+MORTAR_WAVE_MAX       <- 4;                       // 每波数量上限
+// 炮浆虫的 4 个引擎全局 ConVar (均为 FCVAR_CHEAT, 只能整局下发, 同局所有炮浆虫一起变)
+MORTAR_SPITSPEED      <- 600;                     // asw_mortarbug_spitspeed  (原版 350)
+MORTAR_SHELL_FUSE     <- 1.5;                     // asw_mortarbug_shell_fuse (原版 3.0)
+MORTAR_SPEEDBOOST     <- 1.3;                     // asw_mortarbug_speedboost (原版 1.0)
+MORTAR_SHELL_GRAVITY  <- 1.6;                     // asw_mortarbug_shell_gravity (原版 0.8)
 BOOMER_WAVE_MIN       <- 2;       // 自爆虫波数量下限 (炮弹太多会卡, 单独压低)
 BOOMER_WAVE_MAX       <- 5;       // 自爆虫波数量上限
 PARASITE_WAVE_MIN     <- 20;      // 寄生虫波单独放量下限 (原版 25 血好清, 走"虫潮"定位)
@@ -703,6 +731,8 @@ g_shieldEnd    <- {};       // marine entindex -> 护盾结束时刻
 g_shieldReadyAt<- 0.0;      // 全队共享的护盾冷却截止时刻
 g_camDist      <- -1;       // 已下发的相机距离 (-1=未下发)
 g_eliteIdx     <- {};       // 已变异精英的 entindex -> true (防重复变异)
+g_mortarCvarsSet <- false;  // 炮浆虫 4 个引擎 ConVar 是否已下发 (一次性)
+g_eliteDamageMul <- {};     // 精英喷射虫/炮浆虫 entindex -> { ent, mult } (伤害倍率)
 g_mutatePending<- 0;        // 本波待变异的精英数量 (引擎 horde 刷出后逐只变异)
 g_mutateType   <- 0;        // 本波精英种类 (每波同一种, 波次轮换 6 种, 寄生虫也在其中)
 g_trackers     <- {};       // 追踪虫 entindex -> true (攻击力 x2 + 打错人时纠偏仇恨, 见伤害钩子)
@@ -1039,6 +1069,8 @@ HINTS <- [
 	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
 	["梦魇虫和潜猎虫具备隐身能力，携带夜视镜以应对", "Nightmare aliens and stalkers can turn invisible; carry night vision to counter them"],
 	["被泰坦自爆虫踹一脚会变得不幸！", "Getting kicked by a Titan Boomer will ruin your day!"],
+	["Faster版本虫族移速增加", "Faster variants increase alien movement speed"],
+	["Hordes版本精英刷新频率高", "Hordes variants spawn elites more frequently"],
 	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"]
 ];
 
@@ -1103,6 +1135,8 @@ function Update()
 	try { EnsureAntlionConvars(); } catch (e) { ErrOnce("antcvars", e); }
 	// 大型蚊蜂: 玩家被毒雾影响的时长 0.6 -> 1.0 (一次性下发)
 	try { EnsureBuzzerConvars(); } catch (e) { ErrOnce("buzzercvar", e); }
+	// 精英炮浆虫: 弹速/引信/移速/重力 4 个引擎全局 ConVar (一次性下发)
+	try { EnsureMortarConvars(); } catch (e) { ErrOnce("mortarcvar", e); }
 	try { TickPower(now); } catch (e) { ErrOnce("power", e); }
 	Guard("stimspeed", TickStimSpeed);
 	try { TickArmor(now); } catch (e) { ErrOnce("armor", e); }
@@ -4319,6 +4353,7 @@ function BuyAmmo(hPlayer)
 // ============================================================
 function TickShield(now)
 {
+	if (!SHIELD_ENABLED) return;  // 总开关关闭时不触发 (保留 TickShield 全部代码)
 	// ── 维持已有护盾: 持续弹开半径内的虫族 + 维护特效信标 ──
 	local del = [];
 	foreach (idx, sh in g_shieldEnd)
@@ -5485,6 +5520,16 @@ function TickPressure(now)
 		// 所以数量压到 3~6 (与 ASBI 的 PRESPAWN 1~5 只同量级)。
 		count = ScaledWaveCount(CARRIER_WAVE_MIN, CARRIER_WAVE_MAX, scale, 0);
 	}
+	else if (g_mutateType == RANGER_TYPE)
+	{
+		// 精英喷射虫波: 远程点射, 数量适中 (4~8), 同样吃人数倍率
+		count = ScaledWaveCount(RANGER_WAVE_MIN, RANGER_WAVE_MAX, scale, 0);
+	}
+	else if (g_mutateType == MORTAR_TYPE)
+	{
+		// 精英炮浆虫波: 抛射炮弹+爆炸物, 数量压低 (2~4), 同样吃人数倍率
+		count = ScaledWaveCount(MORTAR_WAVE_MIN, MORTAR_WAVE_MAX, scale, 0);
+	}
 	// 实时生成精英波: 在引擎验证过的合法远点直接生成目标精英 (SpawnEliteDirect)。
 	// 关键: 不再用 Entities.FindByClassname 全场扫描普通虫来变异 —— 那会把地图预刷虫
 	// (txt 的 rm_prespawn_num_uber_drones / boomers 等) 和引擎自然刷的虫一起变异,
@@ -5557,6 +5602,14 @@ function SpawnEliteDirect(t)
 	else if (t == CARRIER_TYPE)  // 寄生爪虫: 武斗虫底材, 背上挂 parasite 模型 (同 ASBI)
 	{
 		a = SpawnAlien("asw_drone_uber", pos);
+	}
+	else if (t == RANGER_TYPE)  // 精英喷射虫: asw_ranger 底材 (远程点射)
+	{
+		a = SpawnAlien("asw_ranger", pos);
+	}
+	else if (t == MORTAR_TYPE)  // 精英炮浆虫: asw_mortarbug 底材 (抛射炮弹)
+	{
+		a = SpawnAlien("asw_mortarbug", pos);
 	}
 	else              // 追踪/电甲/重甲/潜猎/烈焰: 普通爪虫底材
 	{
@@ -5861,6 +5914,27 @@ function MutateElite(a, t)
 		// 休眠武斗虫: 属性同武斗虫, 血量 2300; 生成即冻结, 累计 300 伤害唤醒
 		MutateDormantBrawler(a);
 	}
+	else if (t == RANGER_TYPE)
+	{
+		// 精英喷射虫: 血 300 / 体型 1.2 / 淡红; 伤害 x2.5 由伤害钩子处理。
+		// 只换底材与属性, 攻击方式(远程抛射 asw_mortar_round)保持引擎原样。
+		a.SetMaxHealth(RANGER_HP);
+		a.SetHealth(RANGER_HP);
+		TrySetModelScale(a, RANGER_SCALE);
+		try { EntFireByHandle(a, "Color", RANGER_TINT, 0, a, a); } catch (e) {}
+		g_eliteDamageMul[a.entindex()] <- { ent = a, mult = RANGER_DMG_MULT };
+	}
+	else if (t == MORTAR_TYPE)
+	{
+		// 精英炮浆虫: 血 1000 / 体型 1.4 / 红; 伤害 x2 由伤害钩子处理
+		// (炮弹 RadiusDamage 的 attacker 就是炮弹 owner = 本体, 所以能吃到倍率)。
+		// 弹速/引信/移速/重力由 EnsureMortarConvars 全局下发。
+		a.SetMaxHealth(MORTAR_HP);
+		a.SetHealth(MORTAR_HP);
+		TrySetModelScale(a, MORTAR_SCALE);
+		try { EntFireByHandle(a, "Color", MORTAR_TINT, 0, a, a); } catch (e) {}
+		g_eliteDamageMul[a.entindex()] <- { ent = a, mult = MORTAR_DMG_MULT };
+	}
 	else
 	{
 		// 泰坦自爆虫 (asw_boomer 底材): 体型 2 倍, 脚踢固定 200 (OnTakeDamage 钩子按 g_eliteIdx 改写),
@@ -5910,6 +5984,21 @@ function EnsureBuzzerConvars()
 	}
 	g_buzzerCvarSet = true;
 	try { Convars.SetValue("asw_buzzer_poison_duration", BUZZER_POISON_SECS); } catch (e) { ErrOnce("buzzercvar", e); }
+}
+
+// 精英炮浆虫的 4 个引擎全局 ConVar (无 per-entity 字段, 只能整局下发)
+// 注意: 这些是全局值 —— 同一局内普通炮浆虫也会一起变成这些数值。
+function EnsureMortarConvars()
+{
+	if (g_mortarCvarsSet)
+	{
+		return;
+	}
+	g_mortarCvarsSet = true;
+	try { Convars.SetValue("asw_mortarbug_spitspeed", MORTAR_SPITSPEED); } catch (e) { ErrOnce("mortarcvar", e); }
+	try { Convars.SetValue("asw_mortarbug_shell_fuse", MORTAR_SHELL_FUSE); } catch (e) { ErrOnce("mortarcvar", e); }
+	try { Convars.SetValue("asw_mortarbug_speedboost", MORTAR_SPEEDBOOST); } catch (e) { ErrOnce("mortarcvar", e); }
+	try { Convars.SetValue("asw_mortarbug_shell_gravity", MORTAR_SHELL_GRAVITY); } catch (e) { ErrOnce("mortarcvar", e); }
 }
 
 // 收割者的引擎全局 ConVar: 产崽上限/间隔、崽血量/伤害 (无 per-entity 字段, 只能全局下发)
@@ -5967,7 +6056,7 @@ function SpawnHarvesterDeathBurst(pos, count)
 // 引擎里没有对应的 speedboost ConVar, 只能按实体写 m_fSpeedScale。
 // 这三类数量很少 (自爆虫/游侠/萨满), 每 2 秒扫一遍并写一次, 开销可忽略;
 // 重复写同一个值无害, 所以不做"只写一次"的簿记 (避免 entindex 复用带来的误判)。
-// 本版的普通爪虫/寄生虫移速由 TickAsbiNormalSpeed() 另行处理, 盾虫/迫击虫/收割者走 txt。
+// 本版的普通爪虫/寄生虫移速由 TickAsbiNormalSpeed() 另行处理, 盾虫/炮浆虫/收割者走 txt。
 function TickFallbackSpeed(now)
 {
 	if (now < g_fallbackSpeedAt) { return; }
@@ -5993,11 +6082,11 @@ function TickFallbackSpeed(now)
 // 引擎换算:
 //   爪虫(asw_drone_*)/寄生虫 = *_speedboost x 难度系数 x 基础速 x m_fSpeedScale
 //     (asw_drone_advanced.cpp:295-330, asw_parasite.cpp:UpdatePlaybackRate)
-//   盾虫/迫击虫/收割者 = 自己的 speedboost x 基础速 x m_fSpeedScale (无难度系数)
+//   盾虫/炮浆虫/收割者 = 自己的 speedboost x 基础速 x m_fSpeedScale (无难度系数)
 // ASBI brutal 的普通爪虫 = 1.9 倍 (asw_alien_speed_scale_insane 1.9, boost 1.0)。
 // 本挑战 txt 仍保留 boost 1.4, 所以这里把"非精英"爪虫/寄生虫的 m_fSpeedScale
 // 补成 1.9 / (1.4 x 难度系数), 结果与 ASBI 的实际倍速一致;
-// 盾虫/迫击虫/收割者已在 txt 里把 speedboost 直接写成 1.0, 不需要脚本介入。
+// 盾虫/炮浆虫/收割者已在 txt 里把 speedboost 直接写成 1.0, 不需要脚本介入。
 ASBI_DRONE_SPEED_CLASSES    <- ["asw_drone", "asw_drone_jumper", "asw_drone_uber", "asw_mender"];
 ASBI_PARASITE_SPEED_CLASSES <- ["asw_parasite", "asw_parasite_defanged", "asw_xenomite"];
 g_asbiSpeedAt <- 0.0;
@@ -8245,6 +8334,28 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 				{
 					return FinishDamage(victim, attacker, damage * armorMul);
 				}
+			}
+		}
+		catch (e) {}
+	}
+
+	// 精英喷射虫/炮浆虫: 伤害倍率 (x2.5 / x2.0)。两者的远程攻击都是抛射物爆炸:
+	//   asw_mortarbug_shell 的 RadiusDamage attacker = GetOwnerEntity() = 炮浆虫本体
+	//   asw_mortar_round    的 RadiusDamage attacker = m_hFirer      = 喷射虫本体
+	// 所以按 attacker.entindex 乘倍率能覆盖炮弹伤害; 表项在实体失效后清掉。
+	if (attacker != null && attacker.IsValid())
+	{
+		try
+		{
+			local dIdx = attacker.entindex();
+			if (dIdx in g_eliteDamageMul)
+			{
+				local dRec = g_eliteDamageMul[dIdx];
+				if (dRec.ent != null && dRec.ent.IsValid())
+				{
+					return FinishDamage(victim, attacker, damage * dRec.mult * armorMul);
+				}
+				delete g_eliteDamageMul[dIdx];
 			}
 		}
 		catch (e) {}
