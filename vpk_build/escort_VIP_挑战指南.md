@@ -1,8 +1,8 @@
 # EscortVIP 挑战指南
 
-> 适用版本：`asrd_points_challenge.vpk` 内全部 14 个 EscortVIP 挑战版本。
+> 适用版本：`asrd_points_challenge.vpk` 内全部 15 个 EscortVIP 挑战版本。
 > 线上版（掘金）：https://juejin.cn/spost/7707116602840924223
-> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3.nut` 为基准）、十四份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。十四套脚本共用同一套逻辑，差异只在常量、注释头与四个开关：**精英波间隔**（常规版 20~40 秒；`Hordes` 系列与 `C1/C2/C1 Revive/C1 Beta/C3/C5 Faster Hordes` 为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（四个 `revive` 版把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地保镖可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C1/C2/C1 Revive/C1 Beta Faster Hordes` 四版 + `C3/C5 Faster Hordes` 整体 ×1.4，见 5.5）；**精英倍率**（C1 家族 / C2 三只精英单独调低，见 5.5）；**单人 VIP**（仅 `C1 Beta` 用 `SOLO_VIP_ENABLE` 打开，见 2.4）。梦魇虫（见 4.9）在十四个版本里逻辑相同。
+> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3.nut` 为基准）、十五份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。十五套脚本共用同一套逻辑，差异只在常量、注释头与四个开关：**精英波间隔**（常规版 20~40 秒；`Hordes` 系列与 `C1/C2/C1 Revive/C1 Beta/C3/C5 Faster Hordes/C2 Elite` 为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（四个 `revive` 版把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地保镖可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C1/C2/C1 Revive/C1 Beta Faster Hordes` 四版 + `C3/C5 Faster Hordes` 整体 ×1.4；`C2 Elite WB Hordes` 则把普通异形移速对齐官方 ASBI，见 5.5）；**精英倍率**（C1 家族 / C2 三只精英单独调低，见 5.5）；**单人 VIP**（仅 `C1 Beta` 用 `SOLO_VIP_ENABLE` 打开，见 2.4）。梦魇虫（见 4.9）在十五个版本里逻辑相同。
 
 ---
 
@@ -14,6 +14,7 @@
 |---|---|---|---|
 | EscortVIP C1 WB Faster Hordes | `rd_carnage_scale 1` | 关闭（`rd_allow_revive 0`） | **原版出怪量 + 精英高刷 + 猛攻波 15~30 秒**：C3 那套 director 节奏覆盖全部去掉（horde 间隔 45~65 秒 / peak 1~3 / relaxed 25~40）、不额外预刷虫，但**精英波间隔取 Hordes 档 10~15 秒**（任务节点期间仍 5 秒）；**所有普通怪移速 ×1.4** —— 由 txt 的 5 个引擎速度 ConVar 全局下发（`asw_drone_speedboost` / `asw_shieldbug_speedboost` / `asw_mortarbug_speedboost` / `asw_parasite_speedboost` / `asw_harvester_speedboost` = 1.4），**不逐帧扫实体**；**C1 家族（C1 / C1 Revive / C1 Beta）与 C2 统一把追踪虫 1.7、武斗虫 1.4、暗影蚁狮 1.8**（其余精英保持原版倍率），与 1.4 基数相乘后实际移速 **2.38 / 1.96 / 0.7 / 2.52 / 1.54 / 1.82**（电甲·潜猎·泰坦·收割者 = 1.4），见 5.5 |
 | EscortVIP C2 WB Faster Hordes | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **与 C1 Faster Hordes 唯一差别是刷怪量**：`rd_carnage_scale 1 → 2`（每个 `asw_spawner` 的出怪量 ×2），其余（猛攻波 15~30 秒、精英波 10~15 秒、普通怪移速 ×1.4、追踪虫 1.7 / 武斗虫 1.4 / 暗影蚁狮 1.8 的定制倍率、不额外预刷虫）全部与 C1 相同 |
+| EscortVIP C2 Elite WB Hordes | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **以 C2 WB Faster Hordes 为底，把普通异形（不含精英）的移速与攻击力对齐官方 ASBI 挑战**：爪虫/寄生虫实际移速 1.9 倍 + 加速度 10（脚本对非精英个体补 `m_fSpeedScale`，精英倍率不动）；盾虫/迫击虫/收割者 `speedboost` 回到 1.0（等于 ASBI）；普通异形近战伤害补回"人数难度下调"的差额（单人 33→39、3 人 36→39、4 人以上本来就是 39），爆炸伤害与所有精英伤害不变。刷怪距离回到原版 800/1500、director `relaxed` 改成 ASBI brutal 的 10~30 秒；并新增独有的第 13 种波次「寄生爪虫」（复刻 ASBI 的 `drone_mutation_carrier`）。刷怪节奏、精英倍率、倒地机制与 C2 完全相同，见 5.6 |
 | EscortVIP C1 WB Faster Hordes Revive | `rd_carnage_scale 1` | 开启（`rd_allow_revive 1`） | **与 C1 Faster Hordes 唯一差别是倒地机制**：`ESCORT_REVIVE_MODE true`，VIP 倒地后流血可被队友扶起（其他队员倒地仍直接阵亡）；普通怪基准移速 ×1.4 / 刷怪节奏 / 出怪量与 C1 相同；**精英倍率与 C1 完全一致**（追踪 1.7 / 武斗 1.4 / 暗影蚁狮 1.8），见 5.5 |
 | EscortVIP C1 WB Faster Hordes Beta | `rd_carnage_scale 1` | 关闭（`rd_allow_revive 0`） | **测试版：与 C1 Faster Hordes 唯一差别是单人模式也启用 VIP 护送**（1 名玩家点名 1 名 VIP，成功/失败文案按护送口径播报；单人局关闭"保镖全灭爆发"以免开局立刻 ×4 血）。普通怪基准移速 ×1.4、猛攻波 15~30 秒、精英波 10~15 秒与 C1 相同；**精英倍率与 C1 完全一致**，见 5.5 |
 | EscortVIP C3 WB | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | 标准虫量 |
@@ -29,7 +30,7 @@
 
 核心循环：**击杀虫族 → 全队共享积分 → 用积分买强化/火力 → 保住护送目标走完关卡**。
 
-十四个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12），并在精英轮换里多一种 **猎手（`npc_hunter`）**（见 4.13）。
+十五个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行；**`C3 WB Beta` 还额外带一条独立的僵尸轨**（每 20~60 秒一波 20~30 只，见 4.12），并在精英轮换里多一种 **猎手（`npc_hunter`）**（见 4.13）。
 
 ### 消息语言（中英双语）
 
@@ -59,7 +60,7 @@
   - VIP 收到：`你是 VIP，血量减半，阵亡则任务失败。`
   - 非 VIP 收到：`你是护送人员，护送VIP到达终点`
   - 补选时同样按新名单重新通知。
-- **辨识特效（全 14 个版本，所有玩家可见）**：VIP 使用游戏原生粒子，普通护送状态为
+- **辨识特效（全 15 个版本，所有玩家可见）**：VIP 使用游戏原生粒子，普通护送状态为
   `powerup_increased_speed`，保镖全灭触发 VIP 爆发后切换为 `mortar_explosion_ground_flash`。
   两款都按原生默认尺寸派发，不再使用自定义 PCF、CP1 或候选轮换。
   - 实现走 `hVip.DispatchParticleEffect(name)`，粒子绑定 VIP 实体；每 **0.5 秒**先停止同名旧实例再补发，
@@ -440,10 +441,11 @@
 | 休眠武斗虫 | `asw_drone_uber`（`flinchable=0`） | **2300** | 1.2 | 同武斗虫 | **生成即完全冻结、不会主动攻击**；累计挨打 **300** 才唤醒，唤醒后**先原地发怒**再按武斗虫属性开打；每波 5~10 只（见 4.14） |
 | 烈焰爪虫 | `asw_drone` | **500** | **1.2** | 本体持续燃烧 | 免疫火焰与燃烧地雷；移动留下 **3 秒**原版火焰；近战基础伤害 **30** 并点燃玩家；踩火或被咬后的持续燃烧、冰雷/医疗灭火、自然熄灭均走原版机制；脚本移速倍率 **1.3**，每波数量同电甲虫（见 4.15） |
 | 大型蚊蜂 | `asw_buzzer` | **250** | **1.8** | 原版（不染色） | 近战/接触伤害 **×3**（原版 `sk_asw_buzzer_melee_dmg`=15）；移速 **×2**（300 → **600**，正好等于引擎 `LimitSpeed(300×2)` 的上限）；**完全免疫电击伤害**，且**被电击不会硬直/减速**；毒雾致盲时长 `asw_buzzer_poison_duration` 0.6 → **1.0** 秒；每波 5~10 只（见 4.16） |
+| 寄生爪虫（**仅 C2 Elite**） | `asw_drone_uber` | **1300**（brutal；基础 500 ×2.6） | **1.3**（原版模型缩放） | 橙色 `250 103 5` + 背上 parasite 挂件 | 复刻 ASBI 的 `drone_mutation_carrier`：**不套精英变异**（按普通异形吃 ASBI 移速/伤害补偿）；移速只有普通爪虫的一半（`asw_uber_speed_scale 0.5`）；死亡时在挂件位置放出一只真 `asw_parasite`；每波 **3~6 只**（见 4.17） |
 | 梦魇虫 | 新建 `asw_drone`（`flinchable=0`） | 30000 | 1.3 | 纯黑 `0 0 0`（乘色三通道归零 → 纯黑剪影） | **独立刷 1 只、可多只并存**（120~240 秒随机；不进波次轮换）；未惊醒时不攻击、**原地静止 + 完全冻结**，累计挨打 500 才暴走（解冻并恢复 1.1 倍移速）；惊醒后先显形 10 秒，之后隐身 2 秒 / 显形 5 秒交替；**血量跌破 10000 后每 3 秒召 3~6 只梦魇幼虫**（见 4.9） |
 
 > 所有精英生成后都会强制锁定最近的存活队员为仇恨目标，避免远距生成时原地发呆。 **梦魇虫 / 休眠武斗虫例外**：未唤醒时每帧清空仇恨（不攻击，**梦魇虫已实机验证**）、把移速压 0、写 `m_flFrozen=1` 完全冻结 → 原地静止、不跟随玩家（梦魇虫的代价是冰霜材质盖掉黑色，详见 4.9）。
-> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！ / 检测到大型蚊蜂！！
+> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！ / 检测到大型蚊蜂！！ / 寄生爪虫来袭！它背上还挂着寄生虫！（最后一条仅 `C2 Elite WB Hordes`）
 
 ### 4.2 追踪虫
 
@@ -585,7 +587,7 @@
 - **伤害**（Beta txt 下发，原版 → 现在）：挥击 `sk_hunter_dmg_one_slash` 20 → **60**；冲撞 `sk_hunter_dmg_charge` 20 → **60**；飞刺单体 `sk_hunter_dmg_flechette` 4 → **15**（一次 8 发，射程 100~1200）；飞刺爆炸 `sk_hunter_flechette_explode_dmg` 12 → **40**（半径 128）。
 - **只打陆战队，不打虫**：关系串里除了 `asw_marine D_HT 99`，还显式写了 `npc_zombie D_NU 60`、`npc_antlionguard_normal D_NU 60`（僵尸 / 蚁狮守卫对它是中立），其余 AS 虫族类（`CLASS_ASW_*`）在默认关系表里本来就是中立；`TickHunters()` 每 0.5 秒再兜一层——如果它锁到的目标不是 `asw_marine`（虫、门、哨戒塔），直接把 `m_hEnemy` 清空，改成最近的陆战队员。
 - **特性**：会用飞刺远程齐射、会跳扑/冲撞；**冰雷对它无效**（HL2 NPC，`IsInhabitableNPC()` 为 false），电击减速同理压不住它的跳跃逻辑。
-- **只加在 Beta**：其余 13 个版本的 `ELITE_NAMES` 为 12 种（无猎手，有休眠武斗虫、烈焰爪虫与大型蚊蜂），脚本里也没有 `npc_hunter`。
+- **只加在 Beta**：其余 14 个版本的 `ELITE_NAMES` 为 12 种（无猎手，有休眠武斗虫、烈焰爪虫与大型蚊蜂），脚本里也没有 `npc_hunter`；其中 `C2 Elite WB Hordes` 是 13 种（多一个寄生爪虫，见 4.17）。
 
 ### 4.14 休眠武斗虫（第 10 种波次精英；`C3 WB Beta` 为第 11 种）
 
@@ -604,7 +606,7 @@
 - **玩家燃烧规则**：玩家碰到残留火时，由引擎原版自然火接触逻辑点燃；被烈焰爪虫近战命中也会点燃。持续燃烧伤害、冰雷或医疗灭火、一定时间后自然熄灭都遵循原版机制。近战点燃时长按当前难度读取原版 ConVar：简单 **6 秒**、普通 **8 秒**、困难 **12 秒**、疯狂/残酷 **15 秒**。
 - **刷新广播**：`检测到烈焰爪虫！！ Flame Clawbug detected!!`
 
-### 4.16 大型蚊蜂（第 12 种波次精英；`C3 WB Beta` 为第 13 种）
+### 4.16 大型蚊蜂（第 12 种波次精英；`C3 WB Beta` 的第 13 种是猎手，`C2 Elite WB Hordes` 的第 13 种是寄生爪虫）
 
 - **底材 / 属性**：`asw_buzzer`，血量 **250**（`BUZZER_HP`，原版 `sk_asw_buzzer_health` = 30）、体型 **×1.8**（`BUZZER_SCALE`），外观保持原版（不做染色）。
 - **移速 ×2**：生成时写 `m_fSpeedScale = 2.0`（`BUZZER_SPEED_MULT`），`ManhackMaxSpeed()` 返回 `ASW_BUZZER_MAX_SPEED(300) × 2 = 600`；同时引擎自身有 `LimitSpeed(-1, ASW_BUZZER_MAX_SPEED * 2.0)` 的 600 上限，所以 2 倍正好是它可达到的最高速度。
@@ -616,11 +618,37 @@
 
 ---
 
+### 4.17 寄生爪虫（第 13 种波次；仅 `C2 Elite WB Hordes`）
+
+复刻官方 ASBI 的 `drone_mutation_carrier` —— 来源是 `resource/alien_selection_asbi.txt` 里的一条 PRESPAWN（`AlienClass = asw_drone_uber` + `VScript = drone_mutation_carrier`）与游戏自带的 `scripts/vscripts/drone_mutation_carrier.nut`。
+
+| 项目 | 数值 / 行为 | 来源 |
+|---|---|---|
+| 模型 | `models/aliens/drone/uberdrone.mdl`（`asw_new_drone 1`，RD 默认）；`asw_new_drone 0` 时 `models/swarm/drone/UberDrone.mdl`；模型缩放 `rd_drone_uber_model_scale 1.3` | `asw_drone_uber.cpp:16-23, 54` |
+| 血量 | 基础 **500**（`asw_drone_uber_health`）× 难度系数 2.6 = **1300**（brutal，4 人以上）；本挑战 `asw_adjust_difficulty_by_number_of_marines 1` → **3 人 1200 / 1~2 人 1100** | `asw_drone_uber.cpp:13, 73-76` |
+| 碰撞 / 体型 | `HULL_MEDIUMBIG`，`UTIL_SetSize(-17,-17,0, 17,17,69)` —— 模型 1.3 倍但碰撞与普通爪虫同级（原版故意改小以防卡门） | `asw_drone_uber.cpp:56-59` |
+| 移速 | `CASW_Drone_Uber::GetIdealSpeed() = 爪虫基类 × asw_uber_speed_scale 0.5` → **只有普通爪虫的一半**；本挑战给非精英补 `m_fSpeedScale`，最终 = 0.5 × 1.9 = **0.95 倍**基础爪虫速，与 ASBI 完全一致；近战自动位移再乘 `asw_uber_auto_speed_scale 0.3` | `asw_drone_uber.cpp:14-15, 78-81, 137-156` |
+| 近战伤害 | `sk_asw_drone_damage 15` × 难度系数 → **39**（brutal）；推力 `asw_drone_melee_force 1.67`，伤害类型 `DMG_SLASH`；**不享受武斗虫精英的 ×1.5** | `asw_drone_advanced.cpp:48, 864-873, 973` |
+| 受到伤害（原版特性） | 能量武器 ×0.5、突击霰弹（AA12）**×0.45**、其他霰弹 ×0.6、沙鹰 / 重机枪分别按 `rd_deagle_bigalien_dmg_scale` / `rd_heavy_rifle_bigalien_dmg_scale` 缩放 → 实际比 1300 血更耐打 | `asw_drone_uber.cpp:83-135` |
+| 命中硬直 | 原版（`flinchable` 默认 1），与武斗虫精英的 `flinchable 0` 不同 | 脚本未改 |
+| 死亡掉落 | 1 只 `asw_parasite`：基础血 **25**（`rd_parasite_health`）→ brutal **65**；会跳脸寄生，不是异形螨（`asw_parasite_defanged`）的酸液自爆 | `asw_parasite.cpp:37, 1254-1262` |
+
+> 注意：它不是「武斗虫精英」。虽然同一底材，但武斗虫精英被脚本改成 1200 血、1.5 倍近战、`flinchable 0`、脚本染色；寄生爪虫只染橙色 + 挂寄生虫，其余全按原版，所以血量反而比武斗虫精英高（1300 vs 1200，且受霰弹减伤）。
+
+- **底材 / 属性**：`asw_drone_uber`，**不套任何脚本精英变异**（血量、体型、命中硬直全部保持原版），也**不进 `g_eliteIdx`** —— 所以在 `C2 Elite` 里按「普通异形」处理：吃 `TickAsbiNormalSpeed()` 的 1.9 倍实际移速，近战伤害也吃 ASBI 补偿。
+- **外观（背上的寄生虫）**：整只虫用 `Color` 输入染成橙色 `250 103 5`；再 `Entities.CreateByClassname("prop_dynamic")` 建一个 `models/aliens/parasite/parasite.mdl`（`DefaultAnim ragdoll`、`DisableBoneFollowers 1`、`solid 0`、`disableshadows 1`），`SetParent` 到爪虫、再 `SetParentAttachment blood_spray` 挂到背上；0.2 秒后 `SetLocalAngles(0, 90, 0)` 转正（官方脚本用 `FireUser1` 完成同一步）。
+- **死亡放出寄生虫**：`TickCarriers()` 每帧遍历 `g_carriers` 表，爪虫血量归零或实体失效时，取挂件当前坐标用 `SpawnAlien("asw_parasite", pos)` 生成一只真寄生虫（随后 `ChaseNearestMarine()` 锁敌），再销毁挂件；`g_carriers` 里只剩存活的爪虫。
+- **刷新**：走常规精英波轮换（种类随机、不与上一波重复），每波 **3~6 只**（`CARRIER_WAVE_MIN/MAX`，吃 5.3 的人数倍率）——数量压低是因为每只死亡还会额外放出一只寄生虫。
+- **刷新广播**：`寄生爪虫来袭！它背上还挂着寄生虫！ Carrier Drone incoming! Watch the parasite on its back!`
+- **与 ASBI 的差别**：①官方是任务开局 PRESPAWN 1~5 只（由 ASBI 自己的 spawn-set 文件驱动），本挑战没有 `alien_selection_<挑战名>.txt` 覆盖文件，所以只能按波次刷；②官方还会在爪虫被点燃时让挂件跳出寄生虫（`OnIgnite` → `JumpAttack`），RD 的 VScript 没有可靠的燃烧状态查询接口，这里未实现。
+
+---
+
 ## 五、刷怪机制
 
 ### 5.1 三轨刷怪（引擎 horde / 定向精英波 / 梦魇虫）
 
-1. **引擎原生 horde**：按 `rd_carnage_scale`（C1 / C1 Revive=1、C2=2、C3=3、C5=5）、`asw_horde_interval_min/max` 等 convar 刷普通虫（波间隔：C3/C5/Beta 及 `C3/C5 WB Faster Hordes` 15~60 秒；`C1/C2/C1 Revive/C1 Beta Faster Hordes` 15~30 秒）；选点距最近存活队员 `asw_horde_min_distance 1200` ~ `asw_horde_max_distance 2000`（推远以让精英波在视野外生成；`min` 必须小于 `max`，否则无合法节点、完全刷不出怪）。
+1. **引擎原生 horde**：按 `rd_carnage_scale`（C1 / C1 Revive=1、C2=2、C3=3、C5=5）、`asw_horde_interval_min/max` 等 convar 刷普通虫（波间隔：C3/C5/Beta 及 `C3/C5 WB Faster Hordes` 15~60 秒；`C1/C2/C1 Revive/C1 Beta Faster Hordes` 15~30 秒）；选点距最近存活队员 `asw_horde_min_distance 1200` ~ `asw_horde_max_distance 2000`（推远以让精英波在视野外生成；`min` 必须小于 `max`，否则无合法节点、完全刷不出怪）。**例外**：`C2 Elite WB Hordes` 为对齐 ASBI 改成 **800 / 1500**（引擎默认值），并把 director 的 `relaxed` 改成 ASBI brutal 的 **10~30 秒**（见 5.6）。
 2. **定向精英波**：脚本每 **20 ~ 40 秒**（`PRESSURE_MIN_INTERVAL / MAX`，任务节点期间 5 秒）在有存活 VIP 时触发一波。刷怪点由 `Director.FindHordePosition()` 提供（引擎验证过的合法远点），**直接生成目标精英虫**，与引擎 horde（第 1 条）完全解耦。
    - **`Hordes` 档（`C3 Hordes` / `C3 Hordes Revive` / `C5 Hordes Revive` / `C1 WB Faster Hordes` / `C2 WB Faster Hordes` / `C1 WB Faster Hordes Revive` / `C3 WB Faster Hordes` / `C5 WB Faster Hordes`）**：这两个常量是 `10.0 / 15.0`，即每 **10~15 秒**一波，其余逻辑、数量、种类规则与常规版完全一致。这是**刷怪节奏**上的唯一差异（另有 revive 版的 `ESCORT_REVIVE_MODE` 倒地分支，见 2.3）。
    - `C1 / C2 / C1 Revive / C1 Beta WB Faster Hordes` 四版是"C1 定制节奏 + Hordes 刷精英（+ 移速 ×1.4）"，刷怪量与移速都不跟 C3/C5 走，见文首版本表与 5.5「普通怪移速」；`C3/C5 WB Faster Hordes` 沿用同一套 C1 节奏与移速，**只把刷怪量换成 C3 / C5 的区块**（`rd_carnage_scale` 3 / 5 + 开局预刷 + `rd_horde_two_sided 1` + 猛攻波 15~60 秒）。
@@ -646,6 +674,7 @@
 |---|---|---|
 | 追踪虫 / 武斗虫 / 电甲虫 / 潜猎虫 / 休眠武斗虫 / 烈焰爪虫 / 大型蚊蜂 | 5 ~ 10 只 | `ELITE_WAVE_MIN/MAX` |
 | 重甲虫 / 泰坦自爆虫 | 2 ~ 5 只 | `HEAVY_WAVE_MIN/MAX` / `BOOMER_WAVE_MIN/MAX` |
+| 寄生爪虫（**仅 C2 Elite**） | 3 ~ 6 只 | `CARRIER_WAVE_MIN/MAX` |
 | 寄生虫 | 20 ~ 60 只（硬上限 40） | `PARASITE_WAVE_MIN/MAX` / `PARASITE_WAVE_CAP` |
 
 **人数倍率**（`GetSpawnScale()`）：≤3 人 **0.5**、4~6 人 **1.0**、>6 人 **1.5**。倍率作用于区间两端后取整（正数向下取整，`tointeger()`），不是抽出数量后再乘 —— 所以 5~10 在 0.5 倍下变 **2~5**、1.5 倍下变 **7~15**：
@@ -665,7 +694,7 @@
 ### 5.4 种类规则与来袭广播
 
 - 每波**只用一种**精英。
-- 种类从 **12 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫 / 烈焰爪虫 / 大型蚊蜂）中随机，且**不会与上一波重复**；`C3 WB Beta` 多一个猎手，共 13 种。
+- 种类从 **12 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫 / 烈焰爪虫 / 大型蚊蜂）中随机，且**不会与上一波重复**；`C3 WB Beta` 多一个猎手，共 13 种；`C2 Elite WB Hordes` 多一个寄生爪虫，也是 13 种。
 - **独立刷新的「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上述精英波广播都不适用于它。
 - 各类型（含寄生虫/泰坦自爆虫）均在 `FindHordePosition` 返回的合法远点直接生成，保证出生点合法、不卡墙，且不会误伤地图预刷虫。
 - 每波**至少成功刷出 1 只**时，全服广播该类型的专属提示（`ELITE_SPAWN_MSG` + `ELITE_SPAWN_MSG_EN`，两张表同下标，输出为「中文 英文」）；一只都没刷出（找不到合法点）就不喊。
@@ -685,6 +714,7 @@
 | 休眠武斗虫 | 检测到休眠武斗虫！别惊动它们！ Dormant Brawlers detected! Do not wake them! |
 | 烈焰爪虫 | 检测到烈焰爪虫！！ Flame Clawbug detected!! |
 | 大型蚊蜂 | 检测到大型蚊蜂！！ Giant Buzzer detected!! |
+| 寄生爪虫（仅 `C2 Elite`） | 寄生爪虫来袭！它背上还挂着寄生虫！ Carrier Drone incoming! Watch the parasite on its back! |
 
 ---
 
@@ -714,7 +744,7 @@ asw_harvester_speedboost    1.4   // 收割者
 | 烈焰爪虫 | **1.3** | **1.82** |
 | 大型蚊蜂 | **2.0** | **600**（300 × 2.0；`asw_buzzer` 不读 1.4 系 speedboost，且引擎 `LimitSpeed` 上限同为 600） |
 
-> 其余 8 个版本（C3 / C5 系列）没有 1.4 基数，精英倍率仍是原版 2.0 / 1.5 / 2.0。
+> 其余 8 个 C3 / C5 系列版本没有 1.4 基数（`C2 Elite WB Hordes` 见 5.6），精英倍率仍是原版 2.0 / 1.5 / 2.0。
 
 > 暗影蚁狮的倍率走 `m_flPlaybackRate`，`TickMeleeTables` 每 0.5 秒补写一次，改常量即可生效；
 > 追踪虫/武斗虫/烈焰爪虫走 `m_fSpeedScale`，由 `MutateElite` 在生成时写入。
@@ -722,9 +752,29 @@ asw_harvester_speedboost    1.4   // 收割者
 两个实现细节：
 
 - **引擎没有对应 ConVar 的三类**（`asw_boomer` 自爆虫、`asw_ranger` 游侠、`asw_shaman` 萨满，直接继承 `CASW_Inhabitable_NPC`）只能按实体写 `m_fSpeedScale = 1.4`：自爆虫在生成时立刻写，另外两类由 `TickFallbackSpeed()` 每 2 秒扫一次补上（重复写同一个值无害）。
-- **其余 8 个版本在各自 txt 里把同样 5 个 ConVar 显式写成 1.0**，所以 C1 的加速不会渗到别的挑战；反过来挑战结束时引擎也会 `ResetChallengeConVars` 还原。
+- **其余版本在各自 txt 里把同样 5 个 ConVar 显式写成 1.0**，所以 C1 的加速不会渗到别的挑战；反过来挑战结束时引擎也会 `ResetChallengeConVars` 还原（`C2 Elite WB Hordes` 例外：它只把盾虫/迫击/收割者写成 1.0，见 5.6）。
 
 > 对照参考：官方 **ASBI** 的怪快是另一套做法 —— 它在 `challenge_asbi.nut` 里按难度重写 `asw_alien_speed_scale_*`（hard 1.7 / insane 1.8 / brutal 1.9），而这几项**只有爪虫系、寄生虫、蜂群会乘**，盾虫/迫击/收割者不受影响。本挑战用的是"整体基数"路线，所有虫族都被抬起，口径与 ASBI 不同。
+
+### 5.6 普通异形对齐 ASBI（`C2 Elite WB Hordes`）
+
+这一版不以 ×1.4 整体抬速，而是**只把普通异形（不含精英）的移速与攻击力对齐官方 ASBI**，刷怪节奏、精英倍率、倒地机制与 C2 完全相同。
+
+| 项 | 做法 |
+|---|---|
+| 移速 ConVar | `asw_drone_speedboost` / `asw_parasite_speedboost` 保留 1.4（精英共用这条基数），`asw_shieldbug_speedboost` / `asw_mortarbug_speedboost` / `asw_harvester_speedboost` 改为 1.0，并下发 `asw_drone_acceleration 10`（ASBI 值） |
+| 爪虫 / 寄生虫 | 脚本 `TickAsbiNormalSpeed()` 每 2 秒对非精英个体写 `m_fSpeedScale = 1.9 / (1.4 × 难度系数)`，brutal 下实际就是 **1.9 倍**（= ASBI）；`IsScriptEliteAlien()` 排除变异精英、梦魇虫、幼虫、休眠武斗虫 |
+| 盾虫 / 迫击虫 / 收割者 | `speedboost = 1.0` 本身就是 ASBI 的原生速度；两处精英为此补偿：暗影蚁狮 `ANTGUARD_PLAYBACK` 1.8 → **2.52**（蚁狮守卫也读 `asw_shieldbug_speedboost`），超级收割者在 `MutateElite` 里补写 `m_fSpeedScale = 1.4` |
+| 自爆虫 / 游侠 / 萨满 | `TickFallbackSpeed()` 对普通个体写 **1.0**（ASBI 原生速度），精英泰坦自爆虫仍写 1.4 |
+| 攻击力 | 本挑战开了 `asw_adjust_difficulty_by_number_of_marines 1`，单人 / 3 人时引擎难度比 ASBI 低 2 / 1 级，普通爪虫近战 39 → **33 / 36**。`AsbiNormalDamageRatio()` 在 `OnTakeDamage_Alive_Any` 里把普通异形对玩家的近战伤害（SLASH / CLUB）乘回 `全人数系数 / 当前系数`（单人 2.6/2.2、3 人 2.6/2.4、4 人以上 1.0）；爆炸（`DMG_BLAST`）与收割者接触伤害不补，精英伤害规则完全不变 |
+| 刷怪距离 | `asw_horde_min_distance` / `asw_horde_max_distance` = **800 / 1500**（ASBI 用引擎默认值；其余版本是 1200 / 2000） |
+| director 节奏 | `asw_director_relaxed_min_time` / `max_time` = **10 / 30**（ASBI brutal 值；非 brutal 的 ASBI 是 15~30，txt 无法按难度分支）；`peak` 仍为引擎默认 1~3（ASBI 是 2~4） |
+| 寄生爪虫 | 独有的第 13 种波次（其余 12 种见 5.2），复刻 ASBI 的 `drone_mutation_carrier`：底材 `asw_drone_uber`，橙色染色 `250 103 5`，`prop_dynamic`（`models/aliens/parasite/parasite.mdl`，`DefaultAnim ragdoll`、无碰撞/无阴影）通过 `SetParentAttachment blood_spray` 挂在背上，`TickCarriers()` 每帧检测，爪虫死亡时在挂件位置生成一只真 `asw_parasite` 并销毁挂件。每波 3~6 只（吃人数倍率）。不套精英变异、不进 `g_eliteIdx`，所以它吃"普通异形"的 ASBI 移速/伤害规则 |
+
+> 已知偏差：伤害补偿里的第三位 `damageType & 32` 在 Source 里是 `DMG_FALL`，而酸液是 `DMG_ACID = 1<<20`。所以**寄生虫 / 异形螨的酸伤目前没有被补偿**（爪虫近战 SLASH、武斗冲撞等 CLUB 已覆盖）。
+
+> 精英实际移速与 C2 一致：追踪 2.38 / 武斗 1.96 / 重甲 0.7 / 暗影蚁狮 2.52 / 梦魇 1.54 / 幼虫 1.82 / 电甲·潜猎·泰坦·收割者 1.4。
+> 加速度是全局 ConVar，精英爪虫也会一起变灵敏（最高速不变）。
 
 ## 六、HUD 显示
 
@@ -780,7 +830,7 @@ asw_harvester_speedboost    1.4   // 收割者
 | `asw_sentry_top_cannon_dmg_override` | 60 | 炮塔榴弹伤害（原版值，显式写死防残留） |
 | `asw_sentry_infinite_ammo` | 1 | 哨戒塔弹药无限（引擎不再扣 `m_iAmmo`） |
 | `asw_boomer_blob_fuse` | 3 | 自爆虫炮弹引信（秒，实际 2.75~3.66，原版 2.75） |
-| `asw_horde_min_distance` / `asw_horde_max_distance` | 1200 / 2000 | 引擎 horde/精英波离最近队员的刷怪距离区间（原版 800 / 1500） |
+| `asw_horde_min_distance` / `asw_horde_max_distance` | 1200 / 2000 | 引擎 horde/精英波离最近队员的刷怪距离区间（原版 800 / 1500；`C2 Elite WB Hordes` 用原版 800 / 1500） |
 | `asw_alien_stunned_speed` | 0.3 | 电系武器对虫族的减速系数（原版值，电甲虫自身由脚本抵消） |
 | `asw_drone_attack_speed` | 1.25 | 爪虫攻击动画的播放倍率（引擎每次 NPC think 写入，脚本无法按实体覆盖 → 所有精英虫攻速保持原版） |
 | `rd_biomass_ignite_from_explosions` | 1 | 爆炸伤害点燃生物质（原版 0 关闭；开启后 DMG_BLAST 命中生物质即燃烧 30 秒） |
@@ -834,6 +884,7 @@ asw_harvester_speedboost    1.4   // 收割者
 | 休眠武斗虫（4.14） | `DORMANT_BRAWLER_HP` / `DORMANT_BRAWLER_WAKE_DMG` / `DORMANT_BRAWLER_TYPE` | 2300 / 300 / 9（Beta 10） | 血量 / 累计唤醒伤害 / `ELITE_NAMES` 中的休眠武斗虫索引 |
 | 烈焰爪虫（4.15） | `FLAME_CLAW_HP` / `FLAME_CLAW_SCALE` / `FLAME_CLAW_DMG` / `FLAME_CLAW_SPEED_MULT` / `FLAME_CLAW_TYPE` | 500 / 1.2 / 30 / 1.3 / 10（Beta 11） | 血量 / 体型 / 近战基础伤害 / 脚本移速倍率 / `ELITE_NAMES` 索引；`FLAME_TRAIL_SECONDS=3.0`、`FLAME_TRAIL_SPACING=24.0` 控制残留火寿命与生成间距 |
 | 大型蚊蜂（4.16） | `BUZZER_HP` / `BUZZER_SCALE` / `BUZZER_DMG_MULT` / `BUZZER_SPEED_MULT` / `BUZZER_TYPE` | 250 / 1.8 / 3.0 / 2.0 / 11（Beta 12） | 血量 / 体型 / 近战伤害倍数 / 移速倍率 / `ELITE_NAMES` 索引；`BUZZER_POISON_SECS=1.0` 下发 `asw_buzzer_poison_duration` |
+| 寄生爪虫（4.17，仅 C2 Elite） | `CARRIER_WAVE_MIN` / `CARRIER_WAVE_MAX` / `CARRIER_TYPE` / `CARRIER_TINT` / `CARRIER_ATTACHMENT` / `CARRIER_PROP_MODEL` | 3 / 6 / 12 / `250 103 5` / `blood_spray` / `models/aliens/parasite/parasite.mdl` | 每波数量区间 / `ELITE_NAMES` 索引 / 橙色染色 / 挂件骨骼 / 挂件模型 |
 | VIP 特效 | `VIP_FX_MARKER` / `VIP_FX_PARTICLE_NORMAL` / `VIP_FX_PARTICLE_BURST` / `VIP_FX_REFRESH_SECS` | true / `powerup_increased_speed` / `mortar_explosion_ground_flash` / 0.5 | 普通护送与爆发双状态原生粒子 / 补发间隔秒数；无自定义 PCF、CP1 或轮换；`VIP_FX_ENABLE` 为总开关 |
 | | `SLEEPER_DORMANT_SPEED` / `SLEEPER_SPEED_MULT` | 0.0 / 1.1 | 未惊醒 0 速（原地静止）/ 惊醒后 1.1 倍移速 |
 | | `SLEEPER_HARD_FREEZE` | true | 休眠期完全冻结（`m_flFrozen=1`）双保险；改 false 可保住纯黑外观 |
