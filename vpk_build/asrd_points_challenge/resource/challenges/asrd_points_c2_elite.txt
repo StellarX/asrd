@@ -1,7 +1,7 @@
 "CHALLENGE"
 {
 	"name"	"EscortVIP C2 Elite WB Hordes"
-	"description"	"护送要员：随机多名要员，要员血量减半，保镖全灭后要员当前最大血量×4并补满，无倒地状态，任意要员阵亡则任务失败。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C2 刷怪量（猛攻波间隔 15~30 秒），精英改为高刷（每 10~15 秒一波）。本版把普通异形（不含精英）的移速与攻击力对齐官方 ASBI 挑战：爪虫/寄生虫按 ASBI brutal 的 1.9 倍速 + 加速度 10，盾虫/迫击虫/收割者回到原版 1.0 倍速，普通异形近战伤害补回人数难度下调的差额；精英的移速与伤害规则保持不变。 EscortVIP: random VIPs with half health (4x current max HP and full heal when all escorts fall) and no knockdown state; if any VIP dies the mission fails. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C2 spawn count (carnage x2) with Faster Hordes elite waves every 10-15 seconds. This version aligns NORMAL aliens (elites excluded) with the official ASBI challenge: drones/parasites move at ASBI brutal 1.9x with acceleration 10, shieldbugs/mortarbugs/harvesters stay at vanilla 1.0x, and normal-alien melee damage is compensated back to ASBI values; elite speed and damage rules are unchanged."
+	"description"	"护送要员：随机多名要员，要员最大血量 0.8 倍，保镖全灭后要员当前最大血量×4并补满，无倒地状态，任意要员阵亡则任务失败。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C2 刷怪量（猛攻波间隔 15~30 秒），精英改为高刷（每 10~15 秒一波）。本版把普通异形（不含精英）的移速与攻击力对齐官方 ASBI 挑战：爪虫/寄生虫按 ASBI brutal 的 1.9 倍速 + 加速度 10，盾虫/迫击虫/收割者回到原版 1.0 倍速，普通异形近战伤害补回人数难度下调的差额；精英的移速与伤害规则保持不变。 EscortVIP: random VIPs with 0.8x max HP (4x current max HP and full heal when all escorts fall) and no knockdown state; if any VIP dies the mission fails. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C2 spawn count (carnage x2) with Faster Hordes elite waves every 10-15 seconds. This version aligns NORMAL aliens (elites excluded) with the official ASBI challenge: drones/parasites move at ASBI brutal 1.9x with acceleration 10, shieldbugs/mortarbugs/harvesters stay at vanilla 1.0x, and normal-alien melee damage is compensated back to ASBI values; elite speed and damage rules are unchanged."
 	"icon"	"vgui/challenges/asrd_points"
 
 	"convars"
@@ -135,11 +135,11 @@
 		// (asw_weapon_shared.cpp:1452-1465), 该值直接写进子弹伤害, 对门 / asw_egg 等
 		// 非 CBaseCombatCharacter 目标同样生效 (伤害钩子 OnTakeDamage_Alive_Any 只挂
 		// CBaseCombatCharacter, 见 basecombatcharacter.cpp:2304, 所以钩子改不到了门的伤害)
-		// 88 (原 100, 本次下调)。sk_plr_dmg_ar2 仅作玩家实体开火时的回退值保留。
+		// 200 (原 88, 本次上调)。sk_plr_dmg_ar2 仅作玩家实体开火时的回退值保留。
 		// 精度子技能 AMSC_ACCURACY_AR2_DMG 默认 base=0 / step=2 (asw_marine_skills.cpp:255),
-		// 满级会 +10 浮动; 写死 0/0 保证单发恒定 88。
-		"rd_ar2_dmg_base"	"88"
-		"sk_plr_dmg_ar2"	"88"
+		// 满级会 +10 浮动; 写死 0/0 保证单发恒定 200。
+		"rd_ar2_dmg_base"	"200"
+		"sk_plr_dmg_ar2"	"200"
 		"asw_skill_accuracy_ar2_dmg_base"	"0"
 		"asw_skill_accuracy_ar2_dmg_step"	"0"
 
@@ -226,11 +226,11 @@
 		// 起爆时按该值 RadiusDamage (:254-256)。
 		"rd_laser_mine_dmg"			"3000"
 
-		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 30 秒 ──
+		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 60 秒 ──
 		// m_flPower 的上限就是 asw_night_vision_duration (asw_weapon_night_vision.cpp:61/:176),
-		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 30 秒。
+		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 60 秒。
 		// 解禁见 rd_weapons_extra_allowed (15 = 夜视 已从黑名单移除)。
-		"asw_night_vision_duration"		"30"
+		"asw_night_vision_duration"		"40"
 
 		// ── PS50 斗牛犬手枪 (asw_weapon_deagle) 伤害 ──
 		// 单发 300: asw_weapon_deagle_shared.cpp:103-106 重写 GetWeaponBaseDamageOverride()

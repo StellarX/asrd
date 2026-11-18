@@ -1,14 +1,16 @@
 // ============================================================
 //  AS:RD 积分挑战  (纯 VScript, 无需 SourceMod)
+//  本文件 = asrd_points_test 测试版 (基于 C1): 开局 8 秒后在第一个玩家前方
+//  200 单位生成 1 只休眠梦魇虫, 用于实测拳套 / 近战伤害; 其余规则与 C1 相同。
 //
 //  玩法:
 //    - 击杀虫族获得全队共享积分 (按虫族最大血量 x 5%)
 //    - 聊天框 #buy / #1..#9 购买, 与 SourceMod 积分插件一致
-//    - 默认开启护送模式: 开局立即随机指定护送对象 (VIP), 其最大生命减半;
+//    - 默认开启护送模式: 开局立即随机指定护送对象 (VIP), 最大生命 = 原生血量 x 0.8;
 //      倒地是 VIP 特权 (仅第一次血量归零时倒地, 倒地后引擎原生流血, 耗尽则任务失败;
 //      其他玩家血量归零直接阵亡, 不存在倒地状态); VIP 彻底阵亡 = 任务失败
 //    - 护送激励: 全队 HUD 实时血量
-//    - 定向刷虫: 每隔 10~15 秒 (随机) 刷一波精英 (任务节点期间 5 秒),
+//    - 定向刷虫: 每隔 10~15 秒 (随机) 刷一波精英 (任务节点期间 5 秒), Faster Hordes 高刷版
 //      从 6 种精英中随机一种 (红巨/电甲/蓝巨/追踪/自爆/寄生);
 //      用 SpawnAlienAuto 实时生成于引擎合法 nav 点, 与原版 horde 节奏解耦;
 //      刷怪点远离玩家且不在视线内
@@ -28,10 +30,10 @@
 // ── 积分 ────────────────────────────────────────────────
 POINTS_START        <- 1000;
 POINTS_HP_SCALE     <- 0.01;      // 击杀得分 = 最大血量 x 该比例, 至少 1 分
-POINTS_AUTO_INTERVAL<- 90.0;      // 自动空投间隔(秒)
+POINTS_AUTO_INTERVAL<- 60.0;      // 自动空投间隔(秒)
 
 // ── 价格 ────────────────────────────────────────────────
-COST_POWER   <- 500;
+COST_POWER   <- 300;
 COST_NUKE    <- 500;
 COST_SENTRY  <- 300;
 COST_WEAPON  <- 300;
@@ -70,7 +72,7 @@ SHIELD_RADIUS       <- 300.0;   // 斥力半径
 SHIELD_PUSH_SPEED   <- 1000.0;  // 弹开虫族的速度
 
 // ── 护送 ────────────────────────────────────────────────
-ESCORT_HP_RATIO           <- 0.5;   // 开局 VIP 最大血量 = 原生血量 x 0.5 (保留, 爆发见 TickVipBurst)
+ESCORT_HP_RATIO           <- 0.8;   // 开局 VIP 最大血量 = 原生血量 x 0.8 (爆发见 TickVipBurst)
 // ── VIP 辨识特效 (所有版本) ──
 // 脚下跟随一个圆盘/圆环: 用实体方法 hVip.DispatchParticleEffect(name) 触发,
 // 引擎走 PATTACH_ABSORIGIN_FOLLOW (particle_parse.cpp:486-489), 粒子绑定 VIP 实体,
@@ -88,7 +90,7 @@ VIP_FX_REFRESH_SECS  <- 0.5;    // 补发前停掉同名旧实例，避免残影
 PrecacheParticleSystem(VIP_FX_PARTICLE_NORMAL);
 PrecacheParticleSystem(VIP_FX_PARTICLE_BURST);
 
-// ── 保镖全灭后的 VIP 爆发 (叠加在开局血量减半之上) ──
+// ── 保镖全灭后的 VIP 爆发 (开局 0.8 倍, 爆发后 = 原生血量 x3.2) ──
 VIP_BURST_HP_MULT   <- 4;       // 最大血量倍率 (x4 并补满)
 VIP_BURST_SPEED     <- 1.2;     // 爆发后移速 (m_fSpeedScale)
 // 护送期 VIP 移速倍率。不写死具体速度值: m_fSpeedScale 只是 MaxSpeed() 的乘数
@@ -100,7 +102,7 @@ STIM_SPEED_MULT     <- 1.5;     // 全队移速倍率 (注射期间所有存活�
 STIM_MAX_START_AGE  <- 30.0;    // 只认可最近 30 秒内发生的注射, 挡住跨局残留的旧时间戳
 // 实际持续时间跟随引擎 m_flStimEndTime (txt 里 asw_skill_drugs_base 10 / step 1.6, 原版 5/0.8 的 2 倍)
 // ── 本挑战是否 revive 模式: 倒地保镖算存活、不补刀 ──
-ESCORT_REVIVE_MODE  <- true;    // c3/c5 为 false, revive 版为 true
+ESCORT_REVIVE_MODE  <- false;    // c3/c5 为 false, revive 版为 true
 // VIP 击倒奖惩: 友军伤害击倒 VIP 扣分 / 虫族击倒后被队友扶起加分 (积分为全队共享池)
 VIP_FF_DOWN_PENALTY       <- 200;
 VIP_REVIVE_REWARD         <- 100;
@@ -117,22 +119,22 @@ SLIP_PUSH_UP              <- 300.0;  // 上抛速度 (slip.nut 原值 300)
 // 用 Director.SpawnAlienAuto 在引擎合法 nav 点实时生成普通虫 (不碰 horde 计时器,
 // 与原版刷怪解耦; 引擎选点带路线校验, 绝不卡墙/卡地板), 再把虫变异成精英
 // (改染色/体型/血量/特效, 见 drone_mutation 同款做法)
-PRESSURE_MIN_INTERVAL <- 10.0;    // 刷虫间隔: 10~15 秒随机 (Hordes 高刷版)
+PRESSURE_MIN_INTERVAL <- 10.0;    // 刷虫间隔: 10~15 秒随机 (Faster Hordes 高刷版)
 PRESSURE_MAX_INTERVAL <- 15.0;
 // 任务节点 (黑客/开门) 期间的高频刷虫
-PRESSURE_RUSH_INTERVAL <- 5.0;    // 任务节点期间: 每 5 秒一波 (替代 5~15)
+PRESSURE_RUSH_INTERVAL <- 5.0;    // 任务节点期间: 每 5 秒一波 (替代 10~15)
 RUSH_WINDOW_SECONDS    <- 15.0;  // 事件型节点 (按钮/焊接门) 触发的高频窗口时长
 //  可检测信号: asw_button_area.m_fHackProgress (0<x<1 = 正在黑客) / m_bIsInUse
 //  (asw_button_area.cpp:64-66 是 SendProp, VScript 可读);
 //  OnGameEvent_button_area_used / door_welded / door_unwelded 事件开窗口。
 //  门的 m_eDoorState 非 SendProp, VScript 读不到"正在开门", 故纯等待用事件窗口近似。
 ELITE_HP              <- 300;     // 电甲虫血量
-RED_GIANT_HP          <- 1200;    // 武斗虫血量
+RED_GIANT_HP          <- 1800;    // 武斗虫血量
 BLUE_GIANT_HP         <- 5000;    // 重甲虫血量
 BLUE_GIANT_SPEED_MULT <- 0.5;     // 重甲虫移速倍率 (m_fSpeedScale, 原速 50%)
 BLUE_GIANT_SCALE      <- 1.5;     // 重甲虫体型倍数
 BLUE_GIANT_DMG        <- 50.0;    // 重甲虫近战固定伤害 (原版爪虫 15; 直接写绝对值, 不吃难度缩放)
-BRAWLER_SPEED_MULT    <- 1.5;     // 武斗虫移速倍率 (原速 150%)
+BRAWLER_SPEED_MULT    <- 1.4;     // 武斗虫移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 1.96)
 BRAWLER_SCALE         <- 1.2;     // 武斗虫体型倍数 (沿用原红巨爪的 1.2)
 // 武斗虫攻击力: 近战伤害 x BRAWLER_DMG_MULT (在 OnTakeDamage_Alive_Any 里按实体 entindex 放大)。
 // 攻速**不再加速**: 爪虫的近战间隔 = 攻击动画长度 / 播放倍率, 而播放倍率每帧都由
@@ -143,7 +145,7 @@ DORMANT_BRAWLER_HP       <- 2300.0;  // 休眠武斗虫血量 (武斗虫 RED_GIA
 DORMANT_BRAWLER_WAKE_DMG <- 300.0;   // 累计受到玩家伤害 >= 该值才唤醒
 DORMANT_BRAWLER_TYPE     <- 9;       // 休眠武斗虫索引 (普通版 9 / C3 Beta 10)
 FLAME_CLAW_TYPE          <- 10;      // 烈焰爪虫索引 (普通版 10 / C3 Beta 11)
-FLAME_CLAW_HP            <- 500;     // 烈焰爪虫血量
+FLAME_CLAW_HP            <- 1200;    // 烈焰爪虫血量
 FLAME_CLAW_SCALE         <- 1.2;     // 烈焰爪虫体型
 FLAME_CLAW_DMG           <- 30.0;    // 烈焰爪虫近战固定伤害
 FLAME_CLAW_SPEED_MULT    <- 1.3;     // 烈焰爪虫脚本移速倍率 (m_fSpeedScale)
@@ -173,18 +175,19 @@ STALKER_HP            <- 250;     // 潜猎虫血量 (其余属性同普通爪�
 STALKER_ALPHA         <- 0;
 STALKER_REVEAL_SECS   <- 2.0;     // 被打中后显形时长 (秒), 超时重新隐身
 TRACKER_HP            <- 250;     // 追踪虫血量
-TRACKER_SPEED_MULT    <- 2.0;     // 追踪虫移速倍率 (m_fSpeedScale, 原版 2 倍)
+TRACKER_SPEED_MULT    <- 1.7;     // 追踪虫移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 2.38)
 TRACKER_DMG_MULT      <- 2.0;     // 追踪虫攻击力倍数 (近战伤害, 走 OnTakeDamage_Alive_Any 钩子)
 STALKER_DMG_MULT      <- 1.2;     // 潜猎虫攻击力倍数 (近战伤害 = 普通爪虫 x1.2, 走同钩子)
 
 // ── 暗影蚁狮精英 (npc_antlionguard_normal 底材) ──
-// 速度 = 普通蚁狮守卫 x2: CNPC_AntlionGuard::GetIdealSpeed = boost * Base::GetIdealSpeed * m_flPlaybackRate
-// (npc_antlionguard.cpp:273-278), m_flPlaybackRate 默认 1.0, 写 2.0 即整体速度翻倍。
+// 速度 = 普通蚁狮守卫 x ANTGUARD_PLAYBACK (C1 家族/C2 = 1.8):
+// CNPC_AntlionGuard::GetIdealSpeed = boost * Base::GetIdealSpeed * m_flPlaybackRate
+// (npc_antlionguard.cpp:273-278), 默认 1.0; 再乘本挑战 1.4 基数 = 实际 2.52。
 // 伤害: 由引擎原生 ConVar 给出 (EnsureAntlionConvars 下发)
 //   冲撞 = ANTGUARD_CHARGE_DMG (sk_antlionguard_dmg_charge, 原版 20)
 //   近战 = ANTGUARD_MELEE_DMG  (sk_antlionguard_dmg_shove,  原版 10)
 ANTGUARD_HP           <- 2000;  // 暗影蚁狮血量 (原版 sk_antlionguard_health=500, 本挑战 4 倍)
-ANTGUARD_PLAYBACK     <- 2.0;    // 移速倍率 (m_flPlaybackRate, 2.0 = 普通蚁狮守卫两倍)
+ANTGUARD_PLAYBACK     <- 1.8;    // 移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 2.52)
 ANTGUARD_CHARGE_DMG   <- 80.0;     // 冲撞伤害 (原版 20)
 ANTGUARD_MELEE_DMG    <- 30.0;     // 近战/推撞伤害 (原版 10)
 ANTGUARD_KNOCK_FORCE  <- 700.0;    // 撞倒水平力度 (asw_shieldbug_knockdown_force, 原版 500)
@@ -259,6 +262,11 @@ SLEEPER_SENTRY_CHECK     <- 0.25;   // "路径是否被哨戒塔挡住"的检测
 SLEEPER_SENTRY_WIDTH     <- 70.0;   // 塔中心到"虫->最近玩家"连线的水平距离 <= 该值 视为挡路
 SLEEPER_SENTRY_NEAR      <- 48.0;   // 连线两端各让开该距离 (贴在脚下/贴在玩家身上不算挡路)
 SLEEPER_SENTRY_Z_TOL     <- 120.0;  // 高度差超过该值视为不同楼层, 不算挡路
+
+// ── 测试版专用: 开局在第一个玩家前方生成 1 只休眠梦魇虫 (用来测拳套伤害) ──
+TEST_SLEEPER_ENABLED     <- true;    // 仅 asrd_points_test 这个版本为 true
+TEST_SLEEPER_AT          <- 8.0;     // 地图时间 8 秒后生成 (等玩家落地)
+TEST_SLEEPER_DIST        <- 200.0;   // 生成在玩家前方的水平距离 (单位)
 // 不主动攻击的实现: 每帧把 m_hEnemy 置空 (ai_basenpc.cpp:10776 DEFINE_FIELD FIELD_EHANDLE,
 // netpropmanager.cpp:706-713 确认 SetPropEntity 传 null 会 baseHandle.Set(NULL))。
 // 攻击冻结字段 m_flAttackFrozen 是 CBaseAnimating 的普通 C++ 成员 (baseanimating.h:449),
@@ -297,7 +305,19 @@ SLEEPER_BGM_SONGS <- [
 
 // 精英种类索引 (每波同一种, 波次随机不重复):
 //   0 追踪虫 / 1 武斗虫 / 2 电甲虫 / 3 重甲虫 / 4 泰坦自爆虫 / 5 寄生虫 / 6 潜猎虫 / 7 暗影蚁狮 / 8 超级收割者 / 9 休眠武斗虫 / 10 烈焰爪虫 / 11 大型蚊蜂
-ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫", "大型蚊蜂", "喷射虫", "炮浆虫"];
+// ── C1 Faster Hordes: 普通怪移速 x1.4 由挑战 txt 全局下发, 不走脚本 ──
+// 见 asrd_points_c1.txt: asw_drone_speedboost / asw_shieldbug_speedboost /
+// asw_mortarbug_speedboost / asw_parasite_speedboost / asw_harvester_speedboost = 1.4。
+// 这些是引擎自己的 GetIdealSpeed 基数 (drone/shieldbug/mortarbug/parasite/harvester
+// 各自的 GetIdealSpeed 里乘它, 蚁狮守卫也读 asw_shieldbug_speedboost), 是全局常量级开关,
+// 不需要每帧扫描实体。C1 家族/C2 把追踪 1.7 / 武斗 1.4 / 暗影蚁狮 1.8 单独调低, 烈焰脚本倍率 1.3, 其余精英保持原版值;
+// 与 1.4 基准相乘后实际移速: 追踪 2.38 / 武斗 1.96 / 重甲 0.7 / 暗影蚁狮 2.52 /
+// 梦魇 1.54 / 幼虫 1.82 / 电甲·潜猎·泰坦·收割者 1.4 / 烈焰 1.82。
+// 例外: asw_boomer / asw_ranger / asw_shaman 直接继承 CASW_Inhabitable_NPC, 引擎里
+// 没有对应的 speedboost ConVar, 只能按实体写 m_fSpeedScale, 见 TickFallbackSpeed()。
+NORMAL_SPEED_FALLBACK <- 1.4;    // 上面那几类的移速倍率 (等价于普通怪 x1.4)
+FALLBACK_SPEED_CLASSES <- ["asw_boomer", "asw_ranger", "asw_shaman"];
+ELITE_NAMES           <- ["追踪虫", "武斗虫", "电甲虫", "重甲虫", "泰坦自爆虫", "寄生虫", "潜猎虫", "暗影蚁狮", "超级收割者", "休眠武斗虫", "烈焰爪虫", "大型蚊蜂", "喷射虫", "炮浆虫", "幽灵自爆虫"];
 // 每波刷出时的全服广播 (下标与 ELITE_NAMES 一一对应)
 ELITE_SPAWN_MSG       <- [
 	"追踪虫来袭！请保护VIP！",
@@ -313,7 +333,8 @@ ELITE_SPAWN_MSG       <- [
 	"检测到烈焰爪虫！！",
 	"检测到大型蚊蜂！！",
 	"精英喷射虫来袭！",
-	"检测到精英炮浆虫！！"
+	"检测到精英炮浆虫！！",
+	"检测到幽灵自爆虫！！子弹打不中它，躲开自爆！"
 ];
 // 上表对应的英文 (同为一行一条, 播报时中文 + 空格 + 英文)
 ELITE_SPAWN_MSG_EN    <- [
@@ -330,14 +351,15 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Flame Clawbug detected!!",
 	"Giant Buzzer detected!!",
 	"Elite Ranger incoming!",
-	"Elite Mortarbug detected!!"
+	"Elite Mortarbug detected!!",
+	"Ghost Boomer detected!! Bullets pass through - dodge the blast!"
 ];
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
 // ── 精英喷射虫 (asw_ranger 底材) ──
 // 追加在 ELITE_NAMES 末尾, 索引用 len() 推导: C3 Beta 多一个"猎手", 索引会整体后移,
 // 不能写死 12/13。
-RANGER_TYPE           <- ELITE_NAMES.len() - 2;   // 精英喷射虫索引 (每波同一种)
+RANGER_TYPE           <- 12;   // 固定索引: 追加幽灵自爆虫后不再用 len() 推导   // 精英喷射虫索引 (每波同一种)
 RANGER_HP             <- 300;                     // 血量 300
 RANGER_SCALE          <- 1.2;                     // 体型 1.2 倍
 RANGER_TINT           <- "255 140 140";           // 淡红 (Color 输入为乘色)
@@ -345,13 +367,116 @@ RANGER_DMG_MULT       <- 2.5;                     // 伤害 2.5 倍 (伤害钩�
 RANGER_WAVE_MIN       <- 4;                       // 每波数量下限
 RANGER_WAVE_MAX       <- 8;                       // 每波数量上限
 // ── 精英炮浆虫 (asw_mortarbug 底材) ──
-MORTAR_TYPE           <- ELITE_NAMES.len() - 1;   // 精英炮浆虫索引
+MORTAR_TYPE           <- 13;   // 固定索引: 追加幽灵自爆虫后不再用 len() 推导   // 精英炮浆虫索引
 MORTAR_HP             <- 1000;                    // 血量 1000
 MORTAR_SCALE          <- 1.4;                     // 体型 1.4 倍
 MORTAR_TINT           <- "255 0 0";               // 红 (Color 输入为乘色)
 MORTAR_DMG_MULT       <- 2.0;                     // 伤害 2 倍 (伤害钩子统一结算)
 MORTAR_WAVE_MIN       <- 2;                       // 每波数量下限
-MORTAR_WAVE_MAX       <- 4;                       // 每波数量上限
+MORTAR_WAVE_MAX       <- 4;
+// ── 幽灵自爆虫 (追加在 ELITE_NAMES 末尾, 索引 = len()-1) ──
+// 基于 asw_boomer, 与泰坦自爆虫的区别:
+//   1) 无碰撞体积 (PASSABLE): 玩家子弹/近战 trace 命中不到, 但它自己仍能踢人+自爆
+//      (踢人 trace 攻击方固定 PROJECTILE 组, 自爆走 RadiusDamage, 都不看自身碰撞组)
+//   2) 伤害全原版: 不进 g_eliteIdx (脚踢不吃 200), 不进 g_boomers (不自作主张补 36 炮弹),
+//      血量/体型不动, sk_asw_boomer_melee_damage 4~6 / bomb_damage 55 全部保持引擎原值
+//   3) 半透明紫色: kRenderTransColor(1) 纯色覆盖, 绕开 boomer 材质无 $color2 的乘色问题
+//   4) 自爆条件原版: 进入 200 距离 -> 蓄气 3 秒 -> 自伤致死 -> 喷 1~8 只原版炮弹
+GHOST_BOOMER_TYPE     <- ELITE_NAMES.len() - 1;
+GHOST_BOOMER_RENDER   <- 1;       // kRenderTransColor (const.h:306) 纯色半透明覆盖
+GHOST_BOOMER_COLOR    <- "170 80 255";  // 紫色 RGB
+GHOST_BOOMER_ALPHA    <- 110;     // 半透明 (0~255)
+GHOST_BOOMER_DAMAGE   <- 20.0;    // 死亡瞬间脚本直伤 (用户决定保留, 少量保底)
+GHOST_BOOMER_RADIUS   <- 240.0;   // 直伤半径 (对齐原版 blob radius)
+GHOST_BOOMER_BLOB_RADIUS <- 96.0;  // 死亡点附近的炮弹归属判定半径 (owner 句柄失效时的兜底)
+
+// 变异: 只做"不可被击中 + 半透明紫色", 其余全部引擎原版
+function MutateGhostBoomer(a)
+{
+	if (a == null || !a.IsValid())
+	{
+		return;
+	}
+	// 不写 g_eliteIdx / g_boomers / g_eliteDamageMul: 保持原版伤害与原版自爆
+	// 但要登记到 g_ghostBoomers: 其炮弹爆炸对穿动力护甲队员仍要造成伤害
+	g_ghostBoomers[a.entindex()] <- { ent = a, pos = a.GetOrigin(), deadAt = 0.0, damageDone = false };
+	// PASSABLE = 48 (ASW_COLLISION_GROUP_PASSABLE, asw_shareddefs.h:317): ShouldCollide 恒 false
+	// (asw_gamerules.cpp:6002-6004) -> 玩家打不中; 它自己的攻击/自爆不受影响
+	try { a.SetCollisionGroup(48); }
+	catch (e) { try { NetProps.SetPropInt(a, "m_CollisionGroup", 48); } catch (e2) {} }
+	// kRenderTransColor + 紫色 + 半透明
+	try { NetProps.SetPropInt(a, "m_nRenderMode", GHOST_BOOMER_RENDER); } catch (e) {}
+	try { EntFireByHandle(a, "Color", GHOST_BOOMER_COLOR, 0, a, a); } catch (e) {}
+	try { EntFireByHandle(a, "Alpha", "" + GHOST_BOOMER_ALPHA, 0, a, a); } catch (e) {}
+}
+
+// 幽灵自爆虫死亡后: 登记它喷出的炮弹 (asw_boomer_blob), 供伤害钩子识别归属。
+//
+// 引擎路径 (asw_boomer.cpp:180-181):
+//   Event_Killed -> SendBehaviorEvent(BEHAVIOR_EVENT_EXPLODE)
+//   -> asw_ai_behavior_explode.cpp:353-420 DoExplosion -> Boomer_Blob_Create (最多 8 只)
+//   每只炮弹 3 秒后爆炸 (引信 asw_boomer_blob_fuse, 挑战里改成 3),
+//   asw_boomer_blob.cpp:315:
+//     ASWGameRules()->RadiusDamage( CTakeDamageInfo(this, m_hFirer.Get(), m_flDamage, DMG_BLAST), ... )
+//   m_flDamage = sk_asw_boomer_bomb_damage (55, asw_boomer.cpp:38) x 半径衰减 -> 实测 40+。
+//   → 炮弹伤害**完全保持原版**, 脚本不改任何数值。
+//
+// 但"这颗炮弹是不是幽灵虫的"必须提前记: 炮弹爆炸时爆虫本体已被 UTIL_Remove,
+//   m_hFirer 句柄失效 -> CTakeDamageInfo 把 attacker 兜底成 inflictor (炮弹自己,
+//   takedamageinfo.cpp:40-48) -> 靠 attacker 认不出归属。
+//   炮弹实体在爆炸瞬间还活着 -> 用它自己的 entindex 认领最可靠。
+function GhostBoomerMarkBlobs(pos)
+{
+	local n = 0;
+	local blob = null;
+	while ((blob = Entities.FindByClassname(blob, "asw_boomer_blob")) != null)
+	{
+		local mine = false;
+		try
+		{
+			// 最精确: 炮弹的 owner 就是爆虫本体 (asw_boomer_blob.cpp:270 SetOwnerEntity);
+			// entity_killed 事件触发时本体还没被移除, owner 句柄仍有效。
+			local ow = null;
+			try { ow = blob.GetOwner(); } catch (eo) { ow = null; }
+			if (ow != null && ow.IsValid())
+			{
+				mine = (ow.entindex() in g_ghostBoomers);
+			}
+			else if (pos != null)
+			{
+				// 兜底: owner 句柄已失效, 按"死亡点附近"判定
+				mine = ((blob.GetOrigin() - pos).Length() <= GHOST_BOOMER_BLOB_RADIUS);
+			}
+		}
+		catch (e) {}
+		if (mine)
+		{
+			try { g_ghostBlobs[blob.entindex()] <- { t = Time() }; n = n + 1; } catch (e2) {}
+		}
+	}
+	return n;
+}
+
+// 幽灵自爆虫死亡瞬间的脚本直伤 (GHOST_BOOMER_DAMAGE, 半径 240)。
+// attacker 传爆虫本体: entity_killed 事件里它还没被 UTIL_Remove, 伤害钩子能把它认成
+// 虫族来源 -> VIP 被炸倒时按"虫族击倒"记分 (扶起 +100, 见 FinishDamage)。
+function ApplyGhostBoomerDamage(pos, attacker)
+{
+	local gm = null;
+	while ((gm = Entities.FindByClassname(gm, "asw_marine")) != null)
+	{
+		if (gm == null || !gm.IsValid() || gm.GetHealth() <= 0) { continue; }
+		try
+		{
+			if ((gm.GetOrigin() - pos).Length() <= GHOST_BOOMER_RADIUS)
+			{
+				gm.TakeDamage(GHOST_BOOMER_DAMAGE, 64, attacker);
+			}
+		}
+		catch (eg) {}
+	}
+}
+                       // 每波数量上限
 // 炮浆虫的 4 个引擎全局 ConVar (均为 FCVAR_CHEAT, 只能整局下发, 同局所有炮浆虫一起变)
 MORTAR_SPITSPEED      <- 600;                     // asw_mortarbug_spitspeed  (原版 350)
 MORTAR_SHELL_FUSE     <- 1.5;                     // asw_mortarbug_shell_fuse (原版 3.0)
@@ -370,9 +495,9 @@ HEAVY_WAVE_MAX        <- 5;       // 重甲虫波数量上限
 // 人数口径 = CountPlayers(): 占 marine resource 席位或当前控制 marine 才算"正在游戏",
 // 旁观等待者、bot 都不算 (见 CountPlayers 注释)。每波生成时实时读取,
 // 中途有人加入 / 退出, 下一波立即按新人数生效。
-SPAWN_SCALE_LOW_MAX_PLAYERS  <- 3;    // <= 3 人  -> 0.5 倍 (压力减半)
-SPAWN_SCALE_MID_MAX_PLAYERS  <- 6;    // 4 ~ 6 人 -> 1.0 倍 (基准); > 6 人 -> 1.5 倍
-SPAWN_SCALE_LOW              <- 0.5;
+SPAWN_SCALE_LOW_MAX_PLAYERS  <- 3;    // <= 6 人  -> 1.0 倍 (与 4~6 人相同, 不再减半)
+SPAWN_SCALE_MID_MAX_PLAYERS  <- 6;    // > 6 人   -> 1.5 倍
+SPAWN_SCALE_LOW              <- 1.0;
 SPAWN_SCALE_MID              <- 1.0;
 SPAWN_SCALE_HIGH             <- 1.5;
 BOOMER_SCALE          <- 2.0;     // 自爆虫体型倍数
@@ -462,16 +587,16 @@ SHOCK_ARMOR_DURATION <- 12.0;   // asw_electrified_armor_duration 默认值 (秒
 SHOCK_ARMOR_MIN_REMAIN <- 6.5;  // 兜底判据: 剩余时间 > 该值才算"玩家主动使用" (眩晕雷只写 6 秒)
 
 // ── 夜视镜 (asw_weapon_night_vision) 强化 ──
-// ① 时长 30 秒由 txt 的 asw_night_vision_duration=30 实现 (引擎默认 20)。
+// ① 时长 40 秒由 txt 的 asw_night_vision_duration=40 实现 (引擎默认 20)。
 // ② 开启期间梦魇虫 / 潜猎虫的隐身对全队失效 (渲染是服务器端状态, 恢复渲染即全员可见);
 //    关掉夜视镜 (或电量耗尽自动关) 后隐身立即恢复 —— 见 SetStalkerHidden。
 //    是否"开启中"读 SendPropBool m_bVisionActive (asw_weapon_night_vision.cpp:26/33)。
-// ③ 开启期间每 5 秒一次定点轰炸: 优先梦魇虫 / 潜猎虫, 否则随机一只虫。
+// ③ 开启期间每 2 秒一次定点轰炸: 优先梦魇虫 / 潜猎虫, 否则随机一只虫。
 //    爆炸视觉与范围沿用 FG-01 手雷 (asw_skill_grenades_radius 默认 280),
-//    对虫族 1000 伤害, 对玩家 / 陆战队员不造成任何伤害。
-NV_BOMB_INTERVAL <- 5.0;    // 轰炸间隔 (秒) —— 每次只炸一发
+//    对虫族 300 伤害, 对玩家 / 陆战队员不造成任何伤害。
+NV_BOMB_INTERVAL <- 2.0;    // 轰炸间隔 (秒) —— 每次只炸一发
 NV_BOMB_RADIUS   <- 280.0;  // 爆炸半径 (FG-01 手雷默认 grenades_radius_base)
-NV_BOMB_DMG      <- 500.0;  // 对虫族伤害 (对玩家免伤)
+NV_BOMB_DMG      <- 300.0;  // 对虫族伤害 (对玩家免伤)
 NV_BOMB_RANGE    <- 800.0;  // 只炸夜视玩家这个距离内的虫 (不再全图)
 NV_BOMB_NEAR     <- 320.0;  // 该距离内不看朝向, 一律算"较近"
 NV_BOMB_COS      <- 0.42;   // 视野锥半角约 65 度 (水平点积 >= 该值算在视野内)
@@ -569,7 +694,8 @@ PO_REGEN_PERSHOT <- {
 	asw_weapon_hornet_barrage = 15.0,
 	asw_weapon_grenades      = 15.0,   // FG-01 手雷: 15 秒/颗 (与 PO_REGEN_INTERVAL 的 75 = 15x5 同口径)
 	asw_weapon_smart_bomb    = 30.0,   // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
-	asw_weapon_laser_mines   = 20.0    // ML30 激光式跳雷: 20 秒/颗, 3 颗满匣 = 60 秒补满
+	asw_weapon_laser_mines   = 20.0,   // ML30 激光式跳雷: 20 秒/颗, 3 颗满匣 = 60 秒补满
+	asw_weapon_electrified_armor = 25.0  // V45 电力护甲: 25 秒/个 (原 PO_REGEN_INTERVAL 148 / 4 = 37 秒/个)
 };
 
 // ── IAF 电磁哨戒线圈 / ML30 激光式跳雷 ──────────────────────────
@@ -712,6 +838,7 @@ g_dormants    <- {};       // 休眠武斗虫 entindex -> { ent, awake, dmg, rag
 g_heavies      <- {};       // 重甲虫 entindex -> 实体句柄 (命中玩家按概率撞倒)
 g_antlions     <- {};       // 暗影蚁狮 entindex -> 实体句柄 (近战固定 50 / 移速 x2)
 g_antlionReveal <- {};       // 暗影蚁狮 entindex -> 显形截止时刻 (0=隐身中)
+g_fallbackSpeedAt <- 0.0;    // 兜底扫描的下次时刻 (C1 版)
 g_harvesters   <- {};       // 收割者 entindex -> 实体句柄 (接触伤害/死亡爆崽)
 g_harvCvarsSet <- false;    // 收割者全局 ConVar 是否已下发
 g_antCvarsSet  <- false;    // 暗影蚁狮全局 ConVar 是否已下发
@@ -732,6 +859,8 @@ g_sentryFire   <- {};       // 哨戒塔炮口 entindex -> 上次压缩后的 m_
 g_sentryHit    <- {};       // 虫族 entindex -> 最后一击是否来自哨戒塔 (entity_killed 据此跳过计分)
 SENTRY_POINTS_DEBUG <- false;  // 设 true: 服务器控制台打印被排除的哨戒塔击杀 (排错用)
 g_boomers      <- {};       // 精英自爆虫 entindex -> true (死亡瞬间补生成 BOOMER_EXTRA_BLOBS 只炮弹)
+g_ghostBoomers <- {};       // 幽灵自爆虫 entindex -> { ent, pos } (死亡检测 + 死亡直伤)
+g_ghostBlobs   <- {};       // 幽灵自爆虫的炮弹 entindex -> { t } (伤害钩子认归属; 15 秒后清理)
 g_boomerEnt    <- {};       // 精英自爆虫 entindex -> 实体句柄 (TickBoomerDeaths 兜底检测死亡)
 g_boomerPos    <- {};       // 精英自爆虫 entindex -> 最后一个存活位置
 // 守望者下挂能量球 (prop_combine_ball) 击杀待结算:
@@ -801,6 +930,7 @@ g_sniperBuff   <- {};       // 被 TickSniperPenetration 续过 m_flDamageBuffEn
 g_errShown <- {};   // 子系统名 -> true (同一错误只打印一次)
 g_booted   <- false;
 g_bootAt   <- 0.0;      // 开局玩法广播/购买说明的生成时刻 (0=已完成)
+g_testSleeperDone <- false;   // 测试版: 开局那只梦魇虫是否已生成
 
 // ── 任务结束清理 ──────────────────────────────────────────
 // 挑战脚本绑定在 asw_challenge_thinker 上, 换图时该实体销毁、脚本作用域重建
@@ -880,6 +1010,8 @@ function CleanupOnMissionEnd()
 	g_boomerEnt   = {};
 	g_boomerPos   = {};
 	g_boomers     = {};
+	g_ghostBoomers = {};
+	g_ghostBlobs   = {};
 	g_trackers    = {};
 	g_vipHunters  = {};
 	g_huntTarget  = {};
@@ -1021,7 +1153,7 @@ HINTS <- [
 	["哨戒塔弹药无限、射速翻倍", "Sentries have infinite ammo and double fire rate"],
 	["输入 #3 掉落哨戒塔", "Type #3 to drop a sentry gun"],
 	["使用神射手步枪可有效对付重型虫族", "The AVK-36 Marksman Rifle is effective against heavy aliens"],
-	["使用夜视镜每 5 秒呼叫一次轨道轰炸", "Night vision calls in an orbital bombardment every 5 seconds"],
+	["使用夜视镜每 2 秒呼叫一次轨道轰炸", "Night vision calls in an orbital bombardment every 2 seconds"],
 	["夜视镜轰炸效果优先针对隐身虫族和精英怪", "Night vision bombardment prioritizes cloaked aliens and elites"],
 	["守望者步枪下挂可对付超重型虫族，但也可能对友军造成致命一击", "The pulse rifle underbarrel energy ball stops super-heavy aliens, but can be lethal to friendlies"],
 	["喜欢近战？带上拳套和增强型电锯", "Prefer melee? Bring the power fists and the enhanced chainsaw"],
@@ -1087,6 +1219,9 @@ function Update()
 		Guard("objhelp", SpawnBuyHelpObjectives);
 	}
 
+	// 测试版专用: 开局若干秒后在第一个玩家前方生成 1 只休眠梦魇虫
+	try { TickTestSleeper(now); } catch (e) { ErrOnce("testsleeper", e); }
+
 	// 每一个 Tick 都单独 try/catch: VScript 里一处未捕获异常会中断整个 think,
 	// 排在它后面的子系统整帧都不执行。之前 V45 电甲 / 动力护甲免疫寄生 / X-33
 	// "全部失效"就是这么来的 —— 前面某个 Tick 抛错, 后面的全被拖死, 而且控制台
@@ -1127,6 +1262,7 @@ function Update()
 	try { TickVipSlip(now); } catch (e) { ErrOnce("vipslip", e); }
 	Guard("downed", TickDownedRule);
 	try { TickPressure(now); } catch (e) { ErrOnce("pressure", e); }
+	try { TickFallbackSpeed(now); } catch (e) { ErrOnce("fallbackspeed", e); }
 	try { TickSuperHarvester(now); } catch (e) { ErrOnce("superharv", e); }
 	try { TickSleeperSpawn(now); } catch (e) { ErrOnce("sleeperspawn", e); }
 	try { TickSleepers(now); } catch (e) { ErrOnce("sleepers", e); }
@@ -2306,7 +2442,7 @@ function TriggerVipBurst()
 		}
 		try
 		{
-			// 以"当前最大血量"为基准 x4: 开局已减半, 故爆发后 = 原生血量 x2 并补满
+			// 以"当前最大血量"为基准 x4: 开局 0.8 倍, 故爆发后 = 原生血量 x3.2 并补满
 			local newMax = (hVip.GetMaxHealth().tofloat() * VIP_BURST_HP_MULT).tointeger();
 			if (newMax < 1) { newMax = 1; }
 			hVip.SetMaxHealth(newMax);
@@ -2662,6 +2798,53 @@ function TickSleeperSpawn(now)
 	MutateSleeper(a);
 	// 红字广播: 这条提示单独走 ClientPrint, 不用 Broadcast (那条是金色)
 	ClientPrint(null, 3, TextColor(255, 0, 0) + "检测到未知虫族，攻击力：？血量：？建议：不要攻击它  Unknown alien detected, attack: ?, health: ?, advice: do not attack it");
+}
+
+// ============================================================
+//  测试版专用: 开局在前方生成 1 只休眠梦魇虫
+// ============================================================
+// 与正常刷新走同一条生成链 (asw_drone + flinchable/freezable=0 + MutateSleeper),
+// 所以血量 30000、体型 1.3、纯黑、休眠静止、累计 500 伤害惊醒等行为完全一致,
+// 只是位置固定在第一个玩家前方 TEST_SLEEPER_DIST 处, 方便直接对着它测拳套伤害。
+function TickTestSleeper(now)
+{
+	if (!TEST_SLEEPER_ENABLED || g_testSleeperDone || now < TEST_SLEEPER_AT)
+	{
+		return;
+	}
+	local pos = null;
+	local hPlayer = null;
+	while ((hPlayer = Entities.FindByClassname(hPlayer, "player")) != null)
+	{
+		local m = GetMarineOfPlayer(hPlayer);
+		if (m == null)
+		{
+			continue;
+		}
+		pos = m.GetOrigin();
+		// 玩家朝向 (m_angEyeAngles.y = 水平偏航角, 角度制), 朝前挪 200 单位
+		try
+		{
+			local ang = NetProps.GetPropVector(hPlayer, "m_angEyeAngles");
+			local rad = ang.y * 0.0174533;
+			pos.x += cos(rad) * TEST_SLEEPER_DIST;
+			pos.y += sin(rad) * TEST_SLEEPER_DIST;
+		}
+		catch (e) {}
+		break;
+	}
+	if (pos == null)
+	{
+		return;   // 还没有玩家/陆战队员, 下一帧再试
+	}
+	g_testSleeperDone = true;
+	local a = SpawnAlien("asw_drone", pos, { flinchable = "0", freezable = "0" });
+	if (a == null)
+	{
+		return;
+	}
+	MutateSleeper(a);
+	ClientPrint(null, 3, TextColor(255, 0, 0) + "【测试版】已在你前方生成 1 只休眠梦魇虫 (30000 血, 打满 500 伤害才惊醒)  [TEST] One dormant nightmare bug spawned in front of you");
 }
 
 // ============================================================
@@ -5068,8 +5251,8 @@ function RefillEscorts()
 	}
 	if (names.len() > 0)
 	{
-		BroadcastBN("护送对象掉线，其陆战队已转为 AI，重新选择新护送目标：" + JoinStrings(names, "、") + "（血量减半）",
-			"A VIP disconnected (their marine turned into AI). New escort target picked: " + JoinStrings(names, ", ") + " (half health)");
+		BroadcastBN("护送对象掉线，其陆战队已转为 AI，重新选择新护送目标：" + JoinStrings(names, "、"),
+			"A VIP disconnected (their marine turned into AI). New escort target picked: " + JoinStrings(names, ", "));
 	}
 }
 
@@ -5098,7 +5281,7 @@ function VipCount(nPlayers)
 
 // single = false: 开局点名, 按当前在场人数固定 1~2 名 (VipCount), 完全随机选人
 // single = true : 补选 (最后一名护送对象离开后), 同样按 VipCount 从剩余玩家补选;
-//                 两种路径都走同一套血量减半 (ESCORT_HP_RATIO) 与强化排除逻辑
+//                 两种路径都走同一套血量比例 (ESCORT_HP_RATIO) 与强化排除逻辑
 function PickEscort(single)
 {
 	// 单人局不点名 (TickEscort 已提前拦截, 这里再兜一层)
@@ -5165,7 +5348,7 @@ function PickEscort(single)
 		{
 			baseHp = pick.marine.GetMaxHealth();
 		}
-		// 还原用: 减半之前的真实上限 (= 原生血量 + 已应用强化增量)
+		// 还原用: 设比例之前的真实上限 (= 原生血量 + 已应用强化增量)
 		g_escorts[pick.marine].origMax = pick.marine.GetMaxHealth();
 		local newMax = (baseHp * ESCORT_HP_RATIO).tointeger();
 		if (newMax < 1)
@@ -5189,8 +5372,8 @@ function PickEscort(single)
 
 	if (single)
 	{
-		BroadcastBN("最后一名护送对象已离开，从剩余队员中补选新护送目标：" + JoinStrings(names, "、") + "（血量减半）",
-			"The last VIP left. New escort target picked from remaining players: " + JoinStrings(names, ", ") + " (half health)");
+		BroadcastBN("最后一名护送对象已离开，从剩余队员中补选新护送目标：" + JoinStrings(names, "、"),
+			"The last VIP left. New escort target picked from remaining players: " + JoinStrings(names, ", "));
 	}
 	else
 	{
@@ -5213,8 +5396,8 @@ function PickEscort(single)
 		}
 		if (IsEscort(pick.marine))
 		{
-			ReplyBN(pc, "你是 VIP，血量减半，阵亡则任务失败。",
-				"You are the VIP: half health, and your death fails the mission.");
+			ReplyBN(pc, "你是 VIP，阵亡则任务失败。",
+				"You are the VIP, and your death fails the mission.");
 		}
 		else
 		{
@@ -5232,6 +5415,8 @@ function PickEscort(single)
 // ============================================================
 function TickVipSlip(now)
 {
+	// 仅 revive 模式保留 VIP 滑倒娱乐效果, 非 revive 模式直接关闭
+	if (!ESCORT_REVIVE_MODE) { return; }
 	// 开局先上弦: 第一次滑倒也要等满 2~5 分钟, 不能开局就摔
 	if (g_slipAt <= 0)
 	{
@@ -5532,6 +5717,10 @@ function SpawnEliteDirect(t)
 	{
 		a = SpawnAlien("asw_boomer", pos);
 	}
+	else if (t == GHOST_BOOMER_TYPE)  // 幽灵自爆虫: 同底材, 独立变异
+	{
+		a = SpawnAlien("asw_boomer", pos);
+	}
 	else if (t == 5)  // 寄生虫
 	{
 		a = SpawnAlien("asw_parasite", pos);
@@ -5572,7 +5761,13 @@ function SpawnEliteDirect(t)
 	{
 		return false;
 	}
-	if (t == 5)
+	if (t == GHOST_BOOMER_TYPE)
+	{
+		// 幽灵自爆虫: 这里直接变异(无碰撞+半透明紫, 其余原版), 不进 MutateElite/g_eliteIdx
+		MutateGhostBoomer(a);
+		try { a.ChaseNearestMarine(); } catch (e) {}
+	}
+	else 	if (t == 5)
 	{
 		// 寄生虫: 保持原语义 —— 不进 g_eliteIdx, 不加变异特效, 只锁敌
 		try { a.ChaseNearestMarine(); } catch (e) {}
@@ -5734,7 +5929,7 @@ function TickMutate()
 }
 
 // 把一只虫变异为本波指定精英类型 (血量均以顶部常量为准):
-// 0 追踪虫(TRACKER_HP,速度x2,优先咬VIP) / 1 武斗虫(RED_GIANT_HP,免硬直,速度x1.5,近战伤害x1.5,撞倒玩家) /
+// 0 追踪虫(TRACKER_HP,速度x1.7,优先咬VIP) / 1 武斗虫(RED_GIANT_HP,免硬直,速度x1.4,近战伤害x1.5,撞倒玩家) /
 // 2 电甲虫(ELITE_HP) / 3 重甲虫(BLUE_GIANT_HP,体型1.5,速度x0.5,撞倒玩家) /
 // 4 泰坦自爆虫(BOOMER_HP,体型2倍,炮弹62只) / 6 潜猎虫(STALKER_HP,隐身,追杀VIP)
 function MutateElite(a, t)
@@ -5742,7 +5937,7 @@ function MutateElite(a, t)
 	g_eliteIdx[a.entindex()] <- true;
 	if (t == 0)
 	{
-		// 追踪虫: 青色 (TRACKER_TINT, 乘色把红通道清零 -> 暖橄榄变青绿) + TRACKER_HP + 移速 x2,
+		// 追踪虫: 青色 (TRACKER_TINT, 乘色把红通道清零 -> 暖橄榄变青绿) + TRACKER_HP + 移速 x1.7,
 		// 仇恨由 TickTrackers 每拍指向最近存活要员; 引擎在两次刷新之间若顺手打了别人,
 		// 伤害照常结算 (虫族对任何玩家都必须有伤害), 伤害钩子只会立刻把仇恨纠偏回要员
 		try { EntFireByHandle(a, "Color", TRACKER_TINT, 0, a, a); } catch (e) {}
@@ -5755,7 +5950,7 @@ function MutateElite(a, t)
 	}
 	else if (t == 1)
 	{
-		// 武斗虫 (原红巨爪): 红色 + 体型 1.2 + RED_GIANT_HP + 移速 x1.5 + 近战伤害 x1.5
+		// 武斗虫 (原红巨爪): 红色 + 体型 1.2 + RED_GIANT_HP + 移速 x1.4 + 近战伤害 x1.5
 		// 免硬直: 实体是由 SpawnAlien(..., {flinchable="0"}) 新建的,
 		// m_bFlinchable=False 后 ShouldStumble 直接返回 false (asw_ai_behavior_flinch.cpp:221)
 		a.SetMaxHealth(RED_GIANT_HP);
@@ -5809,7 +6004,7 @@ function MutateElite(a, t)
 	}
 	else if (t == 7)
 	{
-		// 暗影蚁狮: 血量 ANTGUARD_HP + 移速 x2 (m_flPlaybackRate 直接乘进 GetIdealSpeed)
+		// 暗影蚁狮: 血量 ANTGUARD_HP + 移速 x1.8 (C1 家族/C2 定制, m_flPlaybackRate 直接乘进 GetIdealSpeed)
 		// + 攻击固定 50 (伤害钩子按 g_antlions 改写); 体型略放大 + 青蓝染色便于辨识
 		a.SetMaxHealth(ANTGUARD_HP);
 		a.SetHealth(ANTGUARD_HP);
@@ -5877,6 +6072,11 @@ function MutateElite(a, t)
 		try { EntFireByHandle(a, "Color", MORTAR_TINT, 0, a, a); } catch (e) {}
 		g_eliteDamageMul[a.entindex()] <- { ent = a, mult = MORTAR_DMG_MULT };
 	}
+	else if (t == GHOST_BOOMER_TYPE)
+	{
+		// 幽灵自爆虫: 无碰撞(打不中) + 半透明紫, 其余全原版(伤害/血量/体型/自爆)
+		MutateGhostBoomer(a);
+	}
 	else
 	{
 		// 泰坦自爆虫 (asw_boomer 底材): 体型 2 倍, 脚踢固定 200 (OnTakeDamage 钩子按 g_eliteIdx 改写),
@@ -5889,6 +6089,8 @@ function MutateElite(a, t)
 		g_boomers[bidx] <- true;
 		g_boomerEnt[bidx] <- a;
 		g_boomerPos[bidx] <- a.GetOrigin();
+		// 自爆虫没有引擎速度 ConVar, 生成时就写好 1.4 倍 (兜底扫描重复写无害)
+		try { NetProps.SetPropFloat(a, "m_fSpeedScale", NORMAL_SPEED_FALLBACK); } catch (e) {}
 	}
 	// 强制锁敌: 引擎索敌有距离限制, 远距刷出的精英会一直发呆;
 	// 直接把仇恨指向最近的存活陆战队员 (m_hEnemy, 与追踪虫同一接口)
@@ -5992,6 +6194,28 @@ function SpawnHarvesterDeathBurst(pos, count)
 // 超级收割者产崽: 默认交还引擎 (asw_harverter_suppress_children=0, 间隔 1.0 秒), 原版节奏。
 // 引擎产仔速率受 laying_egg 动画长度 (1~2 秒) 主导, 调 spawn_interval 无法再快;
 // 要加快只能改为脚本直产 (HARVESTER_MANUAL_SPAWN = true, 按 HARVESTER_SPAWN_INT 直产)。
+// C1 版兜底: asw_boomer / asw_ranger / asw_shaman 直接继承 CASW_Inhabitable_NPC,
+// 引擎里没有对应的 speedboost ConVar, 只能按实体写 m_fSpeedScale。
+// 这三类数量很少 (自爆虫/游侠/萨满), 每 2 秒扫一遍并写一次, 开销可忽略;
+// 重复写同一个值无害, 所以不做"只写一次"的簿记 (避免 entindex 复用带来的误判)。
+// 主力虫族 (爪虫/盾虫/迫击/寄生/收割者/蚁狮守卫) 全部走 txt 的 *_speedboost,
+// 生成时就由引擎自己算好, 与本函数无关。
+function TickFallbackSpeed(now)
+{
+	if (now < g_fallbackSpeedAt) { return; }
+	g_fallbackSpeedAt = now + 2.0;
+
+	foreach (cls in FALLBACK_SPEED_CLASSES)
+	{
+		local a = null;
+		while ((a = Entities.FindByClassname(a, cls)) != null)
+		{
+			if (a == null || !a.IsValid() || a.GetHealth() <= 0) { continue; }
+			try { NetProps.SetPropFloat(a, "m_fSpeedScale", NORMAL_SPEED_FALLBACK); } catch (e) {}
+		}
+	}
+}
+
 function TickSuperHarvester(now)
 {
 	if (g_escortDone) { return; }
@@ -6129,6 +6353,47 @@ function SpawnBoomerExtraBlobs(pos, owner)
 // 句柄失效或血量归零即视为死亡, 在最后存活位置补炮弹
 function TickBoomerDeaths()
 {
+	// 幽灵虫炮弹登记清理: 引信 3 秒 (asw_boomer_blob_fuse), 留 15 秒足够;
+	// 之后 entindex 可能被引擎回收给别的实体, 留着会误判归属。
+	if (g_ghostBlobs.len() > 0)
+	{
+		local bgone = [];
+		foreach (bidx, brec in g_ghostBlobs)
+		{
+			if (Time() - brec.t > 15.0) { bgone.append(bidx); }
+		}
+		foreach (bidx in bgone) { delete g_ghostBlobs[bidx]; }
+	}
+	// ── 幽灵自爆虫: 死亡瞬间对范围内玩家补少量直伤 ──
+	// 原版死亡无直伤 (只喷 blob); 这里按用户决定保留 GHOST_BOOMER_DAMAGE 点保底伤害。
+	// inflictor=null 绕开动力护甲的"防小爆虫"blob 免伤, 但仍走正常护甲减伤。
+	if (g_ghostBoomers.len() > 0)
+	{
+		local ggone = [];
+		foreach (gidx, grec in g_ghostBoomers)
+		{
+			if (grec.ent != null && grec.ent.IsValid() && grec.ent.GetHealth() > 0)
+			{
+				grec.pos = grec.ent.GetOrigin();
+				continue;
+			}
+			// 死亡: 正常路径已由 entity_killed 事件处理 (炮弹归零 + 直伤);
+			// 这里只做兜底 (事件没触发时), damageDone 保证不重复结算。
+			if (!grec.damageDone)
+			{
+				grec.damageDone = true;
+				grec.deadAt = Time();
+				local gpos = (grec.pos != null) ? grec.pos : Vector(0, 0, 0);
+				try { GhostBoomerMarkBlobs(gpos); } catch (eg) {}
+				ApplyGhostBoomerDamage(gpos, null);
+			}
+			else if (Time() - grec.deadAt > 4.0)
+			{
+				ggone.append(gidx);
+			}
+		}
+		foreach (gidx in ggone) { delete g_ghostBoomers[gidx]; }
+	}
 	if (g_boomerEnt.len() < 1)
 	{
 		return;
@@ -6402,7 +6667,7 @@ function TickMeleeTables(now)
 		}
 	}
 
-	// 暗影蚁狮: m_flPlaybackRate 会被逐段动作重写, 每 0.5 秒补写一次 2 倍速;
+	// 暗影蚁狮: m_flPlaybackRate 会被逐段动作重写, 每 0.5 秒补写一次定制倍率 (C1 家族/C2 = 1.8);
 	// 同时清理已死亡 / 失效句柄
 	local delA = [];
 	foreach (idx, a in g_antlions)
@@ -6447,10 +6712,10 @@ function TickMeleeTables(now)
 // ① 破隐身: 全队任意一人开着夜视镜 -> 服务器端把所有梦魇虫/潜猎虫渲染回正常,
 //    关掉 (或电量耗尽自动关) 立刻恢复。渲染是服务器状态, 恢复后所有人都看得见,
 //    正好实现"对全队都无效"。
-// ② 轰炸: 每 NV_BOMB_INTERVAL(5) 秒一发, **不再全图** —— 只在夜视玩家的视野锥
+// ② 轰炸: 每 NV_BOMB_INTERVAL(2) 秒一发, **不再全图** —— 只在夜视玩家的视野锥
 //    (水平半角约 65 度) 或近身 NV_BOMB_NEAR(320) 内挑目标, 且总距离不超过
 //    NV_BOMB_RANGE(800)。优先级: 隐身虫 (梦魇虫/潜猎虫) > 血量高 > 距离近。
-//    爆炸半径沿用 FG-01 手雷 (280), 对虫族 NV_BOMB_DMG(500), 只遍历虫族白名单,
+//    爆炸半径沿用 FG-01 手雷 (280), 对虫族 NV_BOMB_DMG(300), 只遍历虫族白名单,
 //    玩家/陆战队员天然免伤。
 // 是否"开着"读 SendPropBool m_bVisionActive (asw_weapon_night_vision.cpp:26 / :33)。
 g_nvCacheAt <- 0.0;      // NightVisionOn 的缓存时刻 (多处每帧调用, 0.1s 内复用结果)
@@ -6559,7 +6824,7 @@ function IsInvisAlien(e)
 }
 
 // 夜视轰炸的"休眠保护": 尚未触发攻击行为的梦魇虫 / 休眠武斗虫,
-// 既不能被选为目标, 也不能被爆炸的范围伤害波及 (500 伤害会直接打醒它们,
+// 既不能被选为目标, 也不能被爆炸的范围伤害波及 (300 伤害会直接打醒它们,
 // 跳过"累计伤害唤醒 -> 原地发怒"的机关)。唤醒后 awake=true 才解除保护。
 function NightVisionBombSkip(e)
 {
@@ -7303,6 +7568,45 @@ function OnGameEvent_entity_killed(params)
 		return;
 	}
 
+	// ── 精英标记清理: entindex 会被新刷的虫复用 ──
+	// g_eliteIdx 只在 OnMissionStart 整表清空, 精英死后 idx 永久残留;
+	// 引擎把该 idx 分配给新的普通自爆虫后, 它的脚踢会命中 BOOMER_MELEE_DMG(200)
+	// 分支 (条件 bidx in g_eliteIdx) 把满血 VIP 一脚踢死。这里按击杀事件的
+	// 数值 idx 立即注销, 不依赖已失效的实体句柄。
+	local killedIdx = params["entindex_killed"];
+	try { if (killedIdx in g_eliteIdx) { delete g_eliteIdx[killedIdx]; } } catch (e) {}
+
+	// ── 幽灵自爆虫死亡: 炮弹伤害归零 + 死亡瞬间脚本直伤 ──
+	// 引擎顺序 (asw_boomer.cpp:180-181): Event_Killed 里先 SendBehaviorEvent(EXPLODE)
+	// 把炮弹建好, 再 BaseClass::Event_Killed -> SendOnKilledGameEvent
+	// (basecombatcharacter.cpp:1476) 才发 entity_killed, 最后才 UTIL_Remove 本体。
+	// 所以这个事件是"炮弹已存在、本体还在"的唯一窗口, 能靠 GetOwner 精确认领炮弹。
+	try
+	{
+		local gk = params["entindex_killed"];
+		if (gk in g_ghostBoomers)
+		{
+			local grec = g_ghostBoomers[gk];
+			local gpos = (grec.pos != null) ? grec.pos : Vector(0, 0, 0);
+			local nb = 0;
+			try { nb = GhostBoomerMarkBlobs(gpos); } catch (eg) {}
+			if (!grec.damageDone)
+			{
+				grec.damageDone = true;
+				grec.deadAt = Time();
+				local hv = null;
+				try { hv = EntIndexToHScript(gk); } catch (eh) { hv = null; }
+				ApplyGhostBoomerDamage(gpos, hv);
+			}
+			// 立即注销表项: 本体马上被 UTIL_Remove, entindex 会被新虫复用;
+			// 留着 4 秒会把新刷的**普通**自爆虫误认成幽灵虫 (它的炮弹会被误归零)。
+			// 死亡结算 (炮弹归零 + 脚本直伤) 已在本事件里当场做完, 不再需要保留。
+			try { delete g_ghostBoomers[gk]; } catch (e3) {}
+			try { printl("[幽灵自爆虫] idx=" + gk + " 死亡: 登记炮弹 " + nb + " 只 (伤害原版), 脚本直伤 " + GHOST_BOOMER_DAMAGE); } catch (e2) {}
+		}
+	}
+	catch (e) {}
+
 	local victim = EntIndexToHScript(params["entindex_killed"]);
 	if (victim == null || !victim.IsValid())
 	{
@@ -7607,6 +7911,31 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	{
 		return damage;
 	}
+	// ── 诊断: 落到玩家身上的爆炸伤害一律打印来源 ──
+	// 用来实机核对"幽灵自爆虫爆炸瞬间掉 40 多血"到底来自哪条路径:
+	//   inflictor=asw_boomer_blob -> 引擎炮弹 (asw_boomer_blob.cpp:315)
+	//   inflictor=asw_boomer      -> 爆虫本体的自爆半径伤害 (仅 suicide 类型, 原版 boomer 不用)
+	//   inflictor=null/其它       -> 脚本直伤 (TakeDamage(20, DMG_BLAST, ...))
+	// 只在伤害 >= 20 时打印, 不刷屏。
+	// DMG_BLAST = 64 (爆炸) / DMG_ACID = 1048576 (酸液: defanged parasite 的接触伤害就是它)
+	// 注意位值: 32 = 1<<5 = DMG_FALL (坠落), 不是酸液 (shareddefs.h:340-370)
+	if (((damageType & 64) != 0) || ((damageType & 1048576) != 0))
+	{
+		try
+		{
+			local dvcls = "";
+			try { dvcls = victim.GetClassname(); } catch (e0) { dvcls = ""; }
+			if (dvcls == "asw_marine" && damage >= 20.0)
+			{
+				local dicls = "null", dacls = "null";
+				try { if (inflictor != null && inflictor.IsValid()) { dicls = inflictor.GetClassname(); } } catch (e1) {}
+				try { if (attacker != null && attacker.IsValid()) { dacls = attacker.GetClassname(); } } catch (e2) {}
+				printl("[伤害诊断] victim=" + victim.entindex() + " dmg=" + damage + " dtype=" + damageType
+					+ " inflictor=" + dicls + " attacker=" + dacls);
+			}
+		}
+		catch (e3) {}
+	}
 	// 火焰免疫: 烈焰爪虫 / 武斗虫 / 休眠武斗虫 / 暗影蚁狮 / 梦魇虫。
 	// DMG_BURN=8, DMG_PLASMA=16777216。
 	// 必须早于下面的攻击者专属提前 return, 否则部分火焰伤害会绕过免疫。
@@ -7723,6 +8052,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	//  ① 它攻击: 惊醒后对玩家固定 SLEEPER_MARINE_DMG(100), 对门/其它目标 SLEEPER_ATTACK_POWER(100);
 	//     未惊醒时理论上不会攻击 (每帧清仇恨), 这里兜底把伤害归零。
 	//  ② 玩家打它: 累计伤害 >= SLEEPER_WAKE_DMG(500) -> 惊醒 + 红字广播。
+	//     (累计已移到本函数末尾 return 之前, 用放大后的最终伤害累计)
 	try
 	{
 		if (attacker != null && attacker.IsValid())
@@ -7743,16 +8073,6 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 			if (saidx in g_sleeperMinions)
 			{
 				return FinishDamage(victim, attacker, SLEEPER_MINION_DMG);
-			}
-		}
-		local svidx = victim.entindex();
-		if (svidx in g_sleepers && !g_sleepers[svidx].awake)
-		{
-			local total = g_sleepers[svidx].dmg + damage;
-			g_sleepers[svidx].dmg = total;
-			if (total >= SLEEPER_WAKE_DMG)
-			{
-				WakeSleeper(g_sleepers[svidx], Time());
 			}
 		}
 	}
@@ -7816,6 +8136,13 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		if ((vidx2 in g_shockArmor) && Time() < g_shockArmor[vidx2])
 		{
 			armorMul = armorMul * SHOCK_ARMOR_DMG_SCALE;
+			// V45 激活期间对电甲虫完全免疫 (电甲虫 = g_zappers 里登记的电击精英, 底材 asw_drone)
+			if (attacker != null && attacker.IsValid())
+			{
+				local zidx = -1;
+				try { zidx = attacker.entindex(); } catch (e) { zidx = -1; }
+				if (zidx >= 0 && (zidx in g_zappers)) { return 0.0; }
+			}
 		}
 	}
 
@@ -7844,18 +8171,47 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 			}
 			catch (e) {}
 		}
+		// L3a 重型护甲: 免疫收割者的崽 (asw_parasite_defanged) 的酸液接触伤害。
+		// 它的接触伤害是 DMG_ACID = 1<<20 = 1048576 (shareddefs.h:365;
+		// asw_parasite.cpp:1014 CalcDamageInfo 设的), 基准 asw_parasite_defanged_damage
+		// (脚本已设为 30) x 难度系数, 一口 30~78 (brutal 3 人局 72)。
+		// 它不是近战 -> 引擎的被动电甲 (只认 DMG_SLASH|DMG_CLUB, asw_marine.cpp:1559)
+		// 那套 25% 减伤 + 反伤 20 完全不吃, 脚本的"3 次半伤"也挡不住高难度的一口,
+		// 所以这里对穿 L3a 的队员直接归零 (与火焰/寄生/毒气/小爆虫同一套免伤规则)。
+		if (!immune && (damageType & 1048576) != 0)
+		{
+			try
+			{
+				local acidSrc = "";
+				if (inflictor != null && inflictor.IsValid()) { acidSrc = inflictor.GetClassname(); }
+				if (acidSrc == "" && attacker != null && attacker.IsValid()) { acidSrc = attacker.GetClassname(); }
+				if (acidSrc == "asw_parasite_defanged") { immune = true; }
+			}
+			catch (e) {}
+		}
+
 		// 防小爆虫: 爆虫炮弹 (asw_boomer_blob) 的半径爆炸对穿甲队员完全免伤。
 		// 引擎里没有任何"电甲挡炮弹"的判定, 旧提示里的这条其实是靠电甲 20 点反伤 + 击退
 		// 把爆虫推开来实现的; 电甲字段不再续期后, 改为按爆炸来源直接免伤 (更稳, 且无电弧)。
 		// DMG_BLAST = 1<<6 = 64 (shareddefs.h:349); 爆炸的 attacker 是爆虫本体,
 		// inflictor 才是炮弹 (asw_boomer_blob.cpp:315 CTakeDamageInfo(this, m_hFirer, ...))。
+		// 例外: 幽灵自爆虫的炮弹不吃这条免伤 (伤害保持原版, 穿甲按 armorMul 减半)。
 		if (!immune && (damageType & 64) != 0)
 		{
 			try
 			{
 				if (inflictor != null && inflictor.IsValid() && inflictor.GetClassname() == "asw_boomer_blob")
 				{
-					immune = true;
+					// 幽灵自爆虫的炮弹: 伤害保持原版 (穿甲按 armorMul 减半, 不额外免伤)
+					// 归属靠炮弹自己的 entindex (爆炸瞬间炮弹实体还活着, 认得准;
+					// 靠 attacker 认不准 —— 母体已被 UTIL_Remove, 句柄失效)。
+					local isGhostBlob = false;
+					try { isGhostBlob = (inflictor.entindex() in g_ghostBlobs); } catch (eg) {}
+					if (!isGhostBlob)
+					{
+						// 普通自爆虫炮弹: 穿动力护甲的队员完全免伤 (原设计)
+						immune = true;
+					}
 				}
 			}
 			catch (e) {}
@@ -8114,7 +8470,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 
 	// 增强武器伤害 (仅购买/空投掉落的标记武器生效, 与原插件"仅掉落枪增强"一致):
 	// 增强电锯 x10。守望者脉冲步枪不在这里处理: 它的基础伤害统一由挑战 convar
-	// rd_ar2_dmg_base=88 抬高 (见 asrd_points_c3.txt), 这样对虫子/虫卵/门 都是同一个值
+	// rd_ar2_dmg_base=200 抬高 (见 asrd_points_c3.txt), 这样对虫子/虫卵/门 都是同一个值
 	if (weapon != null && weapon.IsValid() && (weapon.entindex() in g_tintWpn))
 	{
 		local wcls = weapon.GetClassname();
@@ -8212,6 +8568,23 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	catch (e) {}
 
 	// 哨戒塔伤害不折算积分 (哨戒塔消耗靠购买时的积分, 击杀也不给分, 见 IsPlayerSource)
+
+	// 梦魇虫唤醒累计: 放在所有武器伤害放大 (增强电锯 x10 / 近战强化) 之后、最终 return 之前,
+	// 用放大后的最终伤害累计, 保证打满 SLEEPER_WAKE_DMG(500) 就醒。sleeper 非 marine, armorMul=1。
+	try
+	{
+		local svidx = victim.entindex();
+		if (svidx in g_sleepers && !g_sleepers[svidx].awake)
+		{
+			local total = g_sleepers[svidx].dmg + damage;
+			g_sleepers[svidx].dmg = total;
+			if (total >= SLEEPER_WAKE_DMG)
+			{
+				WakeSleeper(g_sleepers[svidx], Time());
+			}
+		}
+	}
+	catch (e) {}
 
 	return damage * armorMul;
 }

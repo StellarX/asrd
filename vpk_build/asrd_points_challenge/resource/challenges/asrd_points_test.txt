@@ -1,46 +1,44 @@
 "CHALLENGE"
 {
-	"name"	"EscortVIP C3 WB Revive"
-	"description"	"护送要员：随机多名要员，要员血量减半，保镖全灭后要员当前最大血量×4并补满，倒地流血可被救援，任意要员阵亡则任务失败；非护送队员倒地直接阵亡。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C3 刷怪量。 EscortVIP: random VIPs with half health (4x current max HP and full heal when all escorts fall); a downed VIP bleeds out and can be revived, and if any VIP dies the mission fails. Non-VIP marines die instantly when downed. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C3 spawn rate."
+	"name"	"EscortVIP Test (Fist Damage)"
+	"description"	"测试版：基于 C1。任务开始 8 秒后会在第一个玩家前方约 200 单位生成 1 只休眠状态的梦魇虫（30000 血、体型 1.3、纯黑、静止不动，打满 500 伤害才惊醒），用来实测拳套 / 近战伤害。其余规则与 C1 完全一致。 TEST build based on C1: 8 seconds after the mission starts, one dormant nightmare bug (30000 HP) is spawned about 200 units in front of the first player for measuring fist / melee damage. All other rules are identical to C1."
 	"icon"	"vgui/challenges/asrd_points"
 
 	"convars"
 	{
-		// 刷怪量与 Laidback Potato C3 保持一致 (carnage 区块 + director 时间)
-		"rd_carnage_scale"		"3"
+		// ── C1: 原版出怪量 (猛攻波 15~30 秒) ──
+		// carnage 压回 1; C3 那套 director 节奏覆盖去掉, 只把猛攻波间隔收紧到 15~30 秒
+		//   (引擎默认 45~65), peak 1~3 / relaxed 25~40 保持引擎默认, 也不额外预刷虫。
+		// 保留 horde/wanderer 强制开启 (否则 AS 战役图默认没有虫潮), 保留刷怪距离 1200~2000
+		// (这是"在哪刷"而不是"刷多少", 用来让精英波在玩家视野外出现)。
+		"rd_carnage_scale"		"1"
 		"rd_prespawn_scale"		"0"
-		"rm_prespawn_num_shieldbugs"	"5"
-		"rm_prespawn_num_rangers"	"10"
-		"rm_prespawn_num_mortars"	"10"
+		"rm_prespawn_num_shieldbugs"	"0"
+		"rm_prespawn_num_rangers"	"0"
+		"rm_prespawn_num_mortars"	"0"
 		"rm_prespawn_num_biomass"	"0"
-		"rm_prespawn_num_boomers"	"5"
-		"rm_prespawn_num_uber_drones"	"15"
-		"rd_horde_two_sided"		"1"
+		"rm_prespawn_num_boomers"	"0"
+		"rm_prespawn_num_uber_drones"	"0"
 		"asw_horde_override"		"1"
-		// 引擎 horde 刷怪距离: 离最近 marine 的距离区间 [min, max], 精英波也走此规则
-		// 见 asw_spawn_manager.cpp:37-38 / :561。min 必须 < max, 否则无任何合法节点、刷不出怪
-		// 推远到 1200~2000: 让精英波在玩家视野外生成, 区间宽度保持 800 (原 800~1500)
 		"asw_horde_min_distance"	"1200"
 		"asw_horde_max_distance"	"2000"
 		"asw_wanderer_override"		"1"
-		// ── 移速基线锁回原版 1.0 ──
+		// 猛攻波间隔: 引擎默认 45~65 秒 -> 收紧到 15~30 秒
+		"asw_horde_interval_min"	"15"
+		"asw_horde_interval_max"	"30"
+		// ── C1 Faster Hordes: 普通怪移速 x1.4 ──
 		// 引擎 GetIdealSpeed 的基数 (drone/shieldbug/mortarbug/parasite/harvester 各自乘它,
 		// 蚁狮守卫读 asw_shieldbug_speedboost), 在生成阶段就参与计算, 无需脚本逐帧改实体。
-		"asw_drone_speedboost"	"1.0"
-		"asw_shieldbug_speedboost"	"1.0"
-		"asw_mortarbug_speedboost"	"1.0"
-		"asw_parasite_speedboost"	"1.0"
-		"asw_harvester_speedboost"	"1.0"
-		"asw_director_peak_min_time"	"2"
-		"asw_director_peak_max_time"	"4"
-		"asw_horde_interval_min"	"15"
-		"asw_horde_interval_max"	"60"
-		"asw_director_relaxed_min_time"	"10"
-		"asw_director_relaxed_max_time"	"30"
+		"asw_drone_speedboost"	"1.4"
+		"asw_shieldbug_speedboost"	"1.4"
+		"asw_mortarbug_speedboost"	"1.4"
+		"asw_parasite_speedboost"	"1.4"
+		"asw_harvester_speedboost"	"1.4"
+
 		"asw_adjust_difficulty_by_number_of_marines"	"1"
 
-		// 护送: 倒地机制必须开启 (仅 VIP 倒地由脚本补刀逻辑实现)
-		"rd_allow_revive"		"1"
+		// 护送: 无倒地状态 (玩家血量归零直接阵亡, 要员阵亡即任务失败)
+		"rd_allow_revive"		"0"
 
 		// 强化护甲: 引擎减伤设中性 (scale=1/每层值=0), 减伤与扣层由挑战脚本接管:
 		// 有层实受 20%, 0 层实受 100%; 火焰/寄生免疫与层数无关
@@ -124,11 +122,11 @@
 		// (asw_weapon_shared.cpp:1452-1465), 该值直接写进子弹伤害, 对门 / asw_egg 等
 		// 非 CBaseCombatCharacter 目标同样生效 (伤害钩子 OnTakeDamage_Alive_Any 只挂
 		// CBaseCombatCharacter, 见 basecombatcharacter.cpp:2304, 所以钩子改不到了门的伤害)
-		// 88 (原 100, 本次下调)。sk_plr_dmg_ar2 仅作玩家实体开火时的回退值保留。
+		// 200 (原 88, 本次上调)。sk_plr_dmg_ar2 仅作玩家实体开火时的回退值保留。
 		// 精度子技能 AMSC_ACCURACY_AR2_DMG 默认 base=0 / step=2 (asw_marine_skills.cpp:255),
-		// 满级会 +10 浮动; 写死 0/0 保证单发恒定 88。
-		"rd_ar2_dmg_base"	"88"
-		"sk_plr_dmg_ar2"	"88"
+		// 满级会 +10 浮动; 写死 0/0 保证单发恒定 200。
+		"rd_ar2_dmg_base"	"200"
+		"sk_plr_dmg_ar2"	"200"
 		"asw_skill_accuracy_ar2_dmg_base"	"0"
 		"asw_skill_accuracy_ar2_dmg_step"	"0"
 
@@ -215,11 +213,11 @@
 		// 起爆时按该值 RadiusDamage (:254-256)。
 		"rd_laser_mine_dmg"			"3000"
 
-		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 30 秒 ──
+		// ── 夜视镜 (asw_weapon_night_vision) 持续时长 60 秒 ──
 		// m_flPower 的上限就是 asw_night_vision_duration (asw_weapon_night_vision.cpp:61/:176),
-		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 30 秒。
+		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 60 秒。
 		// 解禁见 rd_weapons_extra_allowed (15 = 夜视 已从黑名单移除)。
-		"asw_night_vision_duration"		"30"
+		"asw_night_vision_duration"		"40"
 
 		// ── PS50 斗牛犬手枪 (asw_weapon_deagle) 伤害 ──
 		// 单发 300: asw_weapon_deagle_shared.cpp:103-106 重写 GetWeaponBaseDamageOverride()
