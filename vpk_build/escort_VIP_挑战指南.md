@@ -1,8 +1,8 @@
 # EscortVIP 挑战指南
 
-> 适用版本：`asrd_points_challenge.vpk` 内全部 7 个 EscortVIP 挑战版本。
+> 适用版本：`asrd_points_challenge.vpk` 内全部 5 个 EscortVIP 挑战版本。
 > 线上版（掘金）：https://juejin.cn/spost/7707116602840924223
-> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3_hordes.nut` 为基准）、七份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。七套脚本共用同一套逻辑，差异只在常量、注释头与四个开关：**精英波间隔**（`C3 WB Hordes` / `C3 WB Hordes Revive` / `C3 WB Faster Hordes` / C2 全系 为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（`C3 WB Hordes Revive` 把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地保镖可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（C2 全系与 `C3 WB Faster Hordes` 整体 ×1.4；`C2 Elite WB Hordes` 与 RNG6 版则把普通异形移速对齐官方 ASBI，见 5.5）；**精英倍率**（C2 三只精英单独调低，见 5.5）。梦魇虫（见 4.9）在七个版本里逻辑相同。
+> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3_hordes.nut` 为基准）、五份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。五套脚本共用同一套逻辑，差异只在常量、注释头与四个开关：**精英波间隔**（现存 4 个正式版均为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（`C3 WB Hordes Revive` 把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地保镖可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C2 Elite WB Hordes` 与 RNG6 版把普通异形移速对齐官方 ASBI，见 5.5；C3 两版保持引擎默认 1.0）；**精英倍率**（C2 三只精英单独调低，见 5.5）。梦魇虫（见 4.9）在五个版本里逻辑相同。
 
 ---
 
@@ -18,28 +18,25 @@
 |---|---|---|---|
 | **C2 / C3** | 刷怪量档位（`rd_carnage_scale`） | C2 = 每个 spawner 出怪量 ×2；C3 = ×3。只影响引擎原生 horde 的数量，不影响脚本精英波 | C2 全系 / C3 全系 |
 | **WB** | Weapons Balancing（武器平衡） | 全局：弱武器伤害上调（步枪/霰弹/手枪等），强化道具数值；所有版本共有 | 全部（除 Test） |
-| **Faster** | 普通怪移速整体加快 | 5 个引擎 `*_speedboost` ConVar 写成 **1.4**，生成时就参与 `GetIdealSpeed()`，不逐帧扫实体 | C2 / C3 Faster Hordes |
-| **Hordes** | 精英波高频 | 精英波间隔从基准 **20~40 秒**收紧到 **10~15 秒**（任务节点期间都加速到 5 秒）。**当前保留的 7 个版本全部是 Hordes 档**，所以这个后缀已不再区分版本 | 全部（除 Test） |
+| **Hordes** | 精英波高频 | 精英波间隔从基准 **20~40 秒**收紧到 **10~15 秒**（任务节点期间都加速到 5 秒）。**当前保留的正式版本全部是 Hordes 档**，所以这个后缀已不再区分版本 | 全部（除 Test） |
 | **Elite** | 普通异形按 ASBI 精英难度对齐 | 普通怪移速/攻击力对齐官方 ASBI（`ASBI_SPEED_ONLY` / `ASBI_NORMAL_DAMAGE`），不是"多刷精英"；另带独有的寄生爪虫波次（见 5.5 / 4.17） | C2 Elite / RNG6 C2 Elite |
 | **Revive** | 倒地可扶起 | `ESCORT_REVIVE_MODE true` + `rd_allow_revive 1`：VIP/保镖倒地后流血期间队友可扶起，不再立即补刀阵亡（见 2.3） | C3 Hordes Revive |
 | **RNG6** | 叠加 RNG6 三项随机特性 | 开局随机散布物件/虫群、概率封路、运行时随机小潮（详见 `RNG6_随机特性分析.md`） | RNG6 C2 Elite |
 
-**组合示例**：`EscortVIP C2 Elite WB Hordes` = C2 刷怪量 ×2 + 武器平衡 + 精英波 10~15 秒 + 普通怪对齐 ASBI（不是只刷精英）；`EscortVIP C3 WB Faster Hordes` = C3 刷怪量 ×3 + 武器平衡 + 精英波 10~15 秒 + 普通怪移速 ×1.4。
+**组合示例**：`EscortVIP C2 Elite WB Hordes` = C2 刷怪量 ×2 + 武器平衡 + 精英波 10~15 秒 + 普通怪对齐 ASBI（不是只刷精英）；`EscortVIP C3 WB Hordes Revive` = C3 刷怪量 ×3 + 武器平衡 + 精英波 10~15 秒 + 倒地可扶起。
 
-> 注意：**Elite 与 Faster 互斥** —— Faster 是整体 ×1.4 抬速，Elite 是只把普通异形对齐 ASBI（爪虫 1.9 倍 + 加速度 10，盾虫/迫击/收割者回原版 1.0），两者不会同时出现在一个版本里。
+> 注：原 `C2 WB Fast Hordes` / `C3 WB Fast Hordes`（普通怪整体移速 ×1.4）两个版本已于 2026-11-19 从包中移除；现存版本里只有 Elite 系会调整普通怪移速（爪虫 1.9 倍 + 加速度 10，盾虫/迫击/收割者回原版 1.0）。
 
 | 版本 | 刷怪量 | 倒地机制 | 说明 |
 |---|---|---|---|
-| EscortVIP C2 WB Faster Hordes | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **出怪量 ×2 + 精英高刷**：猛攻波 15~30 秒、精英波 10~15 秒（任务节点 5 秒）、普通怪移速 ×1.4（5 个 speedboost ConVar 全局下发）、不额外预刷虫；追踪 1.7 / 武斗 1.4 / 暗影蚁狮 1.8 定制倍率（与 1.4 基数相乘后实际 2.38 / 1.96 / 2.52） |
 | EscortVIP C2 Elite WB Hordes | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **以 C2 为底，把普通异形（不含精英）移速与攻击力对齐官方 ASBI**：爪虫/寄生虫实际 1.9 倍 + 加速度 10；盾虫/炮浆虫/收割者 speedboost 回到 1.0；普通异形近战伤害补回人数难度下调差额；刷怪距离 800/1500、director relaxed 10~30 秒；独有第 13 种波次「寄生爪虫」（见 5.6 / 4.17） |
 | **EscortVIP RNG6 C2 Elite WB Hordes** | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **在 C2 Elite 基础上叠加 RNG6 三项随机特性**：开局一次性随机散布（爆桶 / 辐射桶 / 木箱 / 纸箱 / 岩石 / 虫群 / 火 / 蛋 / 生物质）、地图固定坐标 60% 概率封路 + 全图 30% 门上锁、每 20~45 秒 `asw_alien_horde 7` + 2088 复合 11 类随机小潮（drone 小潮关闭）。峰值虫量明显更高 |
 | EscortVIP C3 WB Hordes | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | C3 标准虫量，精英波间隔 10~15 秒 |
 | EscortVIP C3 WB Hordes Revive | `rd_carnage_scale 3` | 开启（`rd_allow_revive 1`） | C3 标准虫量，精英波 10~15 秒，倒地保镖可被扶起 |
-| EscortVIP C3 WB Faster Hordes | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | C3 高刷版：整套 C3 刷怪区块（`rd_carnage_scale 3`、开局预刷 5/10/10/0/5/15、`rd_horde_two_sided 1`、猛攻波 15~60 秒、director peak 2~4 / relaxed 10~30）+ 精英波 10~15 秒 + 普通怪移速 ×1.4 + 定制精英倍率 |
 | EscortVIP Test (Fist Damage) | — | — | 拳套伤害测试版 |
 核心循环：**击杀虫族 → 全队共享积分 → 用积分买强化/火力 → 保住护送目标走完关卡**。
 
-七个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行。
+五个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行。
 
 ### 消息语言（中英双语）
 
@@ -65,11 +62,15 @@
   - **9 人及以上局：2 名**。
 - 开局时统计的就是总玩家数；若中途有人阵亡后重新点名，按当时存活人数重算（规则同上）。
 - **补选**：护送对象离开服务器导致名单清空时，从剩余存活玩家中按同一规则补选（2~8 人补 1 名、9 人及以上补 2 名），同样按同一套规则设定血量。
+- **强化战士（新增）**：开局点名 VIP 的同时，在**剩余人员（非 VIP）**中随机指定 1 名「强化战士」，血量原生 **2 倍**、移速与特效对齐 VIP 爆发后（见 2.7）。
+  - 单人局不指定；2 人局 = 1 VIP + 1 强化战士；3 人及以上从剩余人员随机 1 名。
+  - 只在**开局点名**时指定一次，补选或中途加入不会重选。
 - **点名后私聊**：选完 VIP 后按身份单独通知每位玩家（除全体广播外）——
   - VIP 收到：`你是 VIP，阵亡则任务失败。`
-  - 非 VIP 收到：`你是护送人员，护送VIP到达终点`
+  - 强化战士收到：`你是强化战士，属性与特效同 VIP 爆发后一致，协助护送 VIP`
+  - 其他非 VIP 收到：`你是护送人员，护送VIP到达终点`
   - 补选时同样按新名单重新通知。
-- **辨识特效（全 7 个版本，所有玩家可见）**：VIP 使用游戏原生粒子，普通护送状态为
+- **辨识特效（全 5 个版本，所有玩家可见）**：VIP 使用游戏原生粒子，普通护送状态为
   `powerup_increased_speed`，保镖全灭触发 VIP 爆发后切换为 `mortar_explosion_ground_flash`。
   两款都按原生默认尺寸派发，不再使用自定义 PCF、CP1 或候选轮换。
   - 实现走 `hVip.DispatchParticleEffect(name)`，粒子绑定 VIP 实体；每 **0.5 秒**先停止同名旧实例再补发，
@@ -83,7 +84,7 @@
 
 - 最大血量 = **原生血量 × 0.8**（`ESCORT_HP_RATIO 0.8`）。原生血量 = 点名时的最大血量减去已应用的强化增量
   （每级 `POWER_HP_STEP` 10 点），所以 100 血的队员当 VIP 就是 **80 血**；VIP 也不吃强化加成。
-  保镖全灭后的 ×4 爆发见 2.6（爆发后 = 原生血量 × 3.2）。
+  保镖全灭后的爆发见 2.6（爆发后 = 原生血量 × 2）。
 - 移速 = **本人原生移速的 0.8 倍**（`VIP_SLOW_SPEED 0.8`）：比谁都慢，逼保镖回头护驾。
   `m_fSpeedScale` 只是 `MaxSpeed()` 的乘数（`asw_marine_shared.cpp:355`：本人敏捷技能移速 × `m_fSpeedScale`），
   所以 0.8 是「该角色**自己**移速的 0.8 倍」——各角色、各人的敏捷技能点差异都按比例原样保留，
@@ -121,7 +122,7 @@
 - **中途掉到 1 人**：老玩家陆续退出到只剩一人时，脚本会当场撤销护送模式——
   - 若剩下的这位原本是 VIP，**最大血量还原为点名前的值**，当前血量按百分比折算（满血仍然是满血）；
   - 名单清空，HUD 的护送行消失，追踪虫/潜猎虫不再强制追杀 VIP（退回普通索敌）。
-- **精英波照常刷**：单人模式下没有 VIP，但精英波（默认 20~40 秒一波；`Hordes` 系列与 `C2 Faster Hordes` 为 10~15 秒）、任务节点 5 秒加速、波次广播全部保留；追踪虫/潜猎虫没有要员可追，退回普通索敌（伤害仍为强化后的数值）。梦魇虫的独立刷新（120~240 秒随机）也照常（只受任务结束标志 `g_escortDone` 约束）。
+- **精英波照常刷**：单人模式下没有 VIP，但精英波（现存版本均为 10~15 秒）、任务节点 5 秒加速、波次广播全部保留；追踪虫/潜猎虫没有要员可追，退回普通索敌（伤害仍为强化后的数值）。梦魇虫的独立刷新（120~240 秒随机）也照常（只受任务结束标志 `g_escortDone` 约束）。
 - **又有人加入（回到 2 人以上）**：重新走一次开局点名并广播，规则同 2.1。
 - 判定依据是**"正在游戏"的玩家数量**（占有 marine 席位 `asw_marine_resource.m_Commander`、或正控制着 `m_hMarine` 的玩家），与是否阵亡、是否倒地无关。
 - **中途连入的旁观者不算**：本局开始后才连接到服务器的玩家进不了本局，只能旁观等待，他没有 marine 席位也不控制 marine，所以单人局来了旁观者**不会**被误判成"回到 2 人"而恢复护送模式；等他下一局真正加入时才会参与点名。
@@ -139,10 +140,24 @@
 
 - **触发条件**：场上仅剩 VIP 存活，即所有非 VIP 陆战队员（保镖）**完全阵亡**。revive 版本里倒地流血的保镖仍算存活（此时血量仍 > 0），只有流血耗尽 / 被补刀阵亡才计入"全灭"。
 - 判定口径：`asw_marine` 实体有效且 `GetHealth() > 0` = 存活；VIP 倒地同理算存活，VIP 全死则任务失败、不会触发。
-- **效果（一次性）**：每位存活 VIP 的**当前最大血量 ×4 并补满**（开局 0.8 倍，故爆发后 = **原生血量的 3.2 倍**）、移速由护送期的 0.8 倍改为 **1.2 倍**（`VIP_BURST_SPEED`，`m_fSpeedScale`），全服广播 `保镖怎么都死了？？VIP要发力了！！！`。
-- 实现在 `TickVipBurst()` / `TriggerVipBurst()`：主循环每拍检查一次，触发后由 `g_vipBurstDone` 去重；`TickPower` 每秒重置 VIP 移速时按该标志续上 1.2，`CancelEscort` 在爆发后不再还原血量，避免单人化把 ×4 抹掉。
+- **效果（一次性）**：每位存活 VIP 的**最大血量提升至原生血量的 2 倍并补满**（先按当前上限 ÷ `ESCORT_HP_RATIO 0.8` 反推原生上限，再 × `VIP_BURST_HP_MULT 2.0`）、移速由护送期的 0.8 倍改为 **1.2 倍**（`VIP_BURST_SPEED`，`m_fSpeedScale`），全服广播 `保镖怎么都死了？？VIP要发力了！！！`。
+- 实现在 `TickVipBurst()` / `TriggerVipBurst()`：主循环每拍检查一次，触发后由 `g_vipBurstDone` 去重；`TickPower` 每秒重置 VIP 移速时按该标志续上 1.2，`CancelEscort` 在爆发后不再还原血量，避免单人化把爆发加成抹掉。
 - 移速三段总结：**点名瞬间写 0.8**（不等 `TickPower` 那一秒的兜底）→ 护送期恒为 0.8（`TickPower` / `StimBaseSpeed` 都读 `g_vipBurstDone` 续期）→ 爆发后恒为 1.2。若护送被撤销（单人化 / 重新点名），`CancelEscort` 会把 0.8 显式改回普通队员基准（`1.0 + 强化移速` 或护甲加成），不会残留减速。
 - 肾上腺素对 VIP 同样生效：注射期间按 0.8 × 1.5 = **1.2 倍**（爆发后 1.2 × 1.5 = 1.8），与全队一致，注射结束回到原档。
+
+### 2.7 强化战士（新增）
+
+- **指定规则**：开局点名 VIP 后，立刻在**非 VIP 的存活队员**中随机选 1 名，标记为强化战士（`g_powerWarrior`）。
+  - **1 人局不指定**（`PickEscort` 在人数 ≤1 时直接返回，连 VIP 都不点名）。
+  - **2 人局**：1 人 VIP，另 1 人必然是强化战士。
+  - **3 人及以上**：在剩余人员中随机 1 名；9 人以上有 2 名 VIP 时，从其余 7 人中随机 1 名。
+  - 只在开局点名时指定一次；`PickPowerWarrior` 检测到已有有效强化战士就直接返回，不会重复指定。
+- **属性**：最大血量 **×2 并补满**（`POWER_WARRIOR_HP_MULT 2`，作用在自身当前最大血量上），移速固定 **1.2 倍**（`VIP_BURST_SPEED`），脚下特效固定为爆发版 `mortar_explosion_ground_flash`。
+  - 血量倍率与 VIP 爆发**不同**：强化战士是原生 **2 倍**，VIP 爆发是 4 倍；移速与特效保持一致。
+  - 移速由 `TickPower` 每次循环和 `StimBaseSpeed` 双处兜底为 1.2，不会被强化等级、护甲或肾上腺素结束后的恢复逻辑覆盖（注射期间仍按 1.2 × 1.5 = 1.8）。
+  - 仍可正常购买强化等级、可正常倒地/被扶起；它不是 VIP，阵亡**不会**导致任务失败，也不影响「保镖全灭触发 VIP 爆发」的判定（它计入保镖）。
+- **特效**：`TickVipFx` 的实时列表里额外加入强化战士，并按 `thisFx` 分支固定派发 `VIP_FX_PARTICLE_BURST`；死亡或离线后与 VIP 一样自动停止。
+- **广播**：指定后全服播报 `本局 VIP 是 xxx，xxx 是强化战士`，并单独私聊强化战士本人。
 
 ---
 
@@ -166,10 +181,10 @@
 | `#1` | 300 | 全队强化 +1 级（VIP 除外） |
 | `#2` | 500 | 战术核弹（全图，30 秒冷却） |
 | `#3 0/1` | 300 | 哨戒塔箱：0 机枪塔 / 1 炮塔 |
-| `#4 1~4` | 300 | 武器：1增强型电锯 2守望者脉冲步枪 3增强黏弹 4导轨步枪（AVK-36 已改为开局可携带，不再出售，见 3.7） |
+| `#4 1~3` | 300 | 武器：1增强型电锯 2守望者脉冲步枪 3增强黏弹（AVK-36 神射手步枪、导轨步枪均已改为开局可携带，不再出售，见 3.7） |
 | `#5` | 100 | 弹药掉落 |
 
-**游戏小贴士（随机广播）**：任务进行中每 **20 秒**随机全服播报一条双语小贴士（`HINT_INTERVAL`，**30 条**轮换、不连续重复）——除眩晕手雷防寄生、夜视反隐/轰炸、护甲保命、`#2` 核弹、`#1` 升级、`#3` 哨戒塔等入门要点外，还覆盖武器克制（神射手步枪 / 守望者下挂 / 拳套 / 电锯）、道具冷却与伤害（核弹 30 秒 / 蜂窝与智能炸弹每发 200）、夜视镜每 2 秒轨道轰炸及其目标优先级、强化等级与肾上腺素、医疗信标范围、L3a 护甲三层 / 减伤 50% / 电击被动 / 移速回血、Faster 与 Hordes 版本差异（虫族移速增加 / 精英刷新频率高）等进阶要点，另有一条指向本文的线上链接（https://juejin.cn/spost/7707116602840924223）；即使不看帮助，新手也能慢慢记住玩法。
+**游戏小贴士（随机广播）**：任务进行中每 **20 秒**随机全服播报一条双语小贴士（`HINT_INTERVAL`，**30 条**轮换、不连续重复）——除眩晕手雷防寄生、夜视反隐/轰炸、护甲保命、`#2` 核弹、`#1` 升级、`#3` 哨戒塔等入门要点外，还覆盖武器克制（神射手步枪 / 守望者下挂 / 拳套 / 电锯）、道具冷却与伤害（核弹 30 秒 / 蜂窝与智能炸弹每发 200）、夜视镜每 2 秒轨道轰炸及其目标优先级、强化等级与肾上腺素、医疗信标范围、L3a 护甲三层 / 减伤 50% / 电击被动 / 移速回血、Fast 与 Hordes 版本差异（虫族移速增加 / 精英刷新频率高）等进阶要点，另有一条指向本文的线上链接（https://juejin.cn/spost/7707116602840924223）；即使不看帮助，新手也能慢慢记住玩法。
 
 **完整小贴士清单（30 条，顺序与脚本 `HINTS` 数组一致，游戏内每 20 秒随机播一条）**：
 
@@ -283,7 +298,7 @@
 
 ### 3.7 武器（#4）与弹药机制
 
-**开局装备解禁汇总**：常规武器白名单已放出 **16 = AVK-36 神射手步枪**、**19 = IAF 高速型哨戒炮**；额外道具黑名单已放出 **8 = 肾上腺素**、**13 = 动力拳套**。这四件开局即可携带，其中肾上腺素与动力拳套的功能 / 数值被重配，见 3.7.2 与 §7。
+**开局装备解禁汇总**：常规武器白名单已放出 **10 = 导轨步枪**、**16 = AVK-36 神射手步枪**、**19 = IAF 高速型哨戒炮**；额外道具黑名单已放出 **8 = 肾上腺素**、**13 = 动力拳套**。这五件开局即可携带，其中肾上腺素与动力拳套的功能 / 数值被重配，见 3.7.2 与 §7。导轨步枪携带版与原先的购买版完全一致（弹匣 36 / 伤害 300），因此 `#buy 4` 已移除该武器。
 
 购买/空投的武器带“增强标记”（染色或钩子识别），属性如下：
 
@@ -303,8 +318,8 @@
 
 **常规武器 22A3-1 突击步枪**（`asw_weapon_rifle`，开局自带，非 `#4` 购买）：
 
-- 单发子弹伤害 **30**（`rd_rifle_dmg_base 30` 覆盖装备表基础伤害 5；`asw_skill_accuracy_rifle_dmg_step 0` 去掉精度技能 0~5 的浮动，恒定 30）。对虫族、门、虫卵都是同一个值。
-- 下挂榴弹伤害 **2500**（`asw_skill_grenades_dmg_base 2500` + `asw_skill_grenades_dmg_step 0`）。爆炸半径内每个虫族目标都吃满 2500：引擎 `RadiusDamage` 会按距离衰减，伤害钩子按「抛射物 `asw_rifle_grenade` + 创建武器 `asw_weapon_rifle`」双判定钳回 2500（脚本常量 `RIFLE_GRENADE_DMG` 同步为 2500）。门、虫卵等非角色目标不吃钩子，仍按引擎半径衰减结算。
+- 单发子弹伤害 **50**（`rd_rifle_dmg_base 50` 覆盖装备表基础伤害 5；`asw_skill_accuracy_rifle_dmg_step 0` 去掉精度技能 0~5 的浮动，恒定 50）。对虫族、门、虫卵都是同一个值。
+- 下挂榴弹伤害 **3000**（`asw_skill_grenades_dmg_base 3000` + `asw_skill_grenades_dmg_step 0`）。爆炸半径内每个虫族目标都吃满 3000：引擎 `RadiusDamage` 会按距离衰减，伤害钩子按「抛射物 `asw_rifle_grenade` + 创建武器 `asw_weapon_rifle`」双判定钳回 3000（脚本常量 `RIFLE_GRENADE_DMG` 同步为 3000）。门、虫卵等非角色目标不吃钩子，仍按引擎半径衰减结算。
 - 该技能 convar 只被 22A3-1 的下挂榴弹使用；其它手雷、Vindicator、集束手雷、哨戒炮塔榴弹伤害不变。
 - **下挂榴弹数量恢复**：打完的炮弹按 `PO_REGEN_INTERVAL2` 逐发回填，`asw_weapon_rifle` 为 **16 秒/发**（原 Potato 值 8 秒，本挑战 ×2）；弹仓上限 5 发（`PO_UND_COUNT`）。
 - `rd_rifle_dmg_base` 是引擎全局 convar，会覆盖所有未单独重写基础伤害的武器（常规武器里主要是 50 口径机枪）；下挂榴弹的技能 convar 则没有这个连带影响。
@@ -318,16 +333,16 @@
 
 **常规武器 K80 / 22A4-2 / 22A5 单发伤害**（非 `#4` 购买）：
 
-- **K80 单兵防御武器**（`asw_weapon_pdw`）：单发 **21**（原版 7 × 3）。`rd_pdw_dmg_base 21` 覆盖装备表基础伤害；`asw_skill_accuracy_pdw_dmg_base/step 0/0` 去掉技能点浮动。**射速保持原版**（不再有 ×2，见下）。
-- **22A4-2 战斗步枪**（`asw_weapon_combat_rifle`）：单发 **30**（`rd_combat_rifle_dmg_base 30`）；**辅助霰弹（下挂）每弹丸伤害 29.3**。引擎把副武器伤害硬编码成 `GetWeaponDamage() × 6 = 180`（`asw_weapon_combat_rifle_shared.cpp:199`），没有 convar 可调，改由伤害钩子按「弹药名 `ASW_SG_G` + 发射武器 `asw_weapon_combat_rifle`」双判定钳到 `COMBAT_RIFLE_SHOTGUN_PELLET_DMG 29.3`（`ammoName` 来自 `CTakeDamageInfo::GetAmmoName()`，`FirePenetratingBullets` 会写入 ammoType 与 `GetActiveASWWeapon()`）。主武器子弹 30；跳弹步枪也用 `ASW_SG_G` 弹药但武器类名不同，不受影响。**门 / 虫卵等非角色目标不吃该钩子**，仍按引擎原值结算。
-- **22A5 重型突击步枪**（`asw_weapon_heavy_rifle`）：基础单发 **30**（`rd_heavy_rifle_dmg_base 30`）；开启辅助下挂（右键 → `m_bFastFire`）后 `GetWeaponDamage()` 再乘 `rd_heavy_rifle_fastfire_dmg_scale 2.0` → **60**。原版对大型虫另有 1.3 倍加成（`rd_heavy_rifle_bigalien_dmg_scale`），本次未改。
+- **K80 单兵防御武器**（`asw_weapon_pdw`）：单发 **42**（原版 7 × 6）。`rd_pdw_dmg_base 42` 覆盖装备表基础伤害；`asw_skill_accuracy_pdw_dmg_base/step 0/0` 去掉技能点浮动。**射速保持原版**（不再有 ×2，见下）。
+- **22A4-2 战斗步枪**（`asw_weapon_combat_rifle`）：单发 **50**（`rd_combat_rifle_dmg_base 50`）；**辅助霰弹（下挂）每弹丸伤害 29.3**。引擎把副武器伤害硬编码成 `GetWeaponDamage() × 6`（当前 = 300，`asw_weapon_combat_rifle_shared.cpp:199`），没有 convar 可调，改由伤害钩子按「弹药名 `ASW_SG_G` + 发射武器 `asw_weapon_combat_rifle`」双判定钳到 `COMBAT_RIFLE_SHOTGUN_PELLET_DMG 29.3`（`ammoName` 来自 `CTakeDamageInfo::GetAmmoName()`，`FirePenetratingBullets` 会写入 ammoType 与 `GetActiveASWWeapon()`）。主武器子弹 50；跳弹步枪也用 `ASW_SG_G` 弹药但武器类名不同，不受影响。**门 / 虫卵等非角色目标不吃该钩子**，仍按引擎原值结算。
+- **22A5 重型突击步枪**（`asw_weapon_heavy_rifle`）：基础单发 **50**（`rd_heavy_rifle_dmg_base 50`）；开启辅助下挂（右键 → `m_bFastFire`）后 `GetWeaponDamage()` 再乘 `rd_heavy_rifle_fastfire_dmg_scale 2.0` → **100**。原版对大型虫另有 1.3 倍加成（`rd_heavy_rifle_bigalien_dmg_scale`），本次未改。
 - 三者都是各自重写 `GetWeaponBaseDamageOverride()` 的**专属** convar，互不影响，也不受全局 `rd_rifle_dmg_base` 影响；精度子技能一律写死 0，保证数值恒定（22A4-2 与 22A3-1 共用 `asw_skill_accuracy_rifle_dmg_*`，step 已在上文写死 0）。
 
 **其余常规武器单发伤害**（非 `#4` 购买，均为专属 convar，互不影响）：
 
-- **S23A 新特自动机枪**（`asw_weapon_autogun`）：单发 **26**（原版约 13）。`rd_autogun_dmg_base 26` 覆盖装备表基础 8，`asw_skill_autogun_base/_step 0/0` 去掉技能浮动。加特林走另一套 convar，不受影响。
-- **IAF 医疗冲锋枪**（`asw_weapon_medrifle`）：单发 **18**（`rd_medrifle_dmg_base 18`，原版基础 7）。
-- **22A7-Z 原型突击步枪**（`asw_weapon_prifle`）：单发 **30**（`rd_prifle_dmg_base 30`）。它的**下挂震撼弹**就是 `asw_grenade_prifle` —— 与 EC-02 眩晕手雷**同一个投射物类**，所以 3.7.1 那套"清寄生 / 解寄生 / 短时防感染"本来就一起生效（脚本按类名追踪，不区分是谁扔的）。
+- **S23A 新特自动机枪**（`asw_weapon_autogun`）：单发 **72**（原版约 13）。`rd_autogun_dmg_base 72` 覆盖装备表基础 8，`asw_skill_autogun_base/_step 0/0` 去掉技能浮动。加特林走另一套 convar，不受影响。
+- **IAF 医疗冲锋枪**（`asw_weapon_medrifle`）：单发 **30**（`rd_medrifle_dmg_base 30`，原版基础 7）。
+- **22A7-Z 原型突击步枪**（`asw_weapon_prifle`）：单发 **50**（`rd_prifle_dmg_base 50`）。它的**下挂震撼弹**就是 `asw_grenade_prifle` —— 与 EC-02 眩晕手雷**同一个投射物类**，所以 3.7.1 那套"清寄生 / 解寄生 / 短时防感染"本来就一起生效（脚本按类名追踪，不区分是谁扔的）。
 - **火焰喷射器**（`asw_weapon_flamer`）：单发 **6**（原版基础 2 ×3）；持续燃烧 DoT 走 `asw_fire` 的独立数值，未改。
 
 **M42「复仇者」霰弹枪射速 ×2 / K80 射速保持原版**（非 `#4` 购买）：
@@ -362,8 +377,8 @@
 
 ### 3.7.2 加特林 / AVK-36 / 肾上腺素 / 动力拳套
 
-- **加特林机枪**（`asw_weapon_minigun`）：**预热取消**。原版要等枪管转速 ≥ 0.75 才能开火（约 0.75 秒），且射速按转速折算（`asw_weapon_minigun.cpp:155 / :213 / :318-337`）；本挑战设 `asw_minigun_spin_rate_threshold 0.01` + `asw_minigun_spin_up_rate 1000`，按下的同一帧转速即满，只剩约 1 tick 延迟；**单发伤害 ×2**（基础 8 → `rd_minigun_dmg_base 16`，机枪技能加成步进 `asw_skill_autogun_minigun_dmg_step` 1 → 2，任意技能等级下都恰为原值 2 倍）。
-- **AVK-36 神射手步枪穿透恢复原版**：引擎硬编码 1（腰射）/ 2（开镜）/ 3（处于伤害增益状态），不是角色 / 职业加成，也没有 convar 可调（`asw_weapon_sniper_rifle.cpp:192-201`）。本挑战**不再做穿透 hack**，脚本里原先给携带者续期 `m_flDamageBuffEndTime` 的 `TickSniperPenetration()` 已停止调用 —— 穿透与伤害都回到原版口径。这样 X-33 的 ×2 才能干净地交回引擎（见 3.7.3）。
+- **加特林机枪**（`asw_weapon_minigun`）：**预热取消**。原版要等枪管转速 ≥ 0.75 才能开火（约 0.75 秒），且射速按转速折算（`asw_weapon_minigun.cpp:155 / :213 / :318-337`）；本挑战设 `asw_minigun_spin_rate_threshold 0.01` + `asw_minigun_spin_up_rate 1000`，按下的同一帧转速即满，只剩约 1 tick 延迟；**单发伤害固定 104**（基础 8 → `rd_minigun_dmg_base 104`，机枪技能加成 `asw_skill_autogun_minigun_dmg_base/_step` 写死 0/0，任意技能等级下都恒定 104）。
+- **AVK-36 神射手步枪穿透恢复原版**：引擎硬编码 1（腰射）/ 2（开镜）/ 3（处于伤害增益状态），不是角色 / 职业加成，也没有 convar 可调（`asw_weapon_sniper_rifle.cpp:192-201`）。本挑战**不再做穿透 hack**，脚本里原先给携带者续期 `m_flDamageBuffEndTime` 的 `TickSniperPenetration()` 已停止调用 —— 穿透与伤害都回到原版口径。这样 X-33 的 ×3 才能干净地交回引擎（见 3.7.3）。
 - **肾上腺素**（`asw_weapon_stim`，已从道具黑名单解禁）：**只在注射之后**给**全队所有存活队员**加 **1.5 倍移速**，引擎效果结束立即恢复原速；**携带但未使用时完全不加移速**。关掉全队子弹时间（`asw_stim_time_scale 1.0`），**药物技能时长减半**（`asw_skill_drugs_base 5` / `_step 0.8`；此前是 10 / 1.6 = 原版 5 秒的 2 倍，现在回到原版时长）。
   - **判定方式**（已修掉"带着就加速"的 bug）：旧实现靠 `m_iClip1` 递减猜"谁用了"，但开局装备 / 即时重开 / entindex 复用时弹匣会波动，导致携带未使用就被误判。现在 `TickStimSpeed()` 改读 `asw_gamerules` proxy 上的 `DT_ASWGameRules` 字段 —— `InjectStim()` → `CAlienSwarm::StartStim()` 会写 `m_flStimStartTime` / `m_flStimEndTime` / `m_hStartStimPlayer`（`asw_gamerules.cpp:3859-3864`），`netpropmanager.cpp:587-593 / :654-660` 对 `CGameRulesProxy` 会重定向到 `GameRules()` 读取，所以 VScript 可直接用 `NetProps`。
   - 只有 `m_flStimEndTime > 当前时间`、且注射发生在最近 **30 秒**内（`STIM_MAX_START_AGE`，挡住跨局残留时间戳）时，才给 `m_hStartStimPlayer` 对应的 marine 写 `m_fSpeedScale ×2`；其余每拍调 `StimSpeedReset()` 恢复基础移速（保留强化 / 护甲 / VIP 爆发本身的加成）。未注射时 `m_flStimEndTime = 0`，绝不加速。
@@ -371,20 +386,20 @@
 - **动力拳套**（`asw_weapon_fist`，已从道具黑名单解禁）：伤害已从默认（普通一拳 42 / 终结技 1680）改为 **普通一拳 ≈800、连招终结技 ≈3100**。`asw_melee_base_damage 12` × `asw_fist_passive_damage_scale 66.6667` ≈ 800；终结技在 passive 倍率之后**再**乘 `asw_fist_finisher_damage_scale 3.875` ≈ 3100（`asw_marine_shared.cpp:2857-2871`）。两个倍率只作用于装备动力拳套的队员，不影响其它近战 / 武器；挑战的 `MELEE_MULT [1,1,2,4,8,16]` 仍会按强化等级再乘（只放大普通近战 DMG_CLUB，电锯的 DMG_SLASH 不吃这个倍率）。
 
 
-### 3.7.3 X-33 威力增强器（伤害增益 ×2）
+### 3.7.3 X-33 威力增强器（伤害增益 ×3）
 
-- **数值**：站在增益云里的队员，**子弹伤害 ×2**（与原版 `rd_damage_buff_scale` 默认值 2.0 一致）。
-  例：突击步枪基础 30 → 开 X-33 后 **60**；霰弹每一颗弹丸、下挂霰弹同样 ×2。
+- **数值**：站在增益云里的队员，**子弹伤害 ×3**（挑战里把 `rd_damage_buff_scale` 由原版 2.0 提到 **3.0**）。
+  例：突击步枪基础 50 → 开 X-33 后 **150**；霰弹每一颗弹丸、下挂霰弹同样 ×3。
   **只放大子弹**（`DMG_BULLET`），爆炸、近战、火焰不吃加成 —— 与原版只作用于 `FireBullets` 的路径完全一致。
 - **生效范围**：X-33 落地后形成半径 **120** 的增益云，持续 **30 秒**（`asw_weapon_buff_grenade.cpp:154-156`）；
   站进云里立即生效，走出云外约 0.35 秒后失效（对齐引擎 `DoAOEDelay` 的脉冲间隔与 `RemoveDamageBuff`）。
-- **完全走引擎原版链路**：`rd_damage_buff_scale` 已恢复默认 **2.0**。引擎在执行
+- **完全走引擎原版链路**：`rd_damage_buff_scale` 已设为 **3.0**。引擎在执行
   `CASW_Weapon::PrimaryAttack` 时先取 `info.m_flDamage = GetWeaponDamage()`，若队员处于增益状态
   （`GetDamageBuffEndTime() > curtime`）再乘 `rd_damage_buff_scale`，然后才 `FireBullets`
   （`asw_weapon_shared.cpp:693` → `asw_marine_resource.cpp:456-462`）。22A3-1 / 22A4-2 / 22A5 / K80
-  都没有自己的 `PrimaryAttack`，直接走基类，所以**原版本来就吃这个 2 倍**。
+  都没有自己的 `PrimaryAttack`，直接走基类，所以原版本来就吃这个倍率，只是挑战里把 2 倍提到了 **3 倍**。
 - **脚本侧不再重复乘算**：上一版为了让 AVK-36 白拿穿透 +1 而把系数压成 1.0，再用伤害钩子单独复刻 ×2；
-  现在穿透恢复原版，系数回到 2.0，钩子里那段 `g_x33Until` ×2 已整段删除，不会出现二次翻倍。
+  现在穿透恢复原版，系数设为 3.0，钩子里那段 `g_x33Until` 已整段删除，不会出现二次翻倍。
 
 
 ### 3.7.4 道具数值（手雷 / 地雷 / 飞弹 / 夜视镜）
@@ -394,18 +409,18 @@
 
 | 道具 | 类名 | 单发伤害 | 携带量 | 回填（补满一匣） | 关键 convar |
 |---|---|---|---|---|---|
-| FG-01 手雷 | `asw_weapon_grenades` | **3000**（主爆与集束弹同伤害） | 5 | **15 秒/颗**（补满 5 颗 75 秒） | `rd_grenades_dmg_base 3000`＋`asw_skill_grenades_cluster_dmg_base/_step 0/0`＋`asw_skill_grenades_clusters_base 1` |
+| FG-01 手雷 | `asw_weapon_grenades` | **4000**（主爆与集束弹同伤害） | 5 | **15 秒/颗**（补满 5 颗 75 秒） | `rd_grenades_dmg_base 4000`＋`asw_skill_grenades_cluster_dmg_base/_step 0/0`＋`asw_skill_grenades_clusters_base 1` |
 | 榴弹发射器 | `asw_weapon_grenade_launcher` | **500**（直击再 ×2 = 1000） | 弹匣 **6 发（原版）** + 备弹池原版 18 | 原版 | `rd_grenade_launcher_dmg_base 500`＋`asw_ammo_count_grenade_launcher 6`（弹匣，原版值）；已从 `rd_weapons_regular_allowed` 解禁 |
 | TG-05 毒气手雷 | `asw_weapon_gas_grenades` | **150 / 秒**（毒云持续伤害） | 原版 | 原版 | `asw_gas_grenade_damage 45`（原 20；interval 0.3s 不变 → 150 DPS） |
 | IAF 电磁哨戒线圈 | `asw_weapon_tesla_trap` | **44**（每次电击 / 每次连锁） | 8 | **15 秒/个** | `rd_tesla_trap_dmg 44`（原 5）＋`asw_ammo_count_tesla_trap 8`（原 3）＋脚本兜底；作用半径 **400**（原 200 ×2） |
 | 蜂窝飞弹 | `asw_weapon_hornet_barrage` | **200**（每发火箭） | **4** | **15 秒/个** | `asw_skill_grenades_hornet_dmg_base 200`＋`_step 0`、`asw_ammo_count_hornet_barrage 4` |
 | MTD6 智能炸弹 | `asw_weapon_smart_bomb` | **200**（每发火箭） | **2** | **30 秒/个**（补满 2 个 60 秒） | 与蜂窝共用伤害 convar；`asw_ammo_count_smart_bomb 2` |
-| ML30 激光式跳雷 | `asw_weapon_laser_mines` | **3000** | **3** | **20 秒/颗（3 颗补满 60 秒）** | `rd_laser_mine_dmg 3000`（原 100）＋伤害钩子 ×30 兜底；**全场最多 12 颗** |
-| V45 电力护甲 | `asw_weapon_electrified_armor` | 电击每虫 5 点 × 每 0.5 秒 | **4（初始就是 4）** | 100 秒（25 秒/个） | `asw_ammo_count_electrified_armor 4`（原版 3）；见下方"持续电击" |
+| ML30 激光式跳雷 | `asw_weapon_laser_mines` | **6000** | **3** | **20 秒/颗（3 颗补满 60 秒）** | `rd_laser_mine_dmg 6000`（原 100）＋伤害钩子 ×60 兜底；爆炸半径 **原版 256**；**全场最多 12 颗** |
+| V45 电力护甲 | `asw_weapon_electrified_armor` | 电击每虫 5 点 × 每 0.5 秒 | **4（初始就是 4）** | 120 秒（30 秒/个） | `asw_ammo_count_electrified_armor 4`（原版 3）；见下方"持续电击" |
 | 夜视镜 | `asw_weapon_night_vision` | 见下方"范围轰炸" | — | — | `asw_night_vision_duration 40` |
 | IAF 治愈信标 | `asw_weapon_heal_grenade` | —（治疗） | 6 | 60 秒 | 治疗半径 ×2（脚本 `TickHealBeacon()` 把投射物 `m_flRadius` 128→256）；**可部署到准星指向处，最远 500 单位**（见 3.7.4） |
 
-- **FG-01 手雷 3000 + 分裂 1 枚集束弹**：`ASW_Weapon_Grenades::GetBoomDamage()` 在 `rd_grenades_dmg_base > 0` 时直接用它替换装备表基础值 80（`asw_weapon_grenades.cpp:78-90`），再加集束手雷子技能 `GRENADE_CLUSTER_DMG`（默认 base 0 / step 10，满级会 +50）。两个 step 都写 0，保证**恒定 3000**。集束数量 = `asw_skill_grenades_clusters_base` + step × 技能点（`asw_marine_skills.cpp:269`），这里 **base 1 / step 0 → 恒定分裂 1 枚**（原先 base 0 / step 0 是完全禁止分裂）。**子弹伤害与主爆完全一致**：分裂时 `CASW_Grenade_Cluster` 直接沿用父弹的 `m_flDamage` 与 `m_DmgRadius`（`asw_grenade_cluster.cpp:387`），子弹自身 `SetClusters(0)` 不再二次分裂。注意它和 22A3-1 下挂用的 `GRENADE_DMG` 是两个不同子技能，互不影响；下挂榴弹也不读集束技能（`asw_grenade_vindicator` 路径），所以不受这次改动影响。
+- **FG-01 手雷 4000 + 分裂 1 枚集束弹**：`ASW_Weapon_Grenades::GetBoomDamage()` 在 `rd_grenades_dmg_base > 0` 时直接用它替换装备表基础值 80（`asw_weapon_grenades.cpp:78-90`），再加集束手雷子技能 `GRENADE_CLUSTER_DMG`（默认 base 0 / step 10，满级会 +50）。两个 step 都写 0，保证**恒定 4000**。集束数量 = `asw_skill_grenades_clusters_base` + step × 技能点（`asw_marine_skills.cpp:269`），这里 **base 1 / step 0 → 恒定分裂 1 枚**（原先 base 0 / step 0 是完全禁止分裂）。**子弹伤害与主爆完全一致**：分裂时 `CASW_Grenade_Cluster` 直接沿用父弹的 `m_flDamage` 与 `m_DmgRadius`（`asw_grenade_cluster.cpp:387`），子弹自身 `SetClusters(0)` 不再二次分裂。注意它和 22A3-1 下挂用的 `GRENADE_DMG` 是两个不同子技能，互不影响；下挂榴弹也不读集束技能（`asw_grenade_vindicator` 路径），所以不受这次改动影响。
 - **榴弹发射器（全版本可用，单发 500，弹匣原版 6 发）**：伤害走 `rd_grenade_launcher_dmg_base`（默认 0 = 不覆盖装备表基础 80；`asw_weapon_grenade_launcher.cpp:156-159`），设 **500**；**直击**再乘 `rd_grenade_launcher_direct_hit_damage_mult`（默认 2）→ 直击 1000，想取消就设 1。弹匣容量走 `asw_ammo_count_grenade_launcher`（`CASW_EquipItem::MaxAmmo1()` 每次读 ConVar）保持引擎默认 **6 发**，备弹池 `sk_max_asw_gl` 不覆盖、保持原版 18；脚本 `PO_AMMO_COUNT` 里 GL 的 capClip 同步为 **6**（否则自动回填会把弹匣顶回 30）。它原本在 `rd_weapons_regular_allowed` 的反向禁用列表里，已把 **20（`ASW_EQUIP_GRENADE_LAUNCHER`）** 去掉。
 - **TG-05 毒气手雷 150 DPS**：毒云伤害 = `asw_gas_grenade_damage` ÷ `asw_gas_grenade_damage_interval`（`asw_weapon_gas_grenades_shared.cpp:27-28`，默认 20 / 0.3s ≈ 66.7 DPS，就是原来的 67）。interval 保持 0.3 不变，damage 提到 **45** 即 **150 DPS**。两个 convar 都带 `FCVAR_REPLICATED`，挑战配置里写入能实机生效。
 - **IAF 电磁哨戒线圈 44 / 半径 400 / 携带 8**：`rd_tesla_trap_dmg`（默认 5）在 Spawn 时写进 `m_flDamage`（`asw_tesla_trap.cpp:173`），之后每次放电、每次连锁都用这个值。
@@ -413,9 +428,9 @@
   `m_flDamage = 44`、`m_flRadius = 400`（原版 200 的两倍）——两者都是 `IMPLEMENT_SERVERCLASS_ST` 里的 `SendPropFloat`，`NetProps` 可写。
   携带数量走 `asw_ammo_count_tesla_trap 8`（装备表 `ammo1/ammo2` 都指向它，`asw_equipment_list.cpp:669`，引擎默认 3）。
 - **蜂窝飞弹 / MTD6 智能炸弹共用伤害**：两者都走 `CASW_Rocket::Create(fGrenadeDamage, ...)`，伤害取 `GRENADES / GRENADE_HORNET_DMG` 技能值（`asw_weapon_hornet_barrage.cpp:176-184`）；`CASW_Weapon_Smart_Bomb` 继承蜂窝只重写发射数与间隔（`asw_weapon_smart_bomb.h:16-27`），所以一处 convar 同时决定两者伤害。携带量各自有 convar（装备表 `ammo1/ammo2` 指向它们）。
-- **ML30 激光式跳雷 3000（全场上限 12 颗）**：`rd_laser_mine_dmg`（默认 100）Spawn 时写进 `m_flDamage`（`asw_laser_mine.cpp:79`），起爆按该值 `RadiusDamage`；实机伤害由伤害钩子按 `LASER_MINE_DMG_MULT 30` 兜底（100 × 30 = **3000**）；携带 **3 颗**，回填 **20 秒/颗**（3 颗补满 60 秒）。
+- **ML30 激光式跳雷 6000 / 半径保持原版 256（全场上限 12 颗）**：`rd_laser_mine_dmg`（默认 100）Spawn 时写进 `m_flDamage`（`asw_laser_mine.cpp:79`），起爆按该值 `RadiusDamage`；实机伤害由伤害钩子按 `LASER_MINE_DMG_MULT 60` 兜底（100 × 60 = **6000**）；爆炸半径保持原版 `rd_laser_mine_dmg_radius 256`（脚本 `EnsureLaserMineConvars()` 会显式写回 256，因为该 convar 无 `FCVAR_REPLICATED`、且是服务器级持久，可能残留其它模式设过的值）；携带 **3 颗**，回填 **20 秒/颗**（3 颗补满 60 秒）。
   同样因为 convar 只有 `FCVAR_CHEAT`，实机上一直是 100。而 `m_flDamage` 在跳雷里是 **datamap 字段**（`BEGIN_DATADESC` 的 `DEFINE_FIELD`），`NetProps` 只认网络属性、脚本改不到，所以改走伤害钩子：
-  `OnTakeDamage_Alive_Any` 里判断起爆实体类名 `asw_laser_mine`，对**非玩家目标**把伤害 ×30（100 → 3000），并保留距离衰减形状。`damage <= 500` 时才乘，避免哪天 convar 生效再乘一次。
+  `OnTakeDamage_Alive_Any` 里判断起爆实体类名 `asw_laser_mine`，对**非玩家目标**把伤害 ×60（100 → 6000），并保留距离衰减形状。`damage <= 500` 时才乘，避免哪天 convar 生效再乘一次。
   场上跳雷总数达到 **12 颗**时，`TickPotatoAmmo()` 的闸门会清空跳雷弹匣并提示"由于游戏缺陷，跳雷数量过多会导致崩溃，暂时无法部署"。真正的崩溃点是引擎的全局实体监听者列表（2026-11-15 三次转储都停在 `tier0+0x18EDC`）：跳雷贴到门/道具上时会被注册进该列表，第 9 条扩容会踩坏内存。插件对**贴附的跳雷**会在 0.1 秒内自动回收并返还 1 发弹药（提示"跳雷贴在门或道具上会导致游戏崩溃…"），所以请把跳雷扔在地面或墙面上。雷被消耗或引爆后，再按 20 秒/颗回填。
 
 **V45 电力护甲：持续电击（不再是开一瞬间）**
@@ -437,7 +452,7 @@
 ### 3.8 全队支援（自动触发）
 
 - **自动空投**：每 **60 秒**随机丢下一件支援武器 **+ 一个弹药箱**（弹药箱与 `#buy 5` 购买弹药走同一条生成路径 `asw_ammo_drop`，效果完全一致）。
-- **自动力场护盾**（**当前已关闭**，全部 7 个版本）：原设计是任一存活玩家血量低于 30 时，给血量最低者 **10 秒**斥力护盾（半径 300，弹开近身虫族速度 1000），全队共享 120 秒冷却。现在脚本里加了总开关 `SHIELD_ENABLED <- false`，`TickShield()` 开头直接 `return`，机制完全不触发；全部实现代码保留，把该常量改回 `true` 即可恢复。
+- **自动力场护盾**（**当前已关闭**，全部 5 个版本）：原设计是任一存活玩家血量低于 30 时，给血量最低者 **10 秒**斥力护盾（半径 300，弹开近身虫族速度 1000），全队共享 120 秒冷却。现在脚本里加了总开关 `SHIELD_ENABLED <- false`，`TickShield()` 开头直接 `return`，机制完全不触发；全部实现代码保留，把该常量改回 `true` 即可恢复。
 
 ---
 
@@ -466,7 +481,7 @@
 | 梦魇虫 | 新建 `asw_drone`（`flinchable=0`） | 30000 | 1.3 | 纯黑 `0 0 0`（乘色三通道归零 → 纯黑剪影） | **独立刷 1 只、可多只并存**（120~240 秒随机；不进波次轮换）；未惊醒时不攻击、**原地静止 + 完全冻结**，累计挨打 500 才暴走（解冻并恢复 1.1 倍移速）；惊醒后先显形 10 秒，之后隐身 2 秒 / 显形 5 秒交替；**血量跌破 10000 后每 3 秒召 3~6 只梦魇幼虫**（见 4.9） |
 
 > 所有精英生成后都会强制锁定最近的存活队员为仇恨目标，避免远距生成时原地发呆。 **梦魇虫 / 休眠武斗虫例外**：未唤醒时每帧清空仇恨（不攻击，**梦魇虫已实机验证**）、把移速压 0、写 `m_flFrozen=1` 完全冻结 → 原地静止、不跟随玩家（梦魇虫的代价是冰霜材质盖掉黑色，详见 4.9）。
-> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！ / 检测到大型蚊蜂！！ / 寄生爪虫来袭！它背上还挂着寄生虫！（仅 `C2 Elite WB Hordes`） / 精英喷射虫来袭！ / 检测到精英炮浆虫！！（后两条全部 7 个版本）
+> 每一波刷出时会全服广播对应提示（`ELITE_SPAWN_MSG`）：追踪虫来袭！请保护VIP！ / 武斗虫来袭！ / 电甲虫来袭！ / 重甲虫来袭！不要恋战！ / 检测到泰坦自爆虫！ / 寄生虫潮来袭！ / 潜猎虫来袭！猜猜它在哪？？ / 检测到暗影蚁狮！！！猜猜它在哪？？ / 检测到休眠武斗虫！别惊动它们！ / 检测到烈焰爪虫！！ / 检测到大型蚊蜂！！ / 寄生爪虫来袭！它背上还挂着寄生虫！（仅 `C2 Elite WB Hordes`） / 精英喷射虫来袭！ / 检测到精英炮浆虫！！（后两条全部 5 个版本）
 
 ### 4.2 追踪虫
 
@@ -583,7 +598,7 @@
 - **梦魇幼虫召唤**：惊醒后血量跌破 **10000**（`SLEEPER_MINION_HP_GATE`，正好半血）起，每 **3 秒**（`SLEEPER_MINION_INTERVAL`）召出一波 **3~6 只**梦魇幼虫（`SLEEPER_MINION_MIN` / `_MAX`，每次在区间里随机）；**刷新点与精英波完全一致**，走 `Director.FindHordePosition` 的合法远点（取不到时才退回 `SLEEPER_MINION_RADIUS` = 160 单位的身边兜底）；跌破阈值的第一拍立刻召一波，之后按 3 秒节奏一直召到精英死亡。场上存活幼虫硬上限 **40** 只（`SLEEPER_MINION_CAP`，防无限叠加卡服），死亡句柄每帧清理、不占额度。
 - **梦魇幼虫属性**：血量 **100**、体型 **0.9 倍**（接近普通虫大小，一眼能认出但不再是小点）、移速 **1.3 倍**、**纯黑**（沿用 `SLEEPER_TINT` = `0 0 0`）、**免疫硬直**（底材 `asw_drone` + Spawn 前写 `flinchable=0`）、**不会隐身**（不写任何 `m_nRenderMode`，与精英的隐身循环无关）。攻击力固定 **30**（`SLEEPER_MINION_DMG`，伤害钩子里直接改写，对玩家 / 门 / 任何目标都是 30）。
 - **挡路的哨戒塔会先被拆**：每 **0.25 秒**（`SLEEPER_SENTRY_CHECK`）判一次「它到最近存活玩家的水平连线」是否被哨戒塔挡住 —— 判定用的是几何距离：塔中心到这条线段**垂直距离 ≤ 70**（`SLEEPER_SENTRY_WIDTH`）、投影落在两人之间（两端各让开 48，`SLEEPER_SENTRY_NEAR`）、高度差 ≤ 120（`SLEEPER_SENTRY_Z_TOL`，避免跨楼层误判）。命中就把仇恨改成那座 `asw_sentry_base`（每拍重申 `m_hEnemy`，防止引擎清掉），塔死掉或不再挡路则把仇恨还给最近的玩家。拆塔伤害走伤害钩子：塔不是 `asw_marine` → `SLEEPER_ATTACK_POWER` **100**（默认 300 血的塔需 3 下，开了 `sm_asrd_sentry_health_mult 5.0` 的 1500 血塔需 15 下）。
-- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与精英波轮换（常规 20~40 秒 / Hordes 与 `C2 Faster Hordes` 10~15 秒）完全独立。
+- 不参与 `ELITE_NAMES` 波次轮换，也不吃波次广播；与精英波轮换（现存版本均为 10~15 秒）完全独立。
 
 ---
 
@@ -613,7 +628,7 @@
 
 - **崽的属性 ×2**：崽是 `asw_parasite_defanged`（xenomite），原版 10 血 / 15 酸液伤害；脚本把 `rd_parasite_defanged_health` 设为 20、`asw_parasite_defanged_damage` 设为 30（同样全局）。
   - **⚠ 全局副作用（注意）**：`asw_parasite_defanged_damage` / `rd_parasite_defanged_health` 是**引擎全局 ConVar**，没有 per-entity 字段 → **地图上普通收割者产的崽也吃 30 点酸液**，比普通收割者本体的接触伤害（原版 5）高 6 倍；本挑战只想要"超级收割者的崽"更强，却把全场 defanged 一起抬了。
-  - **单次伤害口径**：`30 × 难度系数`。难度系数 = `1 + (引擎难度 - 5) × 0.2`（`asw_difficulty_alien_damage_step` 默认 0.2），引擎难度 = 技能档（easy3/normal5/hard7/insane10/imba13）+ **开局人数调整**（`asw_adjust_difficulty_by_number_of_marines`：7 个版本都设为 1 → 3 人 −1、≤2 人 −2；**开局快照、之后不再重算**）。`rd_difficulty_tier` **我们的挑战没有设置**，引擎默认 **0**（只有官方 `difficulty_tier1/2` 挑战或玩家手动改才会 +12/级）。
+  - **单次伤害口径**：`30 × 难度系数`。难度系数 = `1 + (引擎难度 - 5) × 0.2`（`asw_difficulty_alien_damage_step` 默认 0.2），引擎难度 = 技能档（easy3/normal5/hard7/insane10/imba13）+ **开局人数调整**（`asw_adjust_difficulty_by_number_of_marines`：5 个版本都设为 1 → 3 人 −1、≤2 人 −2；**开局快照、之后不再重算**）。`rd_difficulty_tier` **我们的挑战没有设置**，引擎默认 **0**（只有官方 `difficulty_tier1/2` 挑战或玩家手动改才会 +12/级）。
     - 非 Elite 模式（无 ASBI 补偿）：brutal 下 **4 人 78 / 3 人 72 / ≤2 人 66**。
     - **C2 Elite / RNG6 模式**：酸液（`DMG_ACID`）**不在** ASBI 补偿的近战判定里（该判定只有 `DMG_SLASH`/`DMG_CLUB`），所以 defanged 在两个模式下**数值相同**，仍是 3 人 72 / 4 人 78。
     - **穿 L3a 动力护甲：完全免疫**（见 3.6）→ 0 伤害。
@@ -673,7 +688,7 @@
 - **刷新广播**：`寄生爪虫来袭！它背上还挂着寄生虫！ Carrier Drone incoming! Watch the parasite on its back!`
 - **与 ASBI 的差别**：①官方是任务开局 PRESPAWN 1~5 只（由 ASBI 自己的 spawn-set 文件驱动），本挑战没有 `alien_selection_<挑战名>.txt` 覆盖文件，所以只能按波次刷；②官方还会在爪虫被点燃时让挂件跳出寄生虫（`OnIgnite` → `JumpAttack`），RD 的 VScript 没有可靠的燃烧状态查询接口，这里未实现。
 
-### 4.18 喷射虫（第 14 种波次；全部 7 个版本）
+### 4.18 喷射虫（第 14 种波次；全部 5 个版本）
 
 - **底材**：`asw_ranger`（远程抛射虫）。攻击方式保持引擎原样 —— 走 `asw_mortar_round`，射程约 600、每轮间隔 4 秒，落点先给 2 秒预警再爆炸，爆炸半径/伤害都按原版。
 - **属性（`MutateElite` 生成后写入）**：血量 **300**（原版 `asw_ranger_health` = 101）、体型 **1.2** 倍（`SetModelScale`）、`Color` 染 **淡红** `255 140 140`（`Color` 输入是**乘色**：红通道保留、绿/蓝压到 140，整体偏浅红；不能真正"提亮"贴图）。
@@ -682,7 +697,7 @@
 - **数量**：每波 **4~8 只**（`RANGER_WAVE_MIN/MAX`，吃 5.3 的人数倍率）。
 - **刷新广播**：`精英喷射虫来袭！ Elite Ranger incoming!`
 
-### 4.19 炮浆虫（第 15 种波次；全部 7 个版本）
+### 4.19 炮浆虫（第 15 种波次；全部 5 个版本）
 
 - **底材**：`asw_mortarbug`，抛射 `asw_mortarbug_shell`（`rda_mortarbug_shells_by_alien_sizescale` 默认 0 → 每轮齐射 **3 发**）。
 - **属性（`MutateElite` 生成后写入）**：血量 **1000**（原版 `rd_mortarbug_health` = 350，再乘难度系数）、体型 **1.4** 倍、`Color` 染 **红** `255 0 0`。
@@ -707,10 +722,10 @@
 
 ### 5.1 三轨刷怪（引擎 horde / 定向精英波 / 梦魇虫）
 
-1. **引擎原生 horde**：按 `rd_carnage_scale`（C2 全系=2、C3 全系=3）、`asw_horde_interval_min/max` 等 convar 刷普通虫（C3 Hordes 系列 15~60 秒；C2 全系与 C3 Faster Hordes 15~30 秒）；选点距最近存活队员 `asw_horde_min_distance 1200` ~ `asw_horde_max_distance 2000`。**例外**：`C2 Elite WB Hordes` 与 RNG6 版改成 **800 / 1500**、director `relaxed` 改 10~30 秒（见 5.5）。
+1. **引擎原生 horde**：按 `rd_carnage_scale`（C2 全系=2、C3 全系=3）、`asw_horde_interval_min/max` 等 convar 刷普通虫（C3 Hordes 系列 15~60 秒；C2 Elite 与 RNG6 版 15~30 秒）；选点距最近存活队员 `asw_horde_min_distance 1200` ~ `asw_horde_max_distance 2000`。**例外**：`C2 Elite WB Hordes` 与 RNG6 版改成 **800 / 1500**、director `relaxed` 改 10~30 秒（见 5.5）。
 2. **定向精英波**：脚本每 **20 ~ 40 秒**（`PRESSURE_MIN_INTERVAL / MAX`，任务节点期间 5 秒）在有存活 VIP 时触发一波。刷怪点由 `Director.FindHordePosition()` 提供（引擎验证过的合法远点），**直接生成目标精英虫**，与引擎 horde（第 1 条）完全解耦。
-   - **`Hordes` 档（全部保留版本：`C2 WB Faster Hordes` / `C2 Elite WB Hordes` / RNG6 版 / `C3 WB Hordes` / `C3 WB Hordes Revive` / `C3 WB Faster Hordes`）**：这两个常量是 `10.0 / 15.0`，即每 **10~15 秒**一波，其余逻辑、数量、种类规则与常规版完全一致。这是**刷怪节奏**上的唯一差异（另有 revive 版的 `ESCORT_REVIVE_MODE` 倒地分支，见 2.3）。
-   - C2 全系与 `C3 WB Faster Hordes` 用"C2 定制节奏 + Hordes 刷精英（+ 移速 ×1.4）"；`C3 WB Hordes` / `C3 WB Hordes Revive` 用 C3 刷怪区块（`rd_carnage_scale 3` / 开局预刷 / `rd_horde_two_sided 1` / 猛攻波 15~60 秒），见文首版本表。
+   - **`Hordes` 档（全部保留版本：`C2 Elite WB Hordes` / RNG6 版 / `C3 WB Hordes` / `C3 WB Hordes Revive`）**：这两个常量是 `10.0 / 15.0`，即每 **10~15 秒**一波，其余逻辑、数量、种类规则与常规版完全一致。这是**刷怪节奏**上的唯一差异（另有 revive 版的 `ESCORT_REVIVE_MODE` 倒地分支，见 2.3）。
+   - `C2 Elite WB Hordes` 与 RNG6 版用"C2 定制节奏 + Hordes 刷精英"；`C3 WB Hordes` / `C3 WB Hordes Revive` 用 C3 刷怪区块（`rd_carnage_scale 3` / 开局预刷 / `rd_horde_two_sided 1` / 猛攻波 15~60 秒），见文首版本表。
    - `FindHordePosition` 内部 `UpdateCandidateNodes` + `FindHordePos`：带距离区间（`asw_horde_min/max_distance`）、路线校验、防"刷在不可破坏门后"；**不碰 director 的 horde 计时器**，所以"每 5 秒一波"可精确生效。
    - **只动本次生成的虫，不扫描场上已有实体**：早期版本用 `Entities.FindByClassname` 全场找普通虫来变异/替换，会误伤地图预刷虫（`rm_prespawn_num_uber_drones 15` / `boomers 5`）和引擎自然刷的虫，导致精英在玩家附近"突然冒出来"。现已废弃该机制。
    - 生成后引擎自动设 `AOT_MoveToNearestMarine`，虫会主动朝队员移动。
@@ -718,7 +733,7 @@
 
 ### 5.2 任务节点加速
 
-玩家执行任务期间，定向精英波从常态间隔（20~40 秒；`Hordes` 系列与 `C2 Faster Hordes` 为 10~15 秒）**加速到每 5 秒一波**（`PRESSURE_RUSH_INTERVAL`），节点结束后恢复。检测信号：
+玩家执行任务期间，定向精英波从常态间隔（现存版本均为 10~15 秒）**加速到每 5 秒一波**（`PRESSURE_RUSH_INTERVAL`），节点结束后恢复。检测信号：
 
 - **黑客/开锁面板**（持续状态）：`asw_button_area` 的 `m_fHackProgress`（0<x<1 = 黑客中）或 `m_bIsInUse`（使用中）——只要面板处于进行中，全程高频。
 - **事件型窗口**（15 秒，`RUSH_WINDOW_SECONDS`）：按下面板按钮 `button_area_used`、焊接/解焊门 `door_welded` / `door_unwelded` 时开启，用于覆盖“按了按钮等待开门”这类没有持续状态可读的场景；事件触发时会把下一波提前到最多 5 秒后。
@@ -753,11 +768,19 @@
 
 ### 5.4 种类规则与来袭广播
 
-- 每波**只用一种**精英。
+- **普通精英波**每波只用一种精英；另有 **25% 概率**出现的「**混合精英波**」，见本节末尾。
 - 种类从 **15 种**（追踪虫 / 武斗虫 / 电甲虫 / 重甲虫 / 泰坦自爆虫 / 寄生虫 / 潜猎虫 / 暗影蚁狮 / 超级收割者 / 休眠武斗虫 / 烈焰爪虫 / 大型蚊蜂 / 喷射虫 / 炮浆虫 / 幽灵自爆虫）中随机，且**不会与上一波重复**；`C2 Elite WB Hordes` 与 RNG6 版再多一个寄生爪虫，共 **16 种**（见 4.17）。
 - **独立刷新的「梦魇虫」不在这套轮换里**：它有独立计时器（120~240 秒随机）与专属刷新广播（见 5.1 第 3 条 / 4.9），上述精英波广播都不适用于它。
 - 各类型（含寄生虫/泰坦自爆虫）均在 `FindHordePosition` 返回的合法远点直接生成，保证出生点合法、不卡墙，且不会误伤地图预刷虫。
 - 每波**至少成功刷出 1 只**时，全服广播该类型的专属提示（`ELITE_SPAWN_MSG` + `ELITE_SPAWN_MSG_EN`，两张表同下标，输出为「中文 英文」）；一只都没刷出（找不到合法点）就不喊。
+
+**混合精英波**
+
+- 每次精英波生成时有 **25%** 概率（`MIXED_WAVE_CHANCE`）整波转为混合波。它本质**就是精英波里的一次**，只是把这一波拆成多种精英的组合；出现位置随机——可能是第 3 次，也可能是第 15 次，频率不固定。
+- 总数**仍按普通精英波标准**（`ELITE_WAVE_MIN/MAX` 5~10 只 × 人数倍率），再随机拆给 **2~4 种**不同精英（`MIXED_WAVE_MIN/MAX_TYPES`）；每种至少 1 只，剩余随机分配。
+- 候选池为 `ELITE_NAMES` **排除寄生虫**（`MIXED_WAVE_EXCLUDE = [5]`）：寄生虫是 20~60 只的「虫潮」定位，在混合波里只刷几只既没压迫感又破坏定位。
+- 与普通精英波共用 `SpawnEliteDirect`：同样在 `FindHordePosition` 的合法远点生成，同样带变异/锁敌；刷出后全服广播「【混合精英波】追踪虫x3 + 武斗虫x2 …」。
+- 混合波不参与「不与上一波重复」的判定（因为它本身就是多种组合）。
 
 | 种类 | 广播文案 |
 |---|---|
@@ -822,24 +845,25 @@
 | `rd_ar2_dmg_base` | 200 | 守望者脉冲步枪单发基础伤害（覆盖装备表默认；原 88） |
 | `sk_plr_dmg_ar2` | 200 | 玩家实体开火时的 AR2 弹药表回退值（含对虫卵） |
 | `asw_skill_accuracy_ar2_dmg_base` / `_step` | 0 / 0 | 去掉 AR2 精度技能 0~10 的加成浮动（默认 step=2），保证恒定 200 |
-| `rd_rifle_dmg_base` | 30 | 22A3-1 突击步枪单发子弹伤害（覆盖装备表基础值 5） |
-| `rd_pdw_dmg_base` | 21 | K80 单兵防御武器单发伤害（原版 7 ×3） |
-| `asw_skill_accuracy_pdw_dmg_base` / `_step` | 0 / 0 | 去掉 K80 精度技能浮动，恒定 21 |
-| `rd_combat_rifle_dmg_base` | 30 | 22A4-2 战斗步枪单发伤害；辅助霰弹由脚本钳到 29.3 / 弹丸（见 3.7 / 7.1） |
-| `rd_heavy_rifle_dmg_base` | 30 | 22A5 重型突击步枪基础单发伤害 |
-| `rd_heavy_rifle_fastfire_dmg_scale` | 2.0 | 22A5 开启辅助下挂后单发 ×2 = 88 |
-| `asw_skill_accuracy_heavy_rifle_dmg_base` / `_step` | 0 / 0 | 去掉 22A5 精度技能浮动，恒定 30 / 60 |
-| `asw_skill_accuracy_rifle_dmg_base` / `_step` | 0 / 0 | 去掉 22A3-1 / 22A4-2 共用精度技能的加成浮动，保证恒定 30 |
-| `asw_skill_grenades_dmg_base` | 2500 | 22A3-1 下挂榴弹伤害（原 128 + 技能点加成） |
-| `asw_skill_grenades_dmg_step` | 0 | 去掉技能点浮动，保证下挂榴弹恒定 2500 |
-| `rd_grenades_dmg_base` | 3000 | FG-01 手雷单发伤害（覆盖装备表基础 80）；集束弹继承同一伤害 |
-| `asw_skill_grenades_cluster_dmg_base` / `_step` | 0 / 0 | 集束手雷子技能写死 0，保证 FG-01 恒定 3000 |
+| `rd_rifle_dmg_base` | 50 | 22A3-1 突击步枪单发子弹伤害（覆盖装备表基础值 5） |
+| `rd_pdw_dmg_base` | 42 | K80 单兵防御武器单发伤害（原版 7 ×6） |
+| `asw_skill_accuracy_pdw_dmg_base` / `_step` | 0 / 0 | 去掉 K80 精度技能浮动，恒定 42 |
+| `rd_combat_rifle_dmg_base` | 50 | 22A4-2 战斗步枪单发伤害；辅助霰弹由脚本钳到 29.3 / 弹丸（见 3.7 / 7.1） |
+| `rd_heavy_rifle_dmg_base` | 50 | 22A5 重型突击步枪基础单发伤害 |
+| `rd_heavy_rifle_fastfire_dmg_scale` | 2.0 | 22A5 开启辅助下挂后单发 ×2 = 100 |
+| `asw_skill_accuracy_heavy_rifle_dmg_base` / `_step` | 0 / 0 | 去掉 22A5 精度技能浮动，恒定 50 / 100 |
+| `asw_skill_accuracy_rifle_dmg_base` / `_step` | 0 / 0 | 去掉 22A3-1 / 22A4-2 共用精度技能的加成浮动，保证恒定 50 |
+| `asw_skill_grenades_dmg_base` | 3000 | 22A3-1 下挂榴弹伤害（原 128 + 技能点加成） |
+| `asw_skill_grenades_dmg_step` | 0 | 去掉技能点浮动，保证下挂榴弹恒定 3000 |
+| `rd_grenades_dmg_base` | 4000 | FG-01 手雷单发伤害（覆盖装备表基础 80）；集束弹继承同一伤害 |
+| `asw_skill_grenades_cluster_dmg_base` / `_step` | 0 / 0 | 集束手雷子技能写死 0，保证 FG-01 恒定 4000 |
 | `asw_skill_grenades_clusters_base` / `_step` | 1 / 0 | 主爆后分裂的集束弹数量（base + step × 技能点）→ 恒定 1 枚 |
 | `rd_tesla_trap_dmg` | 44 | IAF 电磁哨戒线圈每次电击 / 每次连锁伤害（原 5）；该 convar 实机不生效，实际由脚本 `TickLandmines()` 兜底写 `m_flDamage` / `m_flRadius` |
 | `asw_skill_grenades_hornet_dmg_base` / `_step` | 200 / 0 | 蜂窝飞弹 + MTD6 智能炸弹共用火箭伤害（原 base 50 / step 1） |
 | `asw_ammo_count_hornet_barrage` | 4 | 蜂窝飞弹携带量 |
 | `asw_ammo_count_smart_bomb` | 2 | MTD6 智能炸弹携带量 |
-| `rd_laser_mine_dmg` | 3000 | ML30 激光式跳雷起爆伤害（原 100）；该 convar 实机不生效，实际由伤害钩子按 `asw_laser_mine` 类名 ×30 兜底 |
+| `rd_laser_mine_dmg` | 6000 | ML30 激光式跳雷起爆伤害（原 100）；该 convar 实机不生效，实际由伤害钩子按 `asw_laser_mine` 类名 ×60 兜底 |
+| `rd_laser_mine_dmg_radius` | 256（原版） | 跳雷爆炸半径；该 convar 无 REPLICATED，由脚本 `EnsureLaserMineConvars()` 用 `Convars.SetValue` 显式写回 256，防止残留其它模式设过的值 |
 | `asw_night_vision_duration` | 40 | 夜视镜电量上限 = 可用时长（原版 20 秒，本挑战改为 40 秒） |
 | `rd_deagle_dmg_base` | 300 | PS50 斗牛犬单发伤害（覆盖装备表基础 104，deagle 专属） |
 | `asw_skill_accuracy_deagle_dmg_base` / `_step` | 0 / 0 | 去掉精度技能浮动，保证斗牛犬恒定 300 |
@@ -870,15 +894,16 @@
 | `rd_marine_passive_armor_layer_protection_value` | 0.0 | 引擎每层减伤中性化（同上） |
 | `rd_techreq` / `rd_hackall` | 0 / 1 | 全员可当技术员（破解电脑/门） |
 | `rd_weapon_requirement_override` | 1 | 取消职业武器限制 |
-| `rd_weapons_regular_allowed` | `4 7 10 17`（inverted） | 禁用：双持手枪/弹药箱/导轨/燃烧哨戒；**已解禁 16 AVK-36 神射手步枪、19 IAF 高速型哨戒炮、20 榴弹发射器**（开局可携带；编号见 `ASW_Equip_Regular` 枚举） |
+| `rd_weapons_regular_allowed` | `4 7 17`（inverted） | 禁用：双持手枪/弹药箱/燃烧哨戒；**已解禁 10 导轨步枪、16 AVK-36 神射手步枪、19 IAF 高速型哨戒炮、20 榴弹发射器**（开局可携带；编号见 `ASW_Equip_Regular` 枚举） |
 | `rd_weapons_extra_allowed` | `1 2 12`（inverted） | 禁用道具只剩：焊枪/照明弹/手电；**已解禁 4 L3a 战术重甲（开局可携带）、8 肾上腺素、13 动力拳套、15 夜视镜** |
 | `asw_minigun_spin_rate_threshold` / `asw_minigun_spin_up_rate` | 0.01 / 1000 | 取消加特林预热 |
-| `rd_minigun_dmg_base` / `asw_skill_autogun_minigun_dmg_base` / `_step` | 16 / 0 / 2 | 加特林单发伤害 ×2（基础 8→16，技能步进 1→2） |
-| `rd_autogun_dmg_base` / `asw_skill_autogun_base` / `_step` | 26 / 0 / 0 | S23A 新特自动机枪单发 26（原约 13） |
-| `rd_medrifle_dmg_base` / `asw_skill_accuracy_medrifle_dmg_base` / `_step` | 18 / 0 / 0 | IAF 医疗冲锋枪单发 18（原版基础 7） |
-| `rd_prifle_dmg_base` / `asw_skill_accuracy_prifle_dmg_base` / `_step` | 14 / 0 / 0 | 22A7-Z 原型突击步枪单发 14（原 7 ×2） |
+| `rd_minigun_dmg_base` / `asw_skill_autogun_minigun_dmg_base` / `_step` | 104 / 0 / 0 | 加特林单发伤害固定 104（基础 8；技能加成写死 0，恒定 104） |
+| `rd_autogun_dmg_base` / `asw_skill_autogun_base` / `_step` | 72 / 0 / 0 | S23A 新特自动机枪单发 72（原约 13） |
+| `rd_medrifle_dmg_base` / `asw_skill_accuracy_medrifle_dmg_base` / `_step` | 30 / 0 / 0 | IAF 医疗冲锋枪单发 30（原版基础 7） |
+| `rd_prifle_dmg_base` / `asw_skill_accuracy_prifle_dmg_base` / `_step` | 50 / 0 / 0 | 22A7-Z 原型突击步枪单发 50（原 7 ×2） |
+| `rd_devastator_dmg_base` / `asw_skill_accuracy_devastator_dmg_base` / `_step` | 26 / 0 / 0 | HAS42 毁灭者单发 26 = 原版 13 / 弹丸 ×2；技能浮动写死 0 |
 | `rd_flamer_dmg_base` / `asw_skill_accuracy_flamer_dmg_base` / `_step` | 6 / 0 / 0 | 火焰喷射器单发 ×3（原版基础 2） |
-| `rd_damage_buff_scale` | 1.0 | AVK-36 穿透 +1 时抵消伤害增益原本的 ×2 伤害 |
+| `rd_damage_buff_scale` | 3.0 | X-33 威力增强器的子弹伤害倍率（原版 2.0，本挑战 ×3）；见 3.7.3 |
 | `asw_stim_time_scale` | 1.0 | 关闭肾上腺素的全队子弹时间 |
 | `asw_skill_drugs_base` / `_step` | 5 / 0.8 | 肾上腺素持续时间 = 原版（此前 10 / 1.6 = 原版 2 倍，已减半） |
 | `asw_marine_speed_scale_adrenaline` | 1.0 | 关闭子弹时间下的全队速度补偿（改用脚本给使用者单体 2 倍） |
@@ -896,13 +921,15 @@
 
 | 机制 | 常量 | 值 | 说明 |
 |---|---|---|---|
-| VIP 爆发（2.6） | `ESCORT_HP_RATIO` | 0.8 | 开局 VIP 最大血量 = 原生 × 0.8（2026-11-18 由"取消减半"改为 0.8 倍；爆发后 = 原生 × 3.2） |
-| | `VIP_BURST_HP_MULT` / `VIP_BURST_SPEED` | 4 / 1.2 | 保镖全灭后当前最大血量 ×4 补满、移速 ×1.2 |
+| VIP 爆发（2.6） | `ESCORT_HP_RATIO` | 0.8 | 开局 VIP 最大血量 = 原生 × 0.8；爆发后 = 原生 × 2 |
+| | `VIP_BURST_HP_MULT` / `VIP_BURST_SPEED` | 2.0 / 1.2 | 保镖全灭后最大血量提升至原生 ×2 并补满、移速 ×1.2 |
 | | `VIP_SLOW_SPEED` | 0.8 | 护送期 VIP 移速 = 本人原生 0.8 倍（`m_fSpeedScale` 是 `MaxSpeed()` 的乘数，各角色移速加成因比例保留）；爆发后改回 `VIP_BURST_SPEED 1.2` |
 | | `ESCORT_REVIVE_MODE` | false / true | 三个 revive 版为 true（C3 Revive / Revive / Hordes Revive）：倒地保镖算存活、可被扶起 |
 | 肾上腺素（3.7.2） | `STIM_SPEED_MULT` / `STIM_MAX_START_AGE` | 1.5 / 30.0 | 全队存活队员移速 ×1.5；30 秒是"注射时间戳有效期"上限，用于挡住跨局残留，不是持续时间。实际持续时间跟随引擎 `m_flStimEndTime`（`asw_skill_drugs_base 5` / `_step 0.8`，即原版时长） |
 | EC-02 清寄生（3.7.1） | `STUN_CURE_RADIUS` / `STUN_ARMOR_SECS` / `STUN_PARASITE_DMG` | 280 / 6.0 / 9999 | 读不到 `m_DmgRadius` 时的回退半径 / 临时防寄生时长 / 电死寄生虫的伤害 |
-| X-33 增益（3.7.3） | `X33_DAMAGE_MULT` / `X33_AOE_RADIUS` | 2.0 / 120 | 子弹伤害倍率（复刻 `rd_damage_buff_scale`）/ 读不到 `m_flRadius` 时的回退云半径 |
+| X-33 增益（3.7.3） | `X33_DAMAGE_MULT` / `X33_AOE_RADIUS` | 2.0 / 120 | 历史留档常量（`TickX33Buff` 已停用，实机走 convar `rd_damage_buff_scale=3.0`）；云半径回退值 120 |
+| | `MIXED_WAVE_CHANCE` / `MIXED_WAVE_MIN_TYPES` / `MIXED_WAVE_MAX_TYPES` / `MIXED_WAVE_EXCLUDE` | 0.25 / 2 / 4 / `[5]` | 精英波转为混合波概率 / 最少种类 / 最多种类 / 排除索引（5 = 寄生虫） |
+| 强化战士 | `g_powerWarrior`（全局，非常量） | 实体句柄 | 开局在非 VIP 队员中随机指定的强化战士；血量用 `POWER_WARRIOR_HP_MULT 2`，移速/特效复用 `VIP_BURST_SPEED 1.2` / `VIP_FX_PARTICLE_BURST` |
 | 梦魇虫（4.9） | `SLEEPER_HP` / `SLEEPER_SCALE` / `SLEEPER_TINT` | 30000 / 1.3 / `0 0 0` | 血量 / 体型 / 纯黑染色（乘色三通道归零，成纯黑剪影；幼虫同色） |
 | 休眠武斗虫（4.14） | `DORMANT_BRAWLER_HP` / `DORMANT_BRAWLER_WAKE_DMG` / `DORMANT_BRAWLER_TYPE` | 2300 / 300 / 9 | 血量 / 累计唤醒伤害 / `ELITE_NAMES` 中的休眠武斗虫索引 |
 | 烈焰爪虫（4.15） | `FLAME_CLAW_HP` / `FLAME_CLAW_SCALE` / `FLAME_CLAW_DMG` / `FLAME_CLAW_SPEED_MULT` / `FLAME_CLAW_TYPE` | 1200 / 1.2 / 30 / 1.3 / 10 | 血量 / 体型 / 近战基础伤害 / 脚本移速倍率 / `ELITE_NAMES` 索引；`FLAME_TRAIL_SECONDS=3.0`、`FLAME_TRAIL_SPACING=24.0` 控制残留火寿命与生成间距 |
@@ -931,12 +958,12 @@
 | | `NV_BOMB_RANGE` / `_NEAR` / `_COS` | 800 / 320 / 0.42 | 最大距离 / 近身免朝向半径 / 视野锥半角余弦（≈65°） |
 | IAF 治愈信标（3.7.4） | `HEAL_BEACON_RADIUS_BASE` / `_MULT` | 128 / 2.0 | 引擎基准半径与倍率（飞行中就改写 `m_flRadius`，落地触发电筒才按 256 建） |
 | | `BEACON_DEPLOY_MAX_DIST` | 500.0 | 信标最远可部署距离（游戏单位）；超出则落在朝准星方向的 500 处 |
-| 弹药回填（3.7） | `PO_REGEN_INTERVAL`（相关项） | 手雷 75 / 蜂窝 40 / 智能炸弹 60 / 激光跳雷 60 / 线圈 40 / 电甲 100 | 数值 = 补满一次弹匣的秒数；手雷 = 75 秒 5 颗即 **15 秒/颗**、智能炸弹 = 60 秒 2 个即 **30 秒/个**、跳雷 = 60 秒 3 颗即 **20 秒/颗**（这三件另由 `PO_REGEN_PERSHOT` 写死每发秒数，不随弹匣容量漂移）；电甲由 `PO_REGEN_PERSHOT` 写死 **25 秒/个**（补满 4 个共 100 秒） |
+| 弹药回填（3.7） | `PO_REGEN_INTERVAL`（相关项） | 手雷 75 / 蜂窝 40 / 智能炸弹 60 / 激光跳雷 60 / 线圈 40 / 电甲 100 | 数值 = 补满一次弹匣的秒数；手雷 = 75 秒 5 颗即 **15 秒/颗**、智能炸弹 = 60 秒 2 个即 **30 秒/个**、跳雷 = 60 秒 3 颗即 **20 秒/颗**（这三件另由 `PO_REGEN_PERSHOT` 写死每发秒数，不随弹匣容量漂移）；电甲由 `PO_REGEN_PERSHOT` 写死 **30 秒/个**（补满 4 个共 120 秒） |
 | 游戏小贴士（3.2） | `HINT_INTERVAL` | 20.0 | 随机广播间隔（秒）；首条 = 开局 20 秒后，30 条双语轮换、不连续重复（`HINTS` / `TickHints()`） |
 | 近战倍率（3.3） | `MELEE_MULT` | 1 / 1 / 2 / 4 / 8 / 16 | 等级 0~5 的近战伤害倍率（索引 0 为等级 0）；只作用于普通近战 DMG_CLUB，电锯 DMG_SLASH 不受影响 |
 | 相机距离（2.5） | `CAM_STEP` | 15 | 全队强化每提升一级，视角相机距离 +15（`asw_cam_marine_dist`，全队共享，412 起） |
 | K80 射速（3.7） | `PDW_FIRE_MULT` | 1.0 | 1.0 = 不干预（保持原版 0.035 秒）；改 2.0 并去掉 `TickPdwFireRate()` 开头早退可恢复 ×2 钳制 |
-| 22A4-2 辅助霰弹（3.7） | `COMBAT_RIFLE_SHOTGUN_PELLET_DMG` | 29.3 | 每弹丸伤害（= 88 的 1/3）；引擎硬编码 264，由伤害钩子按 `ASW_SG_G` 弹药名钳制 |
+| 22A4-2 辅助霰弹（3.7） | `COMBAT_RIFLE_SHOTGUN_PELLET_DMG` | 29.3 | 每弹丸伤害；引擎硬编码 `GetWeaponDamage() × 6`（当前 = 300），由伤害钩子按 `ASW_SG_G` 弹药名钳制到 29.3 |
 
 ---
 

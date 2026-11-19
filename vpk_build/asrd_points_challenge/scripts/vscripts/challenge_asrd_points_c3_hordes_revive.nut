@@ -88,9 +88,12 @@ VIP_FX_REFRESH_SECS  <- 0.5;    // 补发前停掉同名旧实例，避免残影
 PrecacheParticleSystem(VIP_FX_PARTICLE_NORMAL);
 PrecacheParticleSystem(VIP_FX_PARTICLE_BURST);
 
-// ── 保镖全灭后的 VIP 爆发 (开局 0.8 倍, 爆发后 = 原生血量 x3.2) ──
-VIP_BURST_HP_MULT   <- 4;       // 最大血量倍率 (x4 并补满)
+// ── 保镖全灭后的 VIP 爆发 (开局 0.8 倍, 爆发后 = 原生血量 x2) ──
+VIP_BURST_HP_MULT   <- 2.0;     // 爆发后最大血量 = 原生血量 x2 (并补满)
 VIP_BURST_SPEED     <- 1.2;     // 爆发后移速 (m_fSpeedScale)
+
+// ── 强化战士 (开局在非 VIP 队员中随机指定): 血量按原生 2 倍, 移速与特效对齐 VIP 爆发后 ──
+POWER_WARRIOR_HP_MULT <- 2.0;   // 最大血量倍率 (原生血量的 2 倍, 并补满)
 // 护送期 VIP 移速倍率。不写死具体速度值: m_fSpeedScale 只是 MaxSpeed() 的乘数
 // (asw_marine_shared.cpp:355: 本人敏捷技能移速 x m_fSpeedScale), 所以 0.8
 // 天然等于"该角色自己移速的 0.8 倍", 各角色(及个人技能点)的移速差异都会等比保留。
@@ -334,8 +337,17 @@ ELITE_SPAWN_MSG_EN    <- [
 	"Elite Mortarbug detected!!",
 	"Ghost Boomer detected!! Bullets pass through - dodge the blast!"
 ];
+ELITE_TRACKER_WEIGHT  <- 2.5;     // 追踪虫刷新权重 (1.0 = 与其他精英相同; 2.5 = 原概率 2.5 倍)
 ELITE_WAVE_MIN        <- 5;       // 每波精英数量下限
 ELITE_WAVE_MAX        <- 10;      // 每波精英数量上限
+
+// ── 混合精英波: 每次精英波有 MIXED_WAVE_CHANCE 概率转为一次"混合波" ──
+// 混合波本质上就是精英波里的一次, 只是把整波拆成 2~4 种不同精英的组合;
+// 出现位置随机 (可能是第 3 次, 也可能第 15 次), 总数仍按普通精英波标准。
+MIXED_WAVE_CHANCE     <- 0.25;    // 每次精英波转为混合波的概率
+MIXED_WAVE_MIN_TYPES  <- 2;       // 混合波最少参与种类
+MIXED_WAVE_MAX_TYPES  <- 4;       // 混合波最多参与种类
+MIXED_WAVE_EXCLUDE    <- [5];     // 不进混合波的类型索引 (5 = 寄生虫: 20~60 只的虫潮定位)
 // ── 精英喷射虫 (asw_ranger 底材) ──
 // 追加在 ELITE_NAMES 末尾, 索引用 len() 推导: C3 Beta 多一个"猎手", 索引会整体后移,
 // 不能写死 12/13。
@@ -536,9 +548,12 @@ WEAPON_ENH <- {
 CHAINSAW_TURBO_MULT <- 3.0;   // 增强电锯按住攻击键时的锯片转速倍率 (原插件 sm_asrd_chainsaw_speed 默认 3.0)
 RAILGUN_FIRE_INTERVAL <- 0.2; // 导轨步枪两次射击最小间隔 (原服务器配置 sm_asrd_railgun_fire_interval 0.2)
 AR2_BALL_DAMAGE      <- 10000.0; // 守望者下挂能量球 (prop_combine_ball) 单发伤害
-RIFLE_GRENADE_DMG    <- 2500.0;  // 22A3-1 突击步枪下挂榴弹 (asw_rifle_grenade) 单发伤害
+RIFLE_GRENADE_DMG    <- 3000.0;  // 22A3-1 突击步枪下挂榴弹 (asw_rifle_grenade) 单发伤害
 COMBAT_RIFLE_SHOTGUN_PELLET_DMG <- 29.3; // 22A4-2 辅助霰弹每弹丸伤害 (引擎 264, 钳到 88 的 1/3)
 CHAINSAW_DAMAGE_MULT <- 10.0; // 增强电锯伤害倍率 (原插件默认; 仅掉落标记电锯生效, 经伤害钩子)
+MINE_FIRE_MULT <- 5.0;        // M478 感应式燃烧地雷火焰墙伤害倍率 (原版 x5)
+DEVASTATOR_FIRE_INTERVAL <- 0.2; // HAS42 毁灭者原版射击间隔 (asw_equipment_list.cpp:386 m_flFireRate)
+DEVASTATOR_FIRE_MULT <- 2.0;     // 毁灭者射速倍率 (2.0 = 原版两倍)
 
 // ── EC-02 眩晕手雷 (asw_weapon_stun_grenades -> asw_grenade_prifle) 清寄生 ──
 STUN_CURE_RADIUS  <- 280.0;  // 读不到投射物 m_DmgRadius 时的回退半径 (引擎 grenades_radius_base 默认)
@@ -598,7 +613,7 @@ PDW_FIRE_MULT     <- 1.0;     // 射速倍率 (1.0 = 原版; 2 = 间隔减半)
 // (引擎每 DoAOEDelay 秒给范围内队员 AddDamageBuff(≈1.2 秒), 离场立刻
 //  RemoveDamageBuff, 见 asw_buffgrenade_projectile.cpp:93/113/131)。
 // 只放大 DMG_BULLET (1<<1 = 2), 与原版只作用于 FireBullets 一致, 爆炸/近战不吃。
-// 【已停用】X-33 的翻倍回归引擎: 挑战 txt 里 rd_damage_buff_scale 已恢复原版 2.0,
+// 【已停用】X-33 的伤害增益回归引擎: 挑战 txt 里 rd_damage_buff_scale 已设为 3.0,
 // OnFired_ScaleDamage 在 PrimaryAttack 里就会乘上去。下面两个常量 + TickX33Buff()
 // 只作为历史实现留档, Update() 已不再调用, 不会再参与伤害计算 (避免二次翻倍)。
 X33_DAMAGE_MULT <- 2.0;
@@ -629,11 +644,11 @@ PO_REGEN_INTERVAL <- {
 };
 // 单弹匣武器的弹匣上限覆盖 (照搬 Potato 的 ammoCount)
 PO_AMMO_COUNT <- {
-	asw_weapon_mines = 3, asw_weapon_electrified_armor = 4, asw_weapon_freeze_grenades = 3,
+	asw_weapon_mines = 3, asw_weapon_electrified_armor = 4, asw_weapon_freeze_grenades = 5,
 	asw_weapon_grenades = 5, asw_weapon_laser_mines = 3, asw_weapon_tesla_trap = 8,
 	asw_weapon_hornet_barrage = 4, asw_weapon_smart_bomb = 2,
 	asw_weapon_medkit = 5, asw_weapon_heal_grenade = 6,
-	asw_weapon_gas_grenades = 3, asw_weapon_stim = 2, asw_weapon_buff_grenade = 3,
+	asw_weapon_gas_grenades = 3, asw_weapon_stim = 3, asw_weapon_buff_grenade = 3,
 	asw_weapon_medical_satchel = 30, asw_weapon_sentry = 2105, asw_weapon_devastator = 200,
 	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 6,
 	asw_weapon_shotgun = 32, asw_weapon_mining_laser = 33, asw_weapon_fire_extinguisher = 140,
@@ -675,7 +690,7 @@ PO_REGEN_PERSHOT <- {
 	asw_weapon_grenades      = 15.0,   // FG-01 手雷: 15 秒/颗 (与 PO_REGEN_INTERVAL 的 75 = 15x5 同口径)
 	asw_weapon_smart_bomb    = 30.0,   // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
 	asw_weapon_laser_mines   = 20.0,   // ML30 激光式跳雷: 20 秒/颗, 3 颗满匣 = 60 秒补满
-	asw_weapon_electrified_armor = 25.0  // V45 电力护甲: 25 秒/个 (原 PO_REGEN_INTERVAL 148 / 4 = 37 秒/个)
+	asw_weapon_electrified_armor = 30.0  // V45 电力护甲: 30 秒/个 (原 PO_REGEN_INTERVAL 148 / 4 = 37 秒/个)
 };
 
 // ── IAF 电磁哨戒线圈 / ML30 激光式跳雷 ──────────────────────────
@@ -689,7 +704,7 @@ PO_REGEN_PERSHOT <- {
 TESLA_DMG            <- 44.0;    // 每次放电伤害 (原版 5)
 TESLA_RADIUS         <- 400.0;   // 作用半径, 原版 m_flRadius 200 的两倍
 TESLA_TICK           <- 0.5;     // 钳制间隔 (秒)
-LASER_MINE_DMG_MULT  <- 30.0;    // 跳雷兜底倍率: 默认 100 -> 3000
+LASER_MINE_DMG_MULT  <- 60.0;    // 跳雷兜底倍率: 默认 100 -> 6000 (convar 由 EnsureLaserMineConvars 下发, 此处兜底)
 // 全场跳雷数量闸门: 布置跳雷时引擎会往一个全局 CUtlVector 追加记录, 记录到 8 条后
 // 再次扩容会踩坏内存 (2026-11-15 两次转储都停在 tier0+0x18EDC), 场上雷越多越容易触发。
 // 场上总数到 LASER_MINE_FIELD_MAX 就不再允许部署 (再放一颗就是 13, 越过阈值)。
@@ -705,11 +720,11 @@ LASER_MINE_STICK_MSG_EN <- "Laser mines attached to props/doors can crash the ga
 g_lmStickAt <- 0.0;      // 上次贴附回收提示时刻 (3 秒节流)
 g_teslaAt            <- 0.0;     // 下次钳制时刻
 
-// #buy 4 购买列表 (4 把)。AVK-36 神射手步枪已由 rd_weapons_regular_allowed 解禁为
-// 常规可携带武器, 不再花积分购买; 自动空投 AUTO_DROPS 仍保留它 (增强属性表 WEAPON_ENH 同源)。
-WEAPONS      <- ["asw_weapon_chainsaw", "asw_weapon_ar2", "asw_weapon_flechette", "asw_weapon_railgun"];
-WEAPON_NAMES <- ["增强型电锯", "守望者脉冲步枪", "增强型黏弹发射器", "导轨步枪"];
-WEAPON_NAMES_EN <- ["Enhanced Chainsaw", "Warden Pulse Rifle", "Enhanced Flechette Launcher", "Railgun"];
+// #buy 4 购买列表 (3 把)。AVK-36 神射手步枪、导轨步枪已由 rd_weapons_regular_allowed 解禁为
+// 常规可携带武器, 不再花积分购买; 自动空投 AUTO_DROPS 仍保留它们 (增强属性表 WEAPON_ENH 同源)。
+WEAPONS      <- ["asw_weapon_chainsaw", "asw_weapon_ar2", "asw_weapon_flechette"];
+WEAPON_NAMES <- ["增强型电锯", "守望者脉冲步枪", "增强型黏弹发射器"];
+WEAPON_NAMES_EN <- ["Enhanced Chainsaw", "Warden Pulse Rifle", "Enhanced Flechette Launcher"];
 
 // 自动空投 (与原积分插件当前候选一致; 电锯不启用高速旋转)
 AUTO_DROPS <- [
@@ -782,6 +797,7 @@ g_failBroadcasted <- false;    // 失败播报去重: VIP 阵亡与引擎 missio
 g_escortPicked <- false;    // 是否已完成过开局点名 (true 后护送名单清空 = 补选场景, 补选人数同 VipCount 规则)
 g_escortSolo   <- false;    // 单人模式: 场上只有 1 名玩家 -> 不启用护送, 也不播护送成败文案
 g_vipBurstDone <- false;    // 保镖全灭后的 VIP 爆发是否已触发 (一次性)
+g_powerWarrior <- null;     // 强化战士 marine (开局在非 VIP 队员中随机指定, 属性/特效同 VIP 爆发)
 g_stimBoosted  <- {};       // 当前享受 2 倍移速的 marine 表 (entindex -> ent; 注射期间 = 全体存活队员)
 // VIP 致死一击归属 (伤害钩子记录, TickEscort 检测到倒地时消费):
 //   VIP marine entindex -> { t = 时刻, cause = "ff"|"alien"|"other", name = 肇事玩家名 }
@@ -821,6 +837,8 @@ g_antlionReveal <- {};       // 暗影蚁狮 entindex -> 显形截止时刻 (0=�
 g_harvesters   <- {};       // 收割者 entindex -> 实体句柄 (接触伤害/死亡爆崽)
 g_harvCvarsSet <- false;    // 收割者全局 ConVar 是否已下发
 g_antCvarsSet  <- false;    // 暗影蚁狮全局 ConVar 是否已下发
+g_lmCvarsSet  <- false;    // 激光跳雷全局 ConVar 是否已下发 (一次性)
+g_doorHp      <- {};       // 门血量缓存 (增强电锯对门补伤: entindex -> hp)
 g_harvKidNext  <- {};       // 收割者 entindex -> 下次手动产崽时刻
 g_harvSpawnFail <- 0;       // 连续产崽失败次数 (达到阈值就回退引擎产仔)
 g_harvSpawnLogged <- 0;     // 已打印的产崽诊断行数 (只打前几行)
@@ -873,6 +891,8 @@ g_rockets      <- {};       // 黏弹火箭 asw_rocket entindex -> 上一拍位�
 g_railClip     <- {};       // 导轨步枪 entindex -> 上一拍弹匣数 (检测开火)
 g_railFireAt   <- {};       // 导轨步枪 entindex -> 上次开火时刻
 g_pdwFireAt    <- {};       // K80 entindex -> 上次开火时刻 (射速 x2 钳制用)
+g_devClip      <- {};       // 毁灭者 entindex -> 上一拍弹匣数 (检测开火)
+g_devFireAt    <- {};       // 毁灭者 entindex -> 上次开火时刻 (射速 x2 钳制用)
 g_stunGrenades <- {};       // EC-02 眩晕手雷 asw_grenade_prifle entindex -> { pos, radius } (爆炸检测)
 g_armorHinted  <- {};       // 已提示过护甲功能的 marine entindex -> true
 g_regenAccum   <- {};       // 护甲回血浮点累积: marine entindex -> float (攒够 1 点再加)
@@ -1001,6 +1021,8 @@ function CleanupOnMissionEnd()
 	g_harvesters  = {};
 	g_harvCvarsSet = false;
 	g_antCvarsSet = false;
+	g_lmCvarsSet = false;
+	g_doorHp     = {};
 	g_harvKidNext = {};
 	g_harvSpawnFail = 0;
 	g_harvSpawnLogged = 0;
@@ -1032,6 +1054,8 @@ function CleanupOnMissionEnd()
 	g_railClip    = {};
 	g_railFireAt  = {};
 	g_pdwFireAt   = {};
+	g_devClip     = {};
+	g_devFireAt   = {};
 	g_stunGrenades = {};
 	g_vipBurstDone = false;
 	g_stimBoosted  = {};
@@ -1103,6 +1127,7 @@ function OnMissionStart()
 	g_escortPicked = false;
 	g_escortSolo   = false;
 	g_escorts      = {};
+	g_powerWarrior = null;
 	g_vipDownCause = {};
 	g_vipAlienDown = {};
 	g_beaconDone  = {};
@@ -1214,6 +1239,8 @@ function Update()
 	try { EnsureBuzzerConvars(); } catch (e) { ErrOnce("buzzercvar", e); }
 	// 精英炮浆虫: 弹速/引信/移速/重力 4 个引擎全局 ConVar (一次性下发)
 	try { EnsureMortarConvars(); } catch (e) { ErrOnce("mortarcvar", e); }
+	// 激光跳雷: 单发 6000; 爆炸半径保持原版 256 (rd_laser_mine_dmg/_dmg_radius 无 REPLICATED, 靠脚本下发)
+	try { EnsureLaserMineConvars(); } catch (e) { ErrOnce("lmcvar", e); }
 	try { TickPower(now); } catch (e) { ErrOnce("power", e); }
 	Guard("stimspeed", TickStimSpeed);
 	try { TickArmor(now); } catch (e) { ErrOnce("armor", e); }
@@ -1226,8 +1253,10 @@ function Update()
 	try { TickNuke(now); } catch (e) { ErrOnce("nuke", e); }
 	try { TickNukeEta(now); } catch (e) { ErrOnce("nukeeta", e); }
 	try { TickEnhancedWeapons(now); } catch (e) { ErrOnce("enhweapons", e); }
+	Guard("chainsawdoor", TickChainsawDoor);
 	try { TickRailgun(now); } catch (e) { ErrOnce("railgun", e); }
 	try { TickPdwFireRate(now); } catch (e) { ErrOnce("pdwfire", e); }
+	try { TickDevastatorFireRate(now); } catch (e) { ErrOnce("devfire", e); }
 	try { TickAutoDrop(now); } catch (e) { ErrOnce("autodrop", e); }
 	try { TickShield(now); } catch (e) { ErrOnce("shield", e); }
 	Guard("vipburst", TickVipBurst);
@@ -1813,13 +1842,17 @@ function TickPower(now)
 			TrySetFloat(m, "m_fSpeedScale", g_vipBurstDone ? VIP_BURST_SPEED : VIP_SLOW_SPEED);
 			continue;
 		}
-		if (lvl <= 0)
+		if (lvl > 0)
 		{
-			continue;
+			// 每秒兜底: 新加入的队员 (applied=0) 或等级已提升但还没应用过血量
+			ApplyPower(m);
 		}
 
-		// 每秒兜底: 新加入的队员 (applied=0) 或等级已提升但还没应用过血量
-		ApplyPower(m);
+		// 强化战士: 移速恒为 VIP 爆发版 1.2, 不被强化等级/护甲覆盖
+		if (m == g_powerWarrior)
+		{
+			TrySetFloat(m, "m_fSpeedScale", VIP_BURST_SPEED);
+		}
 	}
 
 	// 视角高度: 全队共享等级
@@ -2372,7 +2405,7 @@ function TickShockArmor(now)
 //   "存活" = marine 有效且 GetHealth() > 0; revive 版倒地流血期间血量仍 > 0,
 //   因此倒地保镖自然算存活, 只有流血耗尽/补刀阵亡才算死 (见 TickDownedRule)。
 //   VIP 倒地同理算存活; VIP 全死则任务失败, 不会触发。
-// 效果 (一次性): 每位存活 VIP 最大血量 x VIP_BURST_HP_MULT 并补满, 移速 x VIP_BURST_SPEED,
+// 效果 (一次性): 每位存活 VIP 最大血量 = 原生血量 x VIP_BURST_HP_MULT 并补满, 移速 x VIP_BURST_SPEED,
 //   广播指定文案。TickPower 每秒会重置 VIP 的 m_fSpeedScale, 那里读 g_vipBurstDone 续上 1.2。
 function TickVipBurst()
 {
@@ -2416,8 +2449,11 @@ function TriggerVipBurst()
 		}
 		try
 		{
-			// 以"当前最大血量"为基准 x4: 开局 0.8 倍, 故爆发后 = 原生血量 x3.2 并补满
-			local newMax = (hVip.GetMaxHealth().tofloat() * VIP_BURST_HP_MULT).tointeger();
+			// 以原生血量为基准 x2: 当前上限是原生的 0.8 倍 (ESCORT_HP_RATIO),
+			// 先反推原生上限再乘倍率 —— 直接乘当前上限会变成 0.8 x 4 = 3.2 倍。
+			local nativeMax = (hVip.GetMaxHealth().tofloat() / ESCORT_HP_RATIO).tointeger();
+			if (nativeMax < 1) { nativeMax = hVip.GetMaxHealth(); }
+			local newMax = (nativeMax.tofloat() * VIP_BURST_HP_MULT).tointeger();
 			if (newMax < 1) { newMax = 1; }
 			hVip.SetMaxHealth(newMax);
 			hVip.SetHealth(newMax);   // 补满血
@@ -2569,6 +2605,11 @@ function StimBaseSpeed(m)
 	if (IsEscort(m))
 	{
 		return g_vipBurstDone ? VIP_BURST_SPEED : VIP_SLOW_SPEED;
+	}
+	// 强化战士同样固定为爆发版移速
+	if (m == g_powerWarrior)
+	{
+		return VIP_BURST_SPEED;
 	}
 	local speed = 1.0 + POWER_SPEED_STEP * GetPowerLevel(m);
 	if (FindArmor(m) != null && speed < ARMOR_SPEED_BONUS)
@@ -3485,7 +3526,9 @@ function TickNuke(now)
 			{
 				SpawnExplosion(ent.GetOrigin());
 			}
-			ent.TakeDamage(NUKE_DAMAGE, 64, null);   // 64 = DMG_BLAST
+			// TakeDamage(..., null) 会把 attacker 兜底成 ent 自己, 误入精英攻击者分支;
+			// TakeDamageParams(null, null, ...) 保留空 attacker, 避免核弹被改写成精英攻击伤害。
+			ent.TakeDamageParams(null, null, null, Vector(0, 0, 0), ent.GetOrigin(), NUKE_DAMAGE, 64);   // 64 = DMG_BLAST
 			killed++;
 		}
 	}
@@ -3703,6 +3746,81 @@ function TickEnhancedWeapons(now)
 		local buttons = TryGetInt(p, "m_nButtons", 0);
 		local rate = ((buttons & 1) != 0) ? CHAINSAW_TURBO_MULT : 1.0;   // 1 = IN_ATTACK
 		TrySetFloat(w, "m_flPlaybackRate", rate);
+	}
+}
+
+// ============================================================
+//  增强电锯对门补伤
+//  门 (asw_door) 不是 CBaseCombatCharacter, 伤害钩子 OnTakeDamage_Alive_Any
+//  收不到它, 所以手持标记电锯锯门时, 按门"实际掉血"再补 9 倍差额 (合计 x10)。
+//  只对购买/空投的标记电锯生效; 真实伤害仍由引擎结算, 这里只额外扣血,
+//  最低留 1 点让引擎的最后一击触发门的倒塌逻辑。
+// ============================================================
+function TickChainsawDoor()
+{
+	local hit = {};
+
+	local d = null;
+	while ((d = Entities.FindByClassname(d, "asw_door")) != null)
+	{
+		if (d == null || !d.IsValid())
+			continue;
+		local idx = d.entindex();
+		local hp = 0;
+		try { hp = d.GetHealth(); } catch (e) { continue; }
+		local last = hp;
+		if (idx in g_doorHp)
+			last = g_doorHp[idx];
+		g_doorHp[idx] <- hp;
+		if (last > hp)
+			hit[idx] <- { ent = d, hp = hp, delta = last - hp };
+	}
+
+	if (hit.len() <= 0)
+		return;
+
+	// 找正在锯门的增强电锯玩家
+	local saw = [];
+	local p = null;
+	while ((p = Entities.FindByClassname(p, "player")) != null)
+	{
+		local m = GetMarineOfPlayer(p);
+		if (m == null || m.GetHealth() <= 0)
+			continue;
+		local w = TryGetEntity(m, "m_hActiveWeapon");
+		if (w == null || !w.IsValid() || w.GetClassname() != "asw_weapon_chainsaw")
+			continue;
+		if (!(w.entindex() in g_tintWpn))
+			continue;
+		local buttons = TryGetInt(p, "m_nButtons", 0);
+		if ((buttons & 1) == 0)   // 1 = IN_ATTACK
+			continue;
+		saw.append(m.GetOrigin());
+	}
+	if (saw.len() <= 0)
+		return;
+
+	foreach (idx, it in hit)
+	{
+		if (it.hp <= 1)
+			continue;
+		local dpos = it.ent.GetOrigin();
+		local near = false;
+		foreach (pos in saw)
+		{
+			if ((dpos - pos).Length() <= 160)
+			{
+				near = true;
+				break;
+			}
+		}
+		if (!near)
+			continue;
+		local hp = it.hp - it.delta * 9;
+		if (hp < 1)
+			hp = 1;
+		try { NetProps.SetPropInt(it.ent, "m_iHealth", hp); } catch (e) {}
+		g_doorHp[idx] = hp;
 	}
 }
 
@@ -4064,6 +4182,76 @@ function TickPdwFireRate(now)
 		if (!(idx in live))
 		{
 			delete g_pdwFireAt[idx];
+		}
+	}
+}
+
+// ============================================================
+//  HAS42 毁灭者射速 x2 (引擎无射速 convar, 只能钳制 m_flNextPrimaryAttack)
+//  原版 m_flFireRate = 0.2s (asw_equipment_list.cpp:386);
+//  弹匣减少视为开火, 每拍把 next 提前到 开火时刻 + 0.2/2 = 0.1s。
+//  换弹中 (弹匣 0) 不干预, 保持引擎换弹节奏。
+// ============================================================
+function TickDevastatorFireRate(now)
+{
+	if (DEVASTATOR_FIRE_MULT >= 0.999)
+	{
+		return;
+	}
+
+	local w = null;
+	while ((w = Entities.FindByClassname(w, "asw_weapon_devastator")) != null)
+	{
+		if (w == null || !w.IsValid())
+		{
+			continue;
+		}
+		local idx = w.entindex();
+		local clip = TryGetInt(w, "m_iClip1", -1);
+		if (clip < 0)
+		{
+			continue;
+		}
+		local prev = (idx in g_devClip) ? g_devClip[idx] : clip;
+		if (clip < prev)
+		{
+			g_devFireAt[idx] <- now;   // 弹匣减少 = 开火了
+		}
+		g_devClip[idx] <- clip;
+		if (clip > 0 && (idx in g_devFireAt))
+		{
+			local cap = g_devFireAt[idx] + DEVASTATOR_FIRE_INTERVAL / DEVASTATOR_FIRE_MULT;
+			if (cap > now)
+			{
+				continue;   // 半间隔还没走完, 不干扰引擎
+			}
+			local cur = 0.0;
+			try { cur = NetProps.GetPropFloat(w, "m_flNextPrimaryAttack"); } catch (e) { continue; }
+			if (cur > cap)
+			{
+				TrySetFloat(w, "m_flNextPrimaryAttack", cap);
+			}
+		}
+	}
+	// 清理已销毁武器的跟踪记录
+	local live = {};
+	w = null;
+	while ((w = Entities.FindByClassname(w, "asw_weapon_devastator")) != null)
+	{
+		if (w != null && w.IsValid())
+		{
+			live[w.entindex()] <- true;
+		}
+	}
+	foreach (idx, v in g_devClip)
+	{
+		if (!(idx in live))
+		{
+			delete g_devClip[idx];
+			if (idx in g_devFireAt)
+			{
+				delete g_devFireAt[idx];
+			}
 		}
 	}
 }
@@ -4678,7 +4866,7 @@ function CountPlayers()
 // 强化等级在 VIP 期间不会增长 (ApplyPower 里 IsEscort 直接 return), 故 origMax 可直接用。
 function CancelEscort()
 {
-	// 爆发后不再还原血量/移速, 避免单人化把 x4 抹掉
+	// 爆发后不再还原血量/移速, 避免单人化把爆发加成抹掉
 	if (g_vipBurstDone)
 	{
 		g_escorts = {};
@@ -4825,6 +5013,13 @@ function TickVipFx(now)
 	{
 		if (hVip != null && hVip.IsValid() && hVip.GetHealth() > 0) { live[hVip.entindex()] <- hVip; }
 	}
+	// 强化战士也带脚下特效 (固定为爆发版, 见下方 thisFx)
+	local hPw = g_powerWarrior;
+	if (hPw != null && hPw.IsValid() && hPw.GetHealth() > 0)
+	{
+		local pidx = hPw.entindex();
+		if (!(pidx in live)) { live[pidx] <- hPw; }
+	}
 
 	// 过期 VIP（换人 / 真正阵亡 / 任务结束 / 开关关闭）：两种粒子都停并删记录。
 	local del = [];
@@ -4839,7 +5034,8 @@ function TickVipFx(now)
 	}
 	foreach (idx in del) { delete g_vipFxAt[idx]; }
 
-	if (g_escortDone || !VIP_FX_MARKER || g_escorts.len() == 0) { return; }
+	local anyPw = (g_powerWarrior != null && g_powerWarrior.IsValid() && g_powerWarrior.GetHealth() > 0);
+	if (g_escortDone || !VIP_FX_MARKER || (g_escorts.len() == 0 && !anyPw)) { return; }
 
 	// 爆发后永久切换为锯齿能量环，直到重开；倒地/扶起不改变 g_vipBurstDone。
 	local fxName = g_vipBurstDone ? VIP_FX_PARTICLE_BURST : VIP_FX_PARTICLE_NORMAL;
@@ -4859,9 +5055,11 @@ function TickVipFx(now)
 		if (now < nextAt) { continue; }
 		local nextTick = now + VIP_FX_REFRESH_SECS;
 		if (idx in g_vipFxAt) { g_vipFxAt[idx] = nextTick; } else { g_vipFxAt[idx] <- nextTick; }
+		// 强化战士固定用爆发版特效, 与 VIP 爆发后一致
+		local thisFx = (hVip == g_powerWarrior) ? VIP_FX_PARTICLE_BURST : fxName;
 		// 同名也先停再发，保证同一时刻只有一个实例；两款均按原生默认尺寸派发。
-		try { hVip.StopParticleEffect(fxName); } catch (err) {}
-		try { hVip.DispatchParticleEffect(fxName); } catch (err) {}
+		try { hVip.StopParticleEffect(thisFx); } catch (err) {}
+		try { hVip.DispatchParticleEffect(thisFx); } catch (err) {}
 	}
 }
 
@@ -5198,6 +5396,69 @@ function TickEscortFail(now)
 	Director.MissionComplete(false);
 }
 
+// ============================================================
+//  强化战士 (新增): 开局在非 VIP 队员中随机指定 1 名, 属性与特效完全对齐 VIP 爆发后
+// ============================================================
+// 规则: 单人局不指定 (PickEscort 开头已 return); 2 人局 = 1 VIP + 1 强化战士;
+//       3 人及以上从剩余人员随机 1 名。只在开局点名时指定一次, 补选/中途加入不重选。
+// 属性: 最大血量 x POWER_WARRIOR_HP_MULT(2) 并补满, 移速 VIP_BURST_SPEED(1.2),
+// 脚下特效固定 VIP_FX_PARTICLE_BURST (见 TickVipFx 的 thisFx 分支)。
+// 注意: 血量是原生 2 倍 (不是 VIP 爆发的 4 倍), 其余移速/特效与爆发后一致。
+function ApplyPowerWarrior(m)
+{
+	if (m == null || !m.IsValid())
+	{
+		return;
+	}
+	try
+	{
+		local newMax = (m.GetMaxHealth().tofloat() * POWER_WARRIOR_HP_MULT).tointeger();
+		if (newMax < 1) { newMax = 1; }
+		m.SetMaxHealth(newMax);
+		m.SetHealth(newMax);
+		TrySetFloat(m, "m_fSpeedScale", VIP_BURST_SPEED);
+	}
+	catch (ex) {}
+}
+
+function PickPowerWarrior(list)
+{
+	if (g_powerWarrior != null && g_powerWarrior.IsValid())
+	{
+		return;   // 已指定过, 不重复
+	}
+	local pool = [];
+	for (local i = 0; i < list.len(); i++)
+	{
+		local m = list[i].marine;
+		if (m == null || !m.IsValid() || m.GetHealth() <= 0)
+		{
+			continue;
+		}
+		if (IsEscort(m))
+		{
+			continue;
+		}
+		pool.append(list[i]);
+	}
+	if (pool.len() == 0)
+	{
+		return;
+	}
+	local pick = pool[RandomInt(0, pool.len() - 1)];
+	g_powerWarrior = pick.marine;
+	ApplyPowerWarrior(pick.marine);
+	local pname = "陆战队员";
+	try { pname = pick.player.GetPlayerName(); } catch (e) {}
+	local vipNames = [];
+	foreach (hVip, e in g_escorts)
+	{
+		vipNames.append(e.name);
+	}
+	BroadcastBN("本局 VIP 是 " + JoinStrings(vipNames, "、") + "，" + pname + " 是强化战士",
+		"VIP: " + JoinStrings(vipNames, ", ") + "  |  Power warrior: " + pname);
+}
+
 // 护送点名人数: 单人 0 / 2~8 人 1 / 9 人及以上 2
 function VipCount(nPlayers)
 {
@@ -5310,6 +5571,12 @@ function PickEscort(single)
 			"If any VIP dies the mission fails. Points can buy support weapons, type #buy for help");
 	}
 
+	// 开局在剩余人员 (非 VIP) 中随机指定 1 名强化战士 (单人局已在函数开头 return)
+	if (!single)
+	{
+		PickPowerWarrior(list);
+	}
+
 	// 选完 VIP 后按身份单独私聊每位玩家 (上面两条是全体广播, 这里是各收各的)
 	// 遍历 list (本次全部存活玩家); g_escorts 的 key 就是 VIP 的 marine 实体,
 	// 用 IsEscort 判定身份。补选场景同样适用: 新 VIP 收 VIP 提示, 其余收护送提示。
@@ -5325,6 +5592,11 @@ function PickEscort(single)
 		{
 			ReplyBN(pc, "你是 VIP，阵亡则任务失败。",
 				"You are the VIP, and your death fails the mission.");
+		}
+		else if (pick.marine == g_powerWarrior)
+		{
+			ReplyBN(pc, "你是强化战士，属性与特效同 VIP 爆发后一致，协助护送 VIP",
+				"You are the Power Warrior: same stats and effects as a burst VIP. Help escort the VIP.");
 		}
 		else
 		{
@@ -5547,19 +5819,16 @@ function TickPressure(now)
 	// 寄生虫波单独放量到 20~60 只 (原版 25 血, 走"虫潮"定位)。
 	// 倍率每波实时取 CountPlayers() (不含观战者), 所以中途人数变化下一波就生效。
 	local scale = GetSpawnScale();
-	local count = ScaledWaveCount(ELITE_WAVE_MIN, ELITE_WAVE_MAX, scale, 0);
-	// 精英种类每波随机 (不与上一波重复, 避免连续两波同一种)
-	local nTypes = ELITE_NAMES.len();
-	local t = RandomInt(0, nTypes - 1);
-	if (nTypes > 1)
+	// 混合精英波: 命中概率时整波改为多种精英组合, 生成后直接返回
+	if (RandomFloat(0.0, 1.0) < MIXED_WAVE_CHANCE)
 	{
-		local guard = 0;
-		while (t == g_lastMutateType && guard < 8)
-		{
-			t = RandomInt(0, nTypes - 1);
-			guard++;
-		}
+		TickMixedEliteWave(scale);
+		return;
 	}
+	local count = ScaledWaveCount(ELITE_WAVE_MIN, ELITE_WAVE_MAX, scale, 0);
+	// 精英种类每波加权随机 (追踪虫 ELITE_TRACKER_WEIGHT 倍; 不与上一波重复)
+	local nTypes = ELITE_NAMES.len();
+	local t = RandomEliteType((nTypes > 1) ? g_lastMutateType : -1);
 	g_mutateType = t;
 	g_lastMutateType = t;
 	if (g_mutateType == 4)
@@ -5623,6 +5892,158 @@ function TickPressure(now)
 			en = ELITE_SPAWN_MSG_EN[g_mutateType];
 		}
 		BroadcastBN(ELITE_SPAWN_MSG[g_mutateType], en);
+	}
+}
+
+// 生成一波混合精英: 总数按普通精英波标准 (ELITE_WAVE_MIN~MAX x 人数倍率),
+// ============================================================
+//  精英种类加权抽取: 追踪虫 (索引 0) 权重 ELITE_TRACKER_WEIGHT, 其余 1.0
+//  prevType >= 0 时排除该类型 (避免连续两波同种); 只剩一种候选时等价于必选它。
+// ============================================================
+function EliteTypeWeight(t)
+{
+	return (t == 0) ? ELITE_TRACKER_WEIGHT : 1.0;
+}
+
+function RandomEliteType(prevType)
+{
+	local nTypes = ELITE_NAMES.len();
+	if (nTypes <= 1)
+	{
+		return 0;
+	}
+	local totalW = 0.0;
+	for (local i = 0; i < nTypes; i++)
+	{
+		if (i != prevType)
+		{
+			totalW += EliteTypeWeight(i);
+		}
+	}
+	if (totalW <= 0.0)
+	{
+		return 0;
+	}
+	local r = RandomFloat(0.0, totalW);
+	for (local i = 0; i < nTypes; i++)
+	{
+		if (i == prevType)
+		{
+			continue;
+		}
+		r -= EliteTypeWeight(i);
+		if (r <= 0.0)
+		{
+			return i;
+		}
+	}
+	return 0;
+}
+
+// 从候选池 (ELITE_NAMES 排除 MIXED_WAVE_EXCLUDE) 随机挑 2~4 种, 数量随机分配,
+// 复用 SpawnEliteDirect, 刷点/变异/锁敌逻辑与单一精英波完全一致。
+function TickMixedEliteWave(scale)
+{
+	local nTypes = ELITE_NAMES.len();
+	// 候选池: 排除指定索引
+	local pool = [];
+	for (local i = 0; i < nTypes; i++)
+	{
+		local skip = false;
+		foreach (ex in MIXED_WAVE_EXCLUDE)
+		{
+			if (i == ex)
+			{
+				skip = true;
+				break;
+			}
+		}
+		if (!skip)
+		{
+			pool.append(i);
+		}
+	}
+	if (pool.len() < 1)
+	{
+		return;
+	}
+	// 总数: 与普通精英波同一标准
+	local total = ScaledWaveCount(ELITE_WAVE_MIN, ELITE_WAVE_MAX, scale, 0);
+	if (total < 1)
+	{
+		return;
+	}
+	// 参与种类数: 2~4, 受总数与候选池大小约束
+	local k = RandomInt(MIXED_WAVE_MIN_TYPES, MIXED_WAVE_MAX_TYPES);
+	if (k > pool.len()) { k = pool.len(); }
+	if (k > total) { k = total; }
+	if (k < 1) { k = 1; }
+	// 加权不放回抽取前 k 个 (追踪虫 ELITE_TRACKER_WEIGHT 倍权重)
+	local picked = [];
+	while (picked.len() < k && pool.len() > 0)
+	{
+		local totalW = 0.0;
+		foreach (i in pool)
+		{
+			totalW += EliteTypeWeight(i);
+		}
+		local r = RandomFloat(0.0, totalW);
+		local pickAt = 0;
+		for (local i = 0; i < pool.len(); i++)
+		{
+			r -= EliteTypeWeight(pool[i]);
+			if (r <= 0.0)
+			{
+				pickAt = i;
+				break;
+			}
+		}
+		picked.append(pool[pickAt]);
+		for (local i = pickAt; i < pool.len() - 1; i++)
+		{
+			pool[i] = pool[i + 1];
+		}
+		pool.resize(pool.len() - 1);
+	}
+	pool = picked;
+	// 每种先分 1 只, 剩余随机追加
+	local used = [];
+	for (local i = 0; i < k; i++)
+	{
+		used.append(1);
+	}
+	for (local i = 0; i < (total - k); i++)
+	{
+		local idx = RandomInt(0, k - 1);
+		used[idx] = used[idx] + 1;
+	}
+	// 生成并统计实际刷出数量
+	local spawned = 0;
+	local names = "";
+	for (local i = 0; i < k; i++)
+	{
+		local t = pool[i];
+		local ok = 0;
+		for (local n = 0; n < used[i]; n++)
+		{
+			if (SpawnEliteDirect(t))
+			{
+				ok++;
+				spawned++;
+			}
+		}
+		if (ok > 0)
+		{
+			if (names != "")
+			{
+				names = names + " + ";
+			}
+			names = names + ELITE_NAMES[t] + "x" + ok;
+		}
+	}
+	if (spawned > 0)
+	{
+		BroadcastBN("【混合精英波】" + names, "[MIXED ELITE WAVE]");
 	}
 }
 
@@ -6098,6 +6519,22 @@ function EnsureAntlionConvars()
 	try { Convars.SetValue("sk_antlionguard_dmg_charge", ANTGUARD_CHARGE_DMG); } catch (e) {}
 	try { Convars.SetValue("sk_antlionguard_dmg_shove", ANTGUARD_MELEE_DMG); } catch (e) {}
 	try { Convars.SetValue("asw_shieldbug_knockdown_force", ANTGUARD_KNOCK_FORCE); } catch (e) {}
+}
+
+// ML30 激光跳雷: 单发伤害 6000; 爆炸半径保持原版 256
+// rd_laser_mine_dmg / rd_laser_mine_dmg_radius 都只有 FCVAR_CHEAT 没有 REPLICATED,
+// 挑战 txt 写了在实机也不生效 (仍默认 100 / 256), 必须靠脚本 Convars.SetValue 下发。
+// 半径在 Spawn 时写入 m_flDamageRadius (asw_laser_mine.cpp:78), 必须在部署前下发;
+// 这里显式写回 256: convar 是服务器级持久, 可能残留其它模式/上一局设过的值。
+function EnsureLaserMineConvars()
+{
+	if (g_lmCvarsSet)
+	{
+		return;
+	}
+	g_lmCvarsSet = true;
+	try { Convars.SetValue("rd_laser_mine_dmg", 6000); } catch (e) { ErrOnce("lmcvar", e); }
+	try { Convars.SetValue("rd_laser_mine_dmg_radius", 256); } catch (e) { ErrOnce("lmcvar", e); }
 }
 
 // 精英收割者死亡爆崽: 在尸体周围圆形撒 count 只 xenomite (asw_parasite_defanged)
@@ -7892,9 +8329,9 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	catch (eS2) {}
 
 	// ML30 激光式跳雷: m_flDamage 是 datamap 字段, NetProps 摸不到; 而
-	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 3000 在实机上
-	// 不生效 (仍是默认 100)。这里按起爆实体类名兜底放大: 100 x 30 = 3000。
-	// damage <= 500 时才乘, 避免 convar 哪天生效了(已经是 3000)再乘一次。
+	// rd_laser_mine_dmg 只有 FCVAR_CHEAT 没有 REPLICATED, 挑战 txt 里写 6000 在实机上
+	// 不生效 (仍是默认 100)。这里按起爆实体类名兜底放大: 100 x 60 = 6000。
+	// damage <= 500 时才乘, 避免 convar 哪天生效了(已经是 5000)再乘一次。
 	// 只放大虫族等非角色目标, 友军(marine / 要员)照旧吃原版伤害。
 	try
 	{
@@ -8383,6 +8820,20 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		}
 	}
 
+	// M478 感应式燃烧地雷: 火焰墙伤害 x5 (原版).
+	// 地雷火焰的 info.weapon = 放置它的 asw_weapon_mines
+	// (asw_mine.cpp:126/152 传入 -> asw_fire.cpp:1244 SetWeapon), 伤害类型 DMG_BURN=8;
+	// 自然火 (env_fire) 的 weapon 为空, 不会被这条放大.
+	if ((damageType & 8) != 0)
+	{
+		try
+		{
+			if (weapon != null && weapon.IsValid() && weapon.GetClassname() == "asw_weapon_mines")
+				damage = damage * MINE_FIRE_MULT;
+		}
+		catch (e) {}
+	}
+
 	// 22A3-1 突击步枪下挂榴弹 (asw_rifle_grenade): convar 已把炮弹 m_flDamage 提到 2000,
 	// 但引擎 RadiusDamage 会按距离衰减, 这里把每个命中目标的伤害钳到 2000 (同能量球处理)。
 	// "抛射物类名 + 创建武器类名" 双判定: 炮塔榴弹也用 asw_rifle_grenade, 但它的
@@ -8673,15 +9124,14 @@ function ShowHelp(hPlayer)
 {
 	ReplyBN(hPlayer, "当前积分：" + g_points + "  |  输入 #buy <分类> [编号] 购买",
 		"Points: " + g_points + "  |  type #buy <category> [index] to buy");
-	ReplyBN(hPlayer, "#1 全队强化 +1 (500)  ※护送目标不参与强化",
-		"#1 Team upgrade +1 (500)  * VIPs excluded");
+	ReplyBN(hPlayer, "#1 全队强化 +1 (" + COST_POWER + ")  ※护送目标不参与强化",
+		"#1 Team upgrade +1 (" + COST_POWER + ")  * VIPs excluded");
 	ReplyBN(hPlayer, "#2 强化核弹 (" + COST_NUKE + ")", "#2 Enhanced nuke (" + COST_NUKE + ")");
 	ReplyBN(hPlayer, "#3 [0/1] 哨戒塔箱 (300):", "#3 [0/1] Sentry box (300):");
 	ReplyBN(hPlayer, "　　0机枪 1炮塔", "    0 machine gun  1 cannon");
-	ReplyBN(hPlayer, "#4 [1-4] 武器 (300):", "#4 [1-4] Weapons (300):");
+	ReplyBN(hPlayer, "#4 [1-3] 武器 (300):", "#4 [1-3] Weapons (300):");
 	ReplyBN(hPlayer, "　　1增强型电锯 2守望者脉冲步枪 3增强黏弹发射器",
 		"    1 Enhanced Chainsaw  2 Warden Pulse Rifle  3 Enhanced Flechette Launcher");
-	ReplyBN(hPlayer, "　　4导轨步枪", "    4 Railgun");
 	ReplyBN(hPlayer, "#5 弹药掉落 (100)", "#5 Ammo drop (100)");
 	ReplyBN(hPlayer, "#points 查询积分 | 血量低于30自动开力场护盾 (全队120秒冷却)",
 		"#points check points | auto force shield below 30 HP (120s team cooldown)");
@@ -8701,8 +9151,7 @@ function SpawnBuyHelpObjectives()
 	local d2 = "#buy 3 0/1 哨戒塔箱 (" + COST_SENTRY + "分): 0机枪 1炮塔 Sentry box (" + COST_SENTRY + "pts): 0 machine gun, 1 cannon\n"
 		+ "#buy 4 1 增强型电锯 (" + COST_WEAPON + "分) Enhanced Chainsaw (" + COST_WEAPON + "pts)\n"
 		+ "#buy 4 2 守望者脉冲步枪 (" + COST_WEAPON + "分) Warden Pulse Rifle (" + COST_WEAPON + "pts)";
-	local d3 = "#buy 4 3 增强型黏弹发射器 (" + COST_WEAPON + "分) Enhanced Flechette Launcher (" + COST_WEAPON + "pts)\n"
-		+ "#buy 4 4 导轨步枪 (" + COST_WEAPON + "分) Railgun (" + COST_WEAPON + "pts)";
+	local d3 = "#buy 4 3 增强型黏弹发射器 (" + COST_WEAPON + "分) Enhanced Flechette Launcher (" + COST_WEAPON + "pts)";
 	local d4 = "#buy 5 掉落弹药 (" + COST_AMMO + "分) Ammo drop (" + COST_AMMO + "pts)\n"
 		+ "积分来源: 击杀虫族 (血量越多积分越多) Points come from killing aliens (more HP = more points)";
 
