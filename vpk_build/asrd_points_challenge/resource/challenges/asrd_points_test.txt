@@ -54,14 +54,14 @@
 
 		// 导轨步枪 (原服务器配置: 弹匣 36 发, 总弹药 72 发 (弹匣36+备弹36), 射速 0.2 秒/发;
 		// asw_ammo_count_railgun = 弹匣容量/默认弹药; sk_max_asw_rg = 携带上限;
-		// 0.2 秒射速钳制由 challenge_asrd_points.nut 的 TickRailgun 实现 (原 asrd_railgun 的 fire_interval 方案,
+		// 0.15 秒射速钳制由 challenge_asrd_points.nut 的 TickRailgun 实现 (原 asrd_railgun 的 fire_interval 方案,
 		// 原版装备表 fire rate=0, 弹匣大于 1 发后若不钳制会变成每帧可开火)
 		"asw_ammo_count_railgun"	"36"
 		"sk_max_asw_rg"		"72"
-		// ── 导轨步枪单发伤害 300 ──
+		// ── 导轨步枪单发伤害 200 ──
 		// GetWeaponBaseDamageOverride() 读 rd_railgun_dmg_base (asw_weapon_railgun_shared.cpp:535-542),
-		// > 0 时整体替换装备表基础 105; 精度子技能写死 0/0, 去掉技能点浮动, 保证恒定 300。
-		"rd_railgun_dmg_base"			"300"
+		// > 0 时整体替换装备表基础 105; 精度子技能写死 0/0, 去掉技能点浮动, 保证恒定 200。
+		"rd_railgun_dmg_base"			"200"
 		"asw_skill_accuracy_railgun_dmg_base"	"0"
 		"asw_skill_accuracy_railgun_dmg_step"	"0"
 
@@ -72,19 +72,19 @@
 		// 此处只保留能量球备弹上限 3 -> 10 (原插件 alt_ammo=10)
 		"sk_max_ar2_altfire"	"10"
 
-		// ── AVK-36 神射手步枪 (asw_weapon_sniper_rifle) 基础伤害 1800 ──
+		// ── AVK-36 神射手步枪 (asw_weapon_sniper_rifle) 基础伤害 600 ──
 		// 装备表基础伤害 65 编译固定在装备清单 (asw_equipment_list.cpp:326);
 		// CASW_Weapon_Sniper_Rifle::GetWeaponBaseDamageOverride() 返回 rd_sniper_dmg_base,
 		// > 0 时整体替换基础值 (asw_weapon_sniper_rifle.cpp:320-328 + asw_weapon_shared.cpp:1452-1465),
 		// 这是神射手步枪专属 convar, 不影响其它武器。
 		// 精度子技能 AMSC_ACCURACY_SNIPER_RIFLE_DMG 默认 base=0 / step=20
-		// (asw_marine_skills.cpp:249), 最多带来 +100 浮动; 写死 0/0 保证基础伤害恒定 1800。
+		// (asw_marine_skills.cpp:249), 最多带来 +100 浮动; 写死 0/0 保证基础伤害恒定 600。
 		// 开镜加成: rd_sniper_rifle_dmg_zoomed_bonus 原版默认 186
 		// (asw_weapon_sniper_rifle.cpp:39), GetWeaponDamage() 在 IsZoomed() 时
-		// 额外加上 GetZoomedDamageBonus() (:305-316, bonus>0 才加)。这里设为 1000,
-		// 开镜单发 = 1800 + 1000 = 2800 (不开镜仍为 1800)。
-		"rd_sniper_dmg_base"				"1800"
-		"rd_sniper_rifle_dmg_zoomed_bonus"		"1000"
+		// 额外加上 GetZoomedDamageBonus() (:305-316, bonus>0 才加)。这里设为 3400,
+		// 开镜单发 = 600 + 3400 = 4000 (不开镜仍为 600)。
+		"rd_sniper_dmg_base"				"600"
+		"rd_sniper_rifle_dmg_zoomed_bonus"		"3400"
 		"asw_skill_accuracy_sniper_rifle_dmg_base"	"0"
 		"asw_skill_accuracy_sniper_rifle_dmg_step"	"0"
 
@@ -111,7 +111,7 @@
 
 		// 武器弹药 (原插件常用配置)
 		"asw_ammo_count_sniper_rifle"	"12"
-		"sk_max_asw_sniper"	"24"
+		"sk_max_asw_sniper"	"12"
 		"asw_ammo_count_ar2"	"200"
 		"asw_ammo_count_ar2_grenade"	"10"
 		"sk_max_ar2"	"400"	// 守望者共 2 个弹匣: 弹匣 200 + 备弹 200, 携带上限同步压到 400 防止弹药箱补回
@@ -130,12 +130,12 @@
 		"asw_skill_accuracy_ar2_dmg_base"	"0"
 		"asw_skill_accuracy_ar2_dmg_step"	"0"
 
-		// ── 22A3-1 突击步枪 (asw_weapon_rifle) 单发 50 ──
-		// 单发子弹 50: GetWeaponDamage() = 装备表基础伤害 + rd_rifle_dmg_base 覆盖值
-		// + 精度技能值 (asw_weapon_shared.cpp:1452-1465)。rd_rifle_dmg_base=50 直接覆盖基础值,
-		// asw_skill_accuracy_rifle_dmg_step=0 去掉技能点带来的 0~5 浮动, 保证恒定 50;
+		// ── 22A3-1 突击步枪 (asw_weapon_rifle) 单发 30 ──
+		// 单发子弹 30: GetWeaponDamage() = 装备表基础伤害 + rd_rifle_dmg_base 覆盖值
+		// + 精度技能值 (asw_weapon_shared.cpp:1452-1465)。rd_rifle_dmg_base=30 直接覆盖基础值,
+		// asw_skill_accuracy_rifle_dmg_step=0 去掉技能点带来的 0~5 浮动, 保证恒定 30;
 		// 对虫族 / 门 / 虫卵都是同一个值 (FireBullets 直接把该值写进伤害)。
-		"rd_rifle_dmg_base"			"50"
+		"rd_rifle_dmg_base"			"30"
 		"asw_skill_accuracy_rifle_dmg_step"	"0"
 		// 下挂榴弹 3000: asw_weapon_rifle.cpp:136 用技能值
 		// GetSkillBasedValueByMarine(GRENADES, GRENADE_DMG) 生成炮弹, 并在
@@ -149,19 +149,25 @@
 		// GetBoomDamage() = rd_grenades_dmg_base(>0 时替换装备表基础 80)
 		//   + GetSkillBasedValueByMarine(GRENADES, GRENADE_CLUSTER_DMG)
 		// 见 asw_weapon_grenades.cpp:78-90; cluster_dmg 默认 base=0/step=10
-		// (asw_marine_skills.cpp:268), 满级会 +50, 写死 0/0 保证恒定 3000。
+		// (asw_marine_skills.cpp:268), base=0 / step=10; 脚本按角色倍率放大这部分加成 (4000 基数下影响 <1%)。
 		// 注意它与 22A3-1 下挂用的 GRENADE_DMG 是两个不同子技能。
 		"rd_grenades_dmg_base"				"4000"
-		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 单发 500, 弹匣恢复原版 6 发 ──
+		// ── 榴弹发射器 (asw_weapon_grenade_launcher): 原版单发 80 (吃手雷技能加成), 弹匣恢复原版 6 发 ──
 		// 单发伤害 rd_grenade_launcher_dmg_base (>0 时替换装备表基础 80;
 		//   asw_weapon_grenade_launcher.cpp:156-159, 默认 0 表示不覆盖)
 		// 弹匣容量 = 装备表 MaxAmmo1 = asw_ammo_count_grenade_launcher (默认 6;
 		//   CASW_EquipItem::MaxAmmo1() 每次读 ConVar -> 运行时可改), 这里保持引擎默认 6 发
 		// 备弹池 sk_max_asw_gl 不覆盖, 保持原版 18
-		"rd_grenade_launcher_dmg_base"	"500"
+		"rd_grenade_launcher_dmg_base"	"0"
 		"asw_ammo_count_grenade_launcher"	"6"
+		// 伤害吃手雷技能点加成 (asw_weapon_shared.cpp:1452-1469):
+		//   单发 = 原版基础 80 + cluster_dmg_base(0) + cluster_dmg_step(10) × 手雷技能点。
+		//   0 点 = 80, 满 5 点 = 80 + 10×点。只有 Sarge/Crash/Jaeger 有 GRENADES 技能槽能堆点,
+		//   其余 5 个角色恒 0 点 = 80。半径 asw_skill_grenades_radius 保持默认 (280 + 20×点) 不改。
+		//   注意: FG-01 手雷 (asw_weapon_grenades) 与榴弹发射器共用本子技能; 挑战脚本在伤害钩子里
+		//   按 creator weapon 区分基础值, 并把技能点加成按角色倍率放大 (Jaeger x2 / Sarge x1.5 / Crash x1.5)。
 		"asw_skill_grenades_cluster_dmg_base"	"0"
-		"asw_skill_grenades_cluster_dmg_step"	"0"
+		"asw_skill_grenades_cluster_dmg_step"	"10"
 		// 主爆后分裂 1 枚集束弹: 集束数量 = asw_skill_grenades_clusters_base + step * 技能点
 		// (asw_marine_skills.cpp:269, base 默认 0 / step 默认 1)。这里 base=1 / step=0 -> 恒定 1 枚。
 		// 子弹伤害与主爆完全一致: asw_grenade_cluster.cpp:387 分裂时直接沿用父弹的 m_flDamage
@@ -187,13 +193,15 @@
 		// 携带数量: 装备表 ammo1/ammo2 都指向它 (asw_equipment_list.cpp:669), 引擎默认 3
 		"asw_ammo_count_tesla_trap"		"8"
 
-		// ── V45 电力护甲 (asw_weapon_electrified_armor) 初始携带 4 ──
+		// ── V45 电力护甲 (asw_weapon_electrified_armor) 初始携带 3 ──
 		// 数量上限来自 asw_ammo_count_electrified_armor (asw_equipment_list.cpp:139, 引擎默认 3),
 		// 装备表 ammo1/ammo2 都指向它 (:679) —— 买装备时引擎就按这个数发数量。
-		// 不写这一行时, 买到的电甲初始只有 3 发, 要等脚本逐发回填才涨到 4,
-		// 玩家看到的就是"初始 3, 打着打着变 4"。写 4 之后一拿到就是 4。
+		// 由 4 改回 3 (与引擎默认一致), 中途曾改为 2, 现恢复为 3。显式写出这一行,
+		// 配合脚本"首次拿到补满"的兜底, 保证一拿到就是 3。
 		// (脚本 TickPotatoAmmo 里还有一层"首次拿到补满"的兜底, 双保险。)
-		"asw_ammo_count_electrified_armor"	"4"
+		"asw_ammo_count_electrified_armor"	"3"
+		// 持续时间为原版 12 秒的一半; 脚本主动电击/减伤窗口同步为 6 秒。
+		"asw_electrified_armor_duration"	"6"
 
 		// ── 蜂窝飞弹 (asw_weapon_hornet_barrage) / MTD6 智能炸弹 (asw_weapon_smart_bomb) ──
 		// 两者共用同一套火箭伤害: CASW_Rocket::Create(fGrenadeDamage, ...) 的
@@ -262,28 +270,28 @@
 		"rd_pdw_dmg_base"				"42"
 		"asw_skill_accuracy_pdw_dmg_base"		"0"
 		"asw_skill_accuracy_pdw_dmg_step"		"0"
-		// 22A4-2 战斗步枪 (asw_weapon_combat_rifle): 单发 50
+		// 22A4-2 战斗步枪 (asw_weapon_combat_rifle): 单发 30
 		// 副武器(下挂霰弹)引擎硬编码每弹丸 = GetWeaponDamage() * 6 = 180
 		// (asw_weapon_combat_rifle_shared.cpp:199), 无 convar 可调;
-		// 由脚本伤害钩子按 ammoName="ASW_SG_G" + 发射武器双判定钳到 29.3/弹丸 (88 的 1/3)。
+		// 由脚本伤害钩子按 ammoName="ASW_SG_G" + 发射武器双判定钳到 126/弹丸 (门由 TickChainsawDoor 补到同样 126)。
 		// 精度子技能与 22A3-1 共用 asw_skill_accuracy_rifle_dmg_*, step 已在上方写死 0。
-		"rd_combat_rifle_dmg_base"			"50"
+		"rd_combat_rifle_dmg_base"			"30"
 		"asw_skill_accuracy_rifle_dmg_base"	"0"
-		// 22A5 重型突击步枪 (asw_weapon_heavy_rifle): 基础单发 50;
+		// 22A5 重型突击步枪 (asw_weapon_heavy_rifle): 基础单发 30;
 		// 开启辅助下挂 (SecondaryAttack -> m_bFastFire) 后, GetWeaponDamage()
-		// 再乘 rd_heavy_rifle_fastfire_dmg_scale = 2.0 -> 100 (源码 :85-92)。
+		// 再乘 rd_heavy_rifle_fastfire_dmg_scale = 2.0 -> 60 (源码 :85-92)。
 		// 原版对大型虫另有 1.3 倍加成 (rd_heavy_rifle_bigalien_dmg_scale), 此处不动。
-		"rd_heavy_rifle_dmg_base"			"50"
+		"rd_heavy_rifle_dmg_base"			"30"
 		"rd_heavy_rifle_fastfire_dmg_scale"		"2.0"
 		"asw_skill_accuracy_heavy_rifle_dmg_base"	"0"
 		"asw_skill_accuracy_heavy_rifle_dmg_step"	"0"
 
-		// ── S23A 新特自动机枪 (asw_weapon_autogun) 单发 72 ──
+		// ── S23A 新特自动机枪 (asw_weapon_autogun) 单发 50 ──
 		// GetWeaponDamage() = 装备表基础 8 + asw_skill_autogun 技能值
 		// (asw_weapon_autogun_shared.cpp:164-168); rd_autogun_dmg_base > 0 时整体替换
-		// 基础值, 技能 base/step 写 0 去掉浮动, 保证恒定 72 (原版约 13)。
+		// 基础值, 技能 base/step 写 0 去掉浮动, 保证恒定 50 (原版约 13)。
 		// 注意: 加特林走另一套 (rd_minigun_dmg_base / asw_skill_autogun_minigun_*), 不受影响。
-		"rd_autogun_dmg_base"			"72"
+		"rd_autogun_dmg_base"			"40"
 		"asw_skill_autogun_base"		"0"
 		"asw_skill_autogun_step"		"0"
 
@@ -294,11 +302,11 @@
 		"asw_skill_accuracy_medrifle_dmg_base"	"0"
 		"asw_skill_accuracy_medrifle_dmg_step"	"0"
 
-		// ── 22A7-Z 原型突击步枪 (asw_weapon_prifle) 单发 50 ──
+		// ── 22A7-Z 原型突击步枪 (asw_weapon_prifle) 单发 30 ──
 		// (asw_weapon_prifle_shared.cpp:106-110)。它的下挂震撼弹是 asw_grenade_prifle,
 		// 与 EC-02 眩晕手雷**同一个投射物类**, 所以清除寄生虫 / 解除寄生 / 阻止感染
 		// 那套自定义效果本来就一起生效 (脚本按类名追踪, 见 TickStunGrenade)。
-		"rd_prifle_dmg_base"			"50"
+		"rd_prifle_dmg_base"			"30"
 		"asw_skill_accuracy_prifle_dmg_base"	"0"
 		"asw_skill_accuracy_prifle_dmg_step"	"0"
 
@@ -340,7 +348,7 @@
 		// (itemdefid 2016); 19 = ASW_EQUIP_SENTRY_CANNON, IAF 高速型哨戒炮 (itemdefid 2019)。
 		// 两件都改为开局可常规携带; 因此积分购买列表 (#buy 4) 同步移除 AVK-36,
 		// 避免「能免费带还花 300 分买」, 见 challenge_*.nut 的 WEAPONS / ShowHelp。
-		// 10 = ASW_EQUIP_RAILGUN, 导轨步枪: 同样改为常规可携带; 弹匣 36 / 伤害 300
+		// 10 = ASW_EQUIP_RAILGUN, 导轨步枪: 同样改为常规可携带; 弹匣 36 / 伤害 200
 		// 与购买版完全一致 (同一批 convar), 积分购买列表 (#buy 4) 同步移除。
 		"rd_weapons_regular_allowed"		"4 7 17"
 		"rd_weapons_regular_allowed_inverted"	"1"
@@ -358,9 +366,9 @@
 		// 升速拉到 1000: 按下的同一帧转速即被顶到 1.0, 预热只剩 1 tick, 射速立即满值。
 		"asw_minigun_spin_rate_threshold"	"0.01"
 		"asw_minigun_spin_up_rate"		"1000"
-		// 单发伤害固定 104: rd_minigun_dmg_base 直接覆盖基础值;
-		// 机枪技能 step 写 0 (base 恒 0), 不随技能点浮动, 恒定 104。
-		"rd_minigun_dmg_base"			"104"
+		// 单发伤害固定 60: rd_minigun_dmg_base 直接覆盖基础值;
+		// 机枪技能 step 写 0 (base 恒 0), 不随技能点浮动, 恒定 60。
+		"rd_minigun_dmg_base"			"45"
 		"asw_skill_autogun_minigun_dmg_base"	"0"
 		"asw_skill_autogun_minigun_dmg_step"	"0"
 
@@ -370,7 +378,10 @@
 		// 原版 3 倍 = 39/弹丸; 精度子技能写死 base=0/step=0 去掉技能点浮动。
 		// 射速原版 0.2s/发 (m_flFireRate), 引擎无 convar, 由脚本 TickDevastatorFireRate
 		// 把 m_flNextPrimaryAttack 钳到 0.1s。
-		"rd_devastator_dmg_base"			"39"
+				// 弹匣/上限 = 装备表 MaxAmmo1 = asw_ammo_count_devastator (默认 70; 挑战改 150),
+		// 与脚本 PO_AMMO_COUNT[devastator]=150 对齐, 避免脚本回填超过引擎上限导致 HUD 异常。
+		"asw_ammo_count_devastator"		"150"
+"rd_devastator_dmg_base"			"39"
 		"asw_skill_accuracy_devastator_dmg_base"	"0"
 		"asw_skill_accuracy_devastator_dmg_step"	"0"
 
@@ -410,8 +421,8 @@
 		"rd_refill_secondary"		"1"
 		"rd_medgun_infinite_ammo"		"1"
 		"rd_hud_hide_clips"		"1"
-		// 原生回血 1 血 / 2 秒 (与护甲回血叠加)
-		"rd_hp_regen"			"1"
+		// 原生被动回血已关闭 (原为 1 血 / 2 秒); 现仅保留 L3a 护甲满层回血
+		"rd_hp_regen"			"0"
 		"rm_health_regen_amount"	"1"
 		"rm_health_regen_interval"	"2"
 		// 35 式泵动霰弹枪(8) 与 Potato 一致: 弹丸爆炸 (回填速率 shotgun=10 / 弹匣上限 16 见脚本 PO 表)

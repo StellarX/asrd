@@ -21,7 +21,7 @@
 //  命令:
 //    #buy           显示帮助
 //    #buy 1 / #1    全队强化等级 +1        (500)
-//    #buy 2 / #2    战术核弹 (全图)        (500, 30s 冷却)
+//    #buy 2 / #2    战术核弹 (全图)        (500, 60s 冷却)
 //    #buy 3 [0/1]   哨戒塔箱 0=机枪 1=炮塔 (300)
 //    #buy 4 [1-4]   武器                   (300)
 //    #buy 5         弹药掉落               (100)
@@ -51,7 +51,7 @@ MELEE_MULT        <- [1.0, 1.0, 2.0, 4.0, 8.0, 16.0];   // 等级 0~5 近战倍�
 
 // ── 核弹 ────────────────────────────────────────────────
 NUKE_DELAY    <- 3.0;
-NUKE_COOLDOWN <- 30.0;
+NUKE_COOLDOWN <- 60.0;
 NUKE_DAMAGE   <- 999999.0;
 NUKE_CLASSES <- [
 	"asw_drone", "asw_drone_jumper", "asw_drone_uber", "asw_drone_antlion",
@@ -90,16 +90,17 @@ VIP_FX_REFRESH_SECS  <- 0.5;    // 补发前停掉同名旧实例，避免残影
 PrecacheParticleSystem(VIP_FX_PARTICLE_NORMAL);
 PrecacheParticleSystem(VIP_FX_PARTICLE_BURST);
 
-// ── 保镖全灭后的 VIP 爆发 (开局 0.8 倍, 爆发后 = 原生血量 x2) ──
+// ── 保镖全灭后的 VIP 爆发 (开局移速 0.9 倍, 爆发后 = 原生血量 x2) ──
 VIP_BURST_HP_MULT   <- 2.0;     // 爆发后最大血量 = 原生血量 x2 (并补满)
 VIP_BURST_SPEED     <- 1.2;     // 爆发后移速 (m_fSpeedScale)
 
 // ── 强化战士 (开局在非 VIP 队员中随机指定): 血量按原生 2 倍, 移速与特效对齐 VIP 爆发后 ──
 POWER_WARRIOR_HP_MULT <- 2.0;   // 最大血量倍率 (原生血量的 2 倍, 并补满)
+POWER_WARRIOR_ENABLED <- false;  // 暂时禁用开局指定强化战士 (改 true 恢复)
 // 护送期 VIP 移速倍率。不写死具体速度值: m_fSpeedScale 只是 MaxSpeed() 的乘数
-// (asw_marine_shared.cpp:355: 本人敏捷技能移速 x m_fSpeedScale), 所以 0.8
-// 天然等于"该角色自己移速的 0.8 倍", 各角色(及个人技能点)的移速差异都会等比保留。
-VIP_SLOW_SPEED      <- 0.8;     // 保镖全灭前 VIP 移速 = 本人原生 0.8 倍
+// (asw_marine_shared.cpp:355: 本人敏捷技能移速 x m_fSpeedScale), 所以 0.9
+// 天然等于"该角色自己移速的 0.9 倍", 各角色(及个人技能点)的移速差异都会等比保留。
+VIP_SLOW_SPEED      <- 0.9;     // 保镖全灭前 VIP 移速 = 本人原生 0.9 倍
 // ── 肾上腺素 (asw_weapon_stim) 改造 ──
 STIM_SPEED_MULT     <- 1.5;     // 全队移速倍率 (注射期间所有存活队员)
 STIM_MAX_START_AGE  <- 30.0;    // 只认可最近 30 秒内发生的注射, 挡住跨局残留的旧时间戳
@@ -193,12 +194,13 @@ ANTGUARD_HP           <- 2000;  // 暗影蚁狮血量 (原版 sk_antlionguard_he
 ANTGUARD_PLAYBACK     <- 1.8;    // 移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 2.52)
 ANTGUARD_CHARGE_DMG   <- 80.0;     // 冲撞伤害 (原版 20)
 ANTGUARD_MELEE_DMG    <- 30.0;     // 近战/推撞伤害 (原版 10)
+ANTGUARD_MAX_DMG      <- 60.0;     // 冲撞/近战最终上限 (引擎难度放大后封顶 60, 再乘护甲减伤)
 ANTGUARD_KNOCK_FORCE  <- 700.0;    // 撞倒水平力度 (asw_shieldbug_knockdown_force, 原版 500)
 ANTGUARD_SCALE        <- 1.15;   // 体型倍率 (略微放大以便辨识)
 ANTGUARD_TINT         <- "20 20 24";   // 近黑色调 (深色, 与普通蚁狮守卫区分)
 ANTGUARD_WAVE_MIN     <- 2;      // 暗影蚁狮体型大, 每波压低数量 (2~5)
 ANTGUARD_WAVE_MAX     <- 5;
-SHADOW_REVEAL_SECS <- 0.5;   // 受击显形窗口 (秒): 每次受击都刷新, 0.5 秒没再挨打才恢复隐身
+SHADOW_REVEAL_SECS <- 1.0;   // 对玩家造成伤害后的显形窗口 (秒): 每次打中玩家都刷新, 1 秒没再打到玩家就恢复隐身
 ANTGUARD_REVEAL_ALPHA <- 110; // 显形时的不透明度 0~255 (110 = 半透明暗影; 255 = 完全不透明)
 
 // ── 收割者精英 (asw_harvester 底材) ──
@@ -210,7 +212,7 @@ HARVESTER_TOUCH_DMG    <- 20.0;   // 接触伤害 (原版 asw_harvester_touch_da
 HARVESTER_MAX_CRITTERS <- 40;     // 产崽上限 (原版 5, 引擎全局 ConVar)
 HARVESTER_SPAWN_INT    <- 1.0;    // 产崽间隔 (原版 1.0, 引擎全局 ConVar; 实测由动画节奏主导)
 HARVESTER_CHILD_HP     <- 20;     // 崽血量 = 原版 rd_parasite_defanged_health 10 x2
-HARVESTER_CHILD_DMG    <- 30.0;   // 崽酸液伤害 = 原版 asw_parasite_defanged_damage 15 x2
+HARVESTER_CHILD_DMG    <- 15.0;   // 崽酸液伤害恢复原版 asw_parasite_defanged_damage 基础值 15
 HARVESTER_DEATH_MIN    <- 10;     // 死亡爆崽总量下限 (引擎自带 4~6)
 HARVESTER_DEATH_MAX    <- 20;     // 死亡爆崽总量上限
 HARVESTER_MANUAL_SPAWN <- false;  // 脚本直产总开关 (false = 交还引擎, 每秒 1 只)
@@ -372,7 +374,7 @@ MIXED_WAVE_EXCLUDE    <- [5];     // 不进混合波的类型索引 (5 = 寄生�
 // 追加在 ELITE_NAMES 末尾, 索引用 len() 推导: C3 Beta 多一个"猎手", 索引会整体后移,
 // 不能写死 12/13。
 RANGER_TYPE           <- 12;   // 固定索引: 追加幽灵自爆虫后不再用 len() 推导   // 精英喷射虫索引 (每波同一种)
-RANGER_HP             <- 300;                     // 血量 300
+RANGER_HP             <- 600;                     // 血量 600
 RANGER_SCALE          <- 1.2;                     // 体型 1.2 倍
 RANGER_TINT           <- "255 140 140";           // 淡红 (Color 输入为乘色)
 RANGER_DMG_MULT       <- 2.5;                     // 伤害 2.5 倍 (伤害钩子统一结算)
@@ -546,7 +548,7 @@ ZAP_INTERVAL    <- 1.0;     // 同一只电甲虫的触电间隔
 // ── 护甲 ────────────────────────────────────────────────
 ARMOR_CLASS       <- "asw_weapon_normal_armor";
 ARMOR_LAYERS      <- 3;    // 与 txt 的 rd_marine_passive_armor_layers_amount 必须一致 (引擎回层上限)
-ARMOR_HIT_SCALE   <- 0.5;   // 有层时实受伤害倍率 (减伤 50%); 0 层实受 100%
+ARMOR_HIT_SCALE   <- 0.4;   // 有层时实受伤害倍率 (减伤 60%); 0 层实受 100%
 ARMOR_SPEED_BONUS <- 1.3;
 ARMOR_REGEN       <- 2.0;
 
@@ -563,24 +565,25 @@ WEAPON_ENH <- {
 	asw_weapon_ar2          = { tint = [0, 200, 255],   clip1 = 200,  clip2 = 10,  ammo1 = 200, ammo2 = 10  },   // 青色染色; 弹匣 200 + 备弹 200 = 共 2 个弹匣
 	asw_weapon_flechette    = { tint = null,            clip1 = 60,   clip2 = -1,  ammo1 = 60,  ammo2 = -1  },
 	asw_weapon_railgun      = { tint = null,            clip1 = 36,   clip2 = -1,  ammo1 = 36,  ammo2 = -1  },
-	asw_weapon_sniper_rifle = { tint = null,            clip1 = 12,   clip2 = -1,  ammo1 = 12,  ammo2 = -1  }   // 弹匣 12 发 + 备弹 12 = 共 2 个弹匣 (sk_max_asw_sniper 24)
+	asw_weapon_sniper_rifle = { tint = null,            clip1 = 12,   clip2 = -1,  ammo1 = 12,  ammo2 = -1  }   // 弹匣 12 发 + 备弹 12 = 共 2 个弹匣 (sk_max_asw_sniper 12)
 };
 CHAINSAW_TURBO_MULT <- 3.0;   // 增强电锯按住攻击键时的锯片转速倍率 (原插件 sm_asrd_chainsaw_speed 默认 3.0)
-RAILGUN_FIRE_INTERVAL <- 0.2; // 导轨步枪两次射击最小间隔 (原服务器配置 sm_asrd_railgun_fire_interval 0.2)
+RAILGUN_FIRE_INTERVAL <- 0.15; // 导轨步枪两次射击最小间隔 0.15 秒/发 (2026-11-20 由 0.2 调整)
 AR2_BALL_DAMAGE      <- 10000.0; // 守望者下挂能量球 (prop_combine_ball) 单发伤害
-RIFLE_GRENADE_DMG    <- 3000.0;  // 22A3-1 突击步枪下挂榴弹 (asw_rifle_grenade) 单发伤害
-COMBAT_RIFLE_SHOTGUN_PELLET_DMG <- 29.3; // 22A4-2 辅助霰弹每弹丸伤害 (引擎 264, 钳到 88 的 1/3)
-CHAINSAW_DAMAGE_MULT <- 10.0; // 增强电锯伤害倍率 (原插件默认; 仅掉落标记电锯生效, 经伤害钩子)
+COMBAT_RIFLE_SHOTGUN_PELLET_DMG <- 126.0; // 22A4-2 辅助霰弹每弹丸伤害 (引擎 300, 与门 300x0.42 一致)
+SNIPER_DOOR_BONUS   <- 3400.0; // AVK 开镜对门补伤: 引擎在门里扣掉 zoomed bonus, 这里补回
+CHAINSAW_DAMAGE_MULT <- 5.0;  // 增强电锯伤害倍率 (2026-11-20 由 10 改为 5; 仅掉落标记电锯生效, 经伤害钩子)
 MINE_FIRE_MULT <- 5.0;        // M478 感应式燃烧地雷火焰墙伤害倍率 (原版 x5)
 DEVASTATOR_FIRE_INTERVAL <- 0.2; // HAS42 毁灭者原版射击间隔 (asw_equipment_list.cpp:386 m_flFireRate)
 DEVASTATOR_FIRE_MULT <- 2.0;     // 毁灭者射速倍率 (2.0 = 原版两倍)
+HEAVY_RIFLE_SECONDARY_INTERVAL <- 1.0; // 22A5 下挂冷却, 与 22A4-2 下挂霰弹一致 (引擎原为 0.5s)
 
 // ── EC-02 眩晕手雷 (asw_weapon_stun_grenades -> asw_grenade_prifle) 清寄生 ──
 STUN_CURE_RADIUS  <- 280.0;  // 读不到投射物 m_DmgRadius 时的回退半径 (引擎 grenades_radius_base 默认)
 STUN_ARMOR_SECS   <- 6.0;    // 爆炸后队员"电甲式"防寄生时长 (与 asw_stun_grenade_time 6s 一致)
 STUN_PARASITE_DMG <- 9999.0; // 电死寄生虫的伤害 (配合 DMG_SHOCK=256)
 
-// ── V45 电力护甲 (asw_weapon_electrified_armor) 持续电击 + 70% 减伤 ──
+// ── V45 电力护甲 (asw_weapon_electrified_armor) 持续电击 + 50% 减伤 ──
 // 引擎原版: 只有 PrimaryAttack 那一下调 ASWGameRules()->ShockNearbyAliens()
 // (asw_weapon_electrified_armor.cpp:94; 实现 asw_gamerules.cpp:6922-6983:
 //  半径 160, 每只虫 5 点 DMG_SHOCK + 闪电特效); 之后 12 秒里只剩
@@ -592,14 +595,13 @@ STUN_PARASITE_DMG <- 9999.0; // 电死寄生虫的伤害 (配合 DMG_SHOCK=256)
 // "真的按下了 V45" 怎么认: 看武器弹匣。PrimaryAttack 里 m_iClip1 -= 1 且把
 // m_flNextPrimaryAttack 推后 4 秒 (asw_weapon_electrified_armor.cpp:114-120),
 // 所以"弹匣比上一拍少"必然是一次真实使用, 不可能连发误判; 也不受别的写入者干扰
-// (m_flElectrifiedArmorEndTime 还会被眩晕雷 / 动力护甲防寄生逻辑写过)。
-// 字段判据只留作兜底 (剩余 > 6.5 秒才算真激活)。
+// (m_flElectrifiedArmorEndTime 还会被眩晕雷写过)。
+// 只以弹匣消耗登记主动窗口, 不再使用字段阈值兜底。
 SHOCK_ARMOR_RADIUS   <- 160.0;  // 电击半径 (与引擎 ShockNearbyAliens 一致)
 SHOCK_ARMOR_DMG      <- 5.0;    // 每次电击伤害 (与引擎一致, 靠持续硬直压虫)
 SHOCK_ARMOR_INTERVAL <- 0.5;    // 同一队员两次电击的间隔 (秒)
-SHOCK_ARMOR_DMG_SCALE<- 0.3;    // 期间的伤害减免: 实受 30% (= 减免 70%)
-SHOCK_ARMOR_DURATION <- 12.0;   // asw_electrified_armor_duration 默认值 (秒)
-SHOCK_ARMOR_MIN_REMAIN <- 6.5;  // 兜底判据: 剩余时间 > 该值才算"玩家主动使用" (眩晕雷只写 6 秒)
+SHOCK_ARMOR_DMG_SCALE<- 0.5;    // 期间的伤害减免: 实受 50% (= 减免 50%)
+SHOCK_ARMOR_DURATION <- 6.0;    // 主动电击/减伤窗口 (秒); txt 同步设 asw_electrified_armor_duration=6
 
 // ── 夜视镜 (asw_weapon_night_vision) 强化 ──
 // ① 时长 40 秒由 txt 的 asw_night_vision_duration=40 实现 (引擎默认 20)。
@@ -647,7 +649,7 @@ PO_INF_WEAPON <- {
 	asw_weapon_50calmg = 1, asw_weapon_autogun = 1, asw_weapon_deagle = 1,
 	asw_weapon_pdw = 1, asw_weapon_ricochet = 1, asw_weapon_tesla_gun = 1,
 	asw_weapon_medrifle = 1, asw_weapon_heavy_rifle = 1, asw_weapon_combat_rifle = 1,
-	asw_weapon_pistol = 1, asw_weapon_minigun = 1
+	asw_weapon_pistol = 1
 };
 // 慢速回填: 数值 = 补满一次弹匣需要的秒数 (每发间隔 = 0.1 + 数值 / 总备弹)
 PO_REGEN_INTERVAL <- {
@@ -664,14 +666,18 @@ PO_REGEN_INTERVAL <- {
 };
 // 单弹匣武器的弹匣上限覆盖 (照搬 Potato 的 ammoCount)
 PO_AMMO_COUNT <- {
-	asw_weapon_mines = 3, asw_weapon_electrified_armor = 4, asw_weapon_freeze_grenades = 5,
+	asw_weapon_mines = 3, asw_weapon_electrified_armor = 3, asw_weapon_freeze_grenades = 5,
 	asw_weapon_grenades = 5, asw_weapon_laser_mines = 3, asw_weapon_tesla_trap = 8,
 	asw_weapon_hornet_barrage = 4, asw_weapon_smart_bomb = 2,
 	asw_weapon_medkit = 5, asw_weapon_heal_grenade = 6,
 	asw_weapon_gas_grenades = 3, asw_weapon_stim = 3, asw_weapon_buff_grenade = 3,
-	asw_weapon_medical_satchel = 30, asw_weapon_sentry = 2105, asw_weapon_devastator = 200,
+	asw_weapon_medical_satchel = 30, asw_weapon_sentry = 2105, asw_weapon_devastator = 150,
 	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 6,
 	asw_weapon_shotgun = 32, asw_weapon_mining_laser = 33, asw_weapon_fire_extinguisher = 140,
+	// 加特林: 弹匣上限 250 弹匣单位。它与 S23A 共用 asw_ammo_count_autogun(250),
+	// 且每发子弹只消耗 0.5 弹匣单位 (asw_weapon_minigun.cpp:223-233 半子弹机制),
+	// 所以视觉弹数 = 250 x 2 = 500 发。
+	asw_weapon_minigun = 250,
 	// AVK-36: 总弹药 24 / 弹匣 12 = 2 个弹匣, 低于 PO_NOCLIP_PENALTY(4) 会触发单弹匣惩罚
 	// 把弹匣压到 ceil(12 * (1 - 0.55/2)) = 9 发; 这里显式固定 12, 保证"12 发弹匣 x 2 个"。
 	asw_weapon_sniper_rifle = 12
@@ -680,7 +686,7 @@ PO_AMMO_COUNT <- {
 PO_REGEN_INTERVAL2 <- {
 	// asw_weapon_rifle 是 22A3-1 下挂榴弹: 原 Potato 值 8 秒/发, 本挑战改为 16 秒/发 (x2)
 	asw_weapon_rifle = 16, asw_weapon_prifle = 9, asw_weapon_vindicator = 9,
-	asw_weapon_combat_rifle = 1, asw_weapon_heavy_rifle = 5
+	asw_weapon_combat_rifle = 5, asw_weapon_heavy_rifle = 5
 };
 PO_UND_COUNT <- {
 	asw_weapon_rifle = 5, asw_weapon_prifle = 5, asw_weapon_vindicator = 6,
@@ -695,7 +701,8 @@ PO_REGEN_DELAY <- {
 	asw_weapon_stim = 0, asw_weapon_buff_grenade = 0, asw_weapon_medkit = 0,
 	asw_weapon_medical_satchel = 0, asw_weapon_jump_jet = 0, asw_weapon_blink = 0,
 	asw_weapon_flashlight = 0, asw_weapon_bait = 0, asw_weapon_night_vision = 0,
-	asw_weapon_flares = 0
+	asw_weapon_flares = 0,
+	asw_weapon_minigun = 8      // 加特林: 停火 8 秒后开始回填
 };
 PO_DEFAULT_REGEN_DELAY <- 5.0;   // 表外武器 (枪械类) 开火后 5 秒延迟
 PO_REFILL_TICK         <- 0.1;    // 回填检查间隔 (秒)
@@ -710,7 +717,10 @@ PO_REGEN_PERSHOT <- {
 	asw_weapon_grenades      = 15.0,   // FG-01 手雷: 15 秒/颗 (与 PO_REGEN_INTERVAL 的 75 = 15x5 同口径)
 	asw_weapon_smart_bomb    = 30.0,   // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
 	asw_weapon_laser_mines   = 20.0,   // ML30 激光式跳雷: 20 秒/颗, 3 颗满匣 = 60 秒补满
-	asw_weapon_electrified_armor = 30.0  // V45 电力护甲: 30 秒/个 (原 PO_REGEN_INTERVAL 148 / 4 = 37 秒/个)
+	asw_weapon_electrified_armor = 30.0,  // V45 电力护甲: 30 秒/个 (原 PO_REGEN_INTERVAL 148 / 4 = 37 秒/个)
+	// 加特林: 实际每发间隔 = PO_REFILL_TICK(0.1) + 本值 = 0.12 秒, 每次 +1 弹匣单位(= 视觉 2 发)
+	// => 250 单位(视觉 500 发) x 0.12 秒 = 30 秒补满
+	asw_weapon_minigun = 0.02
 };
 
 // ── IAF 电磁哨戒线圈 / ML30 激光式跳雷 ──────────────────────────
@@ -860,6 +870,12 @@ g_harvCvarsSet <- false;    // 收割者全局 ConVar 是否已下发
 g_antCvarsSet  <- false;    // 暗影蚁狮全局 ConVar 是否已下发
 g_lmCvarsSet  <- false;    // 激光跳雷全局 ConVar 是否已下发 (一次性)
 g_doorHp      <- {};       // 门血量缓存 (增强电锯对门补伤: entindex -> hp)
+g_sniperClip  <- {};       // AVK 弹匣缓存 (开镜对门补伤检测开火: entindex -> clip1)
+g_crShotgunClip <- {};    // 22A4-2 下挂霰弹弹匣缓存 (对门补伤检测: entindex -> clip2)
+g_crShotgunPending <- 0.0; // 下挂霰弹开火后的补伤窗口截止时刻 (秒), 供 TickChainsawDoor 用
+g_crShotgunOwner <- null;  // 最近一次下挂开火的陆战队 (补伤时作 attacker, 客户端才显示数字)
+g_vinPending <- 0.0;       // M42 复仇者对门补伤窗口截止时刻 (秒)
+g_vinOwner <- null;        // 最近一次复仇者开火的陆战队
 g_harvKidNext  <- {};       // 收割者 entindex -> 下次手动产崽时刻
 g_harvSpawnFail <- 0;       // 连续产崽失败次数 (达到阈值就回退引擎产仔)
 g_harvSpawnLogged <- 0;     // 已打印的产崽诊断行数 (只打前几行)
@@ -914,6 +930,7 @@ g_railFireAt   <- {};       // 导轨步枪 entindex -> 上次开火时刻
 g_pdwFireAt    <- {};       // K80 entindex -> 上次开火时刻 (射速 x2 钳制用)
 g_devClip      <- {};       // 毁灭者 entindex -> 上一拍弹匣数 (检测开火)
 g_devFireAt    <- {};       // 毁灭者 entindex -> 上次开火时刻 (射速 x2 钳制用)
+g_hrClip2      <- {};       // 22A5 重型步枪 entindex -> 上一拍副弹匣数 (检测下挂使用)
 g_stunGrenades <- {};       // EC-02 眩晕手雷 asw_grenade_prifle entindex -> { pos, radius } (爆炸检测)
 g_armorHinted  <- {};       // 已提示过护甲功能的 marine entindex -> true
 g_regenAccum   <- {};       // 护甲回血浮点累积: marine entindex -> float (攒够 1 点再加)
@@ -929,7 +946,7 @@ g_poNext2      <- {};       // weapon entindex -> 下次回填时刻 (副弹匣)
 g_poLast2      <- {};       // weapon entindex -> 上次看到的副弹匣数
 g_poAt         <- 0.0;      // 回填节流时刻
 // V45 电力护甲 "真激活" 登记: marine entindex -> 结束时刻 (见 TickShockArmor)
-// 不用 m_flElectrifiedArmorEndTime 直接判, 因为挑战会给动力护甲续期该字段防寄生
+// 不用 m_flElectrifiedArmorEndTime 直接判, 因为眩晕雷也会写该字段
 g_shockArmor   <- {};
 g_shockArmorW  <- {};       // marine entindex -> 触发的那把 V45 武器 entindex (校验记录归属)
 g_shockArmorAt <- 0.0;      // 下次放电时刻
@@ -1045,6 +1062,12 @@ function CleanupOnMissionEnd()
 	g_antCvarsSet = false;
 	g_lmCvarsSet = false;
 	g_doorHp     = {};
+	g_sniperClip = {};
+	g_crShotgunClip = {};
+	g_crShotgunPending = 0.0;
+	g_crShotgunOwner = null;
+	g_vinPending = 0.0;
+	g_vinOwner = null;
 	g_harvKidNext = {};
 	g_harvSpawnFail = 0;
 	g_harvSpawnLogged = 0;
@@ -1078,6 +1101,7 @@ function CleanupOnMissionEnd()
 	g_pdwFireAt   = {};
 	g_devClip     = {};
 	g_devFireAt   = {};
+	g_hrClip2     = {};
 	g_stunGrenades = {};
 	g_vipBurstDone = false;
 	g_stimBoosted  = {};
@@ -1160,7 +1184,7 @@ function OnMissionStart()
 }
 
 // ============================================================
-// ── 游戏小贴士: 任务进行中每 60 秒随机全服广播一条 (双语) ──
+// ── 游戏小贴士: 任务进行中每 20 秒随机全服广播一条 (双语) ──
 HINT_INTERVAL <- 20.0;   // 两条提示的间隔 (秒), 也是开局第一条的延迟
 g_hintNext    <- 0.0;    // 下次广播时刻 (0 = 未初始化, 首个 Update 定为 now+间隔)
 g_hintLastIdx <- -1;     // 上一条编号 (避免连续重复同一条)
@@ -1169,32 +1193,23 @@ HINTS <- [
 	["EC-02 眩晕手雷能解除寄生感染，并短暂防寄生", "EC-02 stun grenades cure infestation and block it briefly"],
 	["夜视仪能看见隐身虫族", "Night vision reveals cloaked aliens"],
 	["夜视仪开启期间会自动轰炸视野内的目标", "Night vision also auto-bombards targets in your view"],
-	["想要保命？携带 L3a 重型护甲吧", "Want to survive? Carry the L3a heavy armor"],
-	["V45 电力护甲激活后会持续电击周围的虫族", "V45 electrified armor continuously shocks nearby aliens"],
 	["输入 #2 呼叫战术核弹", "Type #2 to call a tactical nuke"],
 	["输入 #buy 查看全部支援武器与道具", "Type #buy to see all support weapons and gear"],
 	["输入 #1 花积分提升全队等级", "Type #1 to spend points on team upgrades"],
-	["击杀虫族获得积分，全队共享", "Killing aliens earns shared team points"],
-	["哨戒塔弹药无限、射速翻倍", "Sentries have infinite ammo and double fire rate"],
-	["输入 #3 掉落哨戒塔", "Type #3 to drop a sentry gun"],
 	["使用神射手步枪可有效对付重型虫族", "The AVK-36 Marksman Rifle is effective against heavy aliens"],
-	["使用夜视镜每 2 秒呼叫一次轨道轰炸", "Night vision calls in an orbital bombardment every 2 seconds"],
 	["夜视镜轰炸效果优先针对隐身虫族和精英怪", "Night vision bombardment prioritizes cloaked aliens and elites"],
 	["守望者步枪下挂可对付超重型虫族，但也可能对友军造成致命一击", "The pulse rifle underbarrel energy ball stops super-heavy aliens, but can be lethal to friendlies"],
 	["喜欢近战？带上拳套和增强型电锯", "Prefer melee? Bring the power fists and the enhanced chainsaw"],
-	["战术核弹冷却时间 30 秒", "The tactical nuke has a 30-second cooldown"],
+	["战术核弹冷却时间 60 秒", "The tactical nuke has a 60-second cooldown"],
 	["强化等级可提升移速、视野、近战、血量", "Upgrade levels boost speed, camera distance, melee damage and max health"],
 	["使用肾上腺素短暂提升移速", "Adrenaline briefly boosts movement speed for the whole team"],
 	["医疗信标已增强，可有效治愈大范围友军", "The heal beacon is enhanced and heals friendlies over a large area"],
 	["蜂窝和智能炸弹每枚伤害 200", "Hornet Barrage and Smart Bomb rockets deal 200 damage each"],
-	["L3a 重型护甲 3 层，消耗 1 层减伤 50%，8 秒后恢复", "L3a heavy armor has 3 layers; losing one cuts damage by 50%, and it regenerates after 8 seconds"],
-	["L3a 护甲自带电击被动效果", "L3a armor has a built-in passive electric shock"],
+	["L3a 重型护甲 3 层，消耗 1 层减伤 60%，8 秒后恢复", "L3a heavy armor has 3 layers; losing one cuts damage by 60%, and it regenerates after 8 seconds"],
 	["穿戴 L3a 动力护甲可提升移速和回血速度", "Wearing L3a powered armor boosts movement speed and health regeneration"],
 	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
 	["梦魇虫和潜猎虫具备隐身能力，携带夜视镜以应对", "Nightmare aliens and stalkers can turn invisible; carry night vision to counter them"],
 	["被泰坦自爆虫踹一脚会变得不幸！", "Getting kicked by a Titan Boomer will ruin your day!"],
-	["Faster版本虫族移速增加", "Faster variants increase alien movement speed"],
-	["Hordes版本精英刷新频率高", "Hordes variants spawn elites more frequently"],
 	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"]
 ];
 
@@ -1269,7 +1284,6 @@ function Update()
 	try { TickPower(now); } catch (e) { ErrOnce("power", e); }
 	Guard("stimspeed", TickStimSpeed);
 	try { TickArmor(now); } catch (e) { ErrOnce("armor", e); }
-	try { TickArmorParasite(); } catch (e) { ErrOnce("armorparasite", e); }
 	try { TickShockArmor(now); } catch (e) { ErrOnce("shockarmor", e); }
 	try { TickHealBeacon(now); } catch (e) { ErrOnce("healbeacon", e); }
 	try { TickBeaconDeploy(now); } catch (e) { ErrOnce("beacondeploy", e); }
@@ -1282,6 +1296,7 @@ function Update()
 	try { TickRailgun(now); } catch (e) { ErrOnce("railgun", e); }
 	try { TickPdwFireRate(now); } catch (e) { ErrOnce("pdwfire", e); }
 	try { TickDevastatorFireRate(now); } catch (e) { ErrOnce("devfire", e); }
+	try { TickHeavyRifleSecondary(now); } catch (e) { ErrOnce("hrsecondary", e); }
 	try { TickAutoDrop(now); } catch (e) { ErrOnce("autodrop", e); }
 	try { TickShield(now); } catch (e) { ErrOnce("shield", e); }
 	Guard("vipburst", TickVipBurst);
@@ -2014,21 +2029,10 @@ function TickArmor(now)
 			try { pc = owner.GetCommander(); } catch (e) { pc = null; }
 			if (pc != null && pc.IsValid())
 			{
-				ReplyBN(pc, "动力护甲: 每层减伤 50% (层耗尽失效) | 免疫火/寄生/毒气 | 移速提升 | 防小爆虫",
-					"Power Armor: each layer blocks 50% of one hit (gone once depleted) | immune to fire/parasite/gas | +move speed | blocks small boomer blobs");
+				ReplyBN(pc, "动力护甲: 每层减伤 60% (层耗尽失效) | 免疫火/毒气 | 移速提升 | 防小爆虫",
+					"Power Armor: each layer blocks 60% of one hit (gone once depleted) | immune to fire/gas | +move speed | blocks small boomer blobs");
 			}
 		}
-
-		// 电甲字段续期已重新启用 (见 TickArmorParasite): 每拍把 m_flElectrifiedArmorEndTime
-		// 写到 now+2, 让寄生虫 CheckInfestTarget 在接触那一瞬间就拒绝寄生 (asw_parasite.cpp:661)。
-		// 之前改用"改寄生虫碰撞组"的纯脚本方案, 实测仍会被寄生, 已废弃。
-		// 代价是引擎把队员当成"穿了 V45 电力护甲", 因此会带上原版电甲的连带效果:
-		//   ① 客户端挂 thorns_marine_buff 电弧 + ASW_ElectrifiedSuit 循环电流音 (c_asw_marine.cpp:2773)
-		//   ② 被爪击/脚踢 (DMG_SLASH|DMG_CLUB) 命中时反伤 20 点并击退攻击者 (asw_marine.cpp:1562)
-		//   ③ DMG_SLASH 伤害被吸收 (asw_marine.cpp:1786)
-		// 这些正是"和原版电力护甲效果一样"的表现, 按需求保留。
-		// 本挑战增强过的 V45 (12 秒持续放电 + 70% 减伤) 不会被误触发:
-		// TickShockArmor 登记真激活时用 now+ARMOR_ELEC_SECS+1 做阈值, 把虚构的 now+2 排除在外。
 
 		// 护甲满层时缓慢回血 (2 生命/秒, 浮点累积攒够 1 点再加, 与原插件一致;
 		//  不能每拍取整后保底 +1, 否则每 tick 跑时会变成每秒 +33)
@@ -2085,66 +2089,6 @@ function TickArmor(now)
 		{
 			delete g_armorHinted[aidx];
 		}
-	}
-}
-
-// ── 动力护甲: 寄生虫免疫 (直接借用原版电力护甲的判定) ──────────
-// 引擎唯一"拒绝寄生"的入口是 CASW_Parasite::CheckInfestTarget (asw_parasite.cpp:661),
-// 而它第一句就是:
-//     if ( pMarine->IsElectrifiedArmorActive() )
-//     { ...TakeDamage( GetHealth()*2, DMG_SHOCK ); return false; }
-// 也就是说: 只要队员处在"电甲激活"状态, 寄生虫不但寄不上, 还会当场被电死。
-// IsElectrifiedArmorActive() 的实现极简 (asw_marine.h:288):
-//     return m_flElectrifiedArmorEndTime > gpGlobals->curtime;
-// 所以穿甲期间每拍把这个字段续到 now+2, 就等于常驻原版电力护甲, 寄生在"接触那一瞬间"
-// 就被引擎自己拒掉了 —— 不可能出现 SetParent 到胸口的寄生特效 (那是 BecomeInfested 之后才有的事)。
-//
-// 为什么不再用改碰撞组: 上一版把寄生虫切到 ASW_COLLISION_GROUP_GRENADES 想让 touch 不发生,
-// 实测仍会被寄生 (marine 落地/被推挤时照样触发 touch), 已整体废弃, 改走引擎原生判定。
-//
-// 连带效果 (都是原版电力护甲本来就有的, 与"和原版效果一样"的要求一致):
-//   ① 寄生虫扑上来会被电死 (原版 CheckInfestTarget 里的 TakeDamage)
-//   ② 客户端挂 thorns_marine_buff 电弧 + ASW_ElectrifiedSuit 循环电流音 (c_asw_marine.cpp:2773)
-//   ③ 被爪击/脚踢 (DMG_SLASH|DMG_CLUB) 命中时反伤 20 并击退 (asw_marine.cpp:1562)
-//   ④ DMG_SLASH 伤害被吸收 (asw_marine.cpp:1786)
-// 唯一要挡住的是"别把虚构值当成玩家用了 V45": TickShockArmor 登记真激活时用
-// now+ARMOR_ELEC_SECS+1 做阈值 —— 虚构值 (now+2) 达不到, 眩晕雷 (now+6) / V45 (now+12) 都能达到。
-ARMOR_ELEC_SECS       <- 2.0;   // 每拍把电甲结束时刻续到 now+2
-ARMOR_ELEC_MIN_REMAIN <- 1.5;   // 剩余不足该值才重写: 每约 0.5 秒写一次, 既省开销又留 1.5 秒余量
-
-function TickArmorParasite()
-{
-	local now = Time();
-
-	// ① 穿动力护甲 -> 续期电甲字段 (引擎据此拒绝寄生)
-	local armor = null;
-	while ((armor = Entities.FindByClassname(armor, ARMOR_CLASS)) != null)
-	{
-		local owner = TryGetEntity(armor, "m_hOwnerEntity");
-		if (owner == null || !owner.IsValid()) { continue; }
-		if (owner.GetClassname() != "asw_marine") { continue; }
-		if (owner.GetHealth() <= 0) { continue; }
-		local cur = 0.0;
-		try { cur = NetProps.GetPropFloat(owner, "m_flElectrifiedArmorEndTime"); } catch (e) { cur = 0.0; }
-		// 只延长不缩短: V45 本体写的是 now+12, 不能被这里的 now+2 覆盖掉
-		if (cur < now + ARMOR_ELEC_MIN_REMAIN)
-		{
-			TrySetFloat(owner, "m_flElectrifiedArmorEndTime", now + ARMOR_ELEC_SECS);
-		}
-	}
-
-	// ② 穿甲前就被寄生的兜底 (中途换甲等边角情况): 立刻解除寄生状态。
-	// 只解状态、不动寄生虫 (它自己会走 FinishedInfesting 跳下来), 不造成任何伤害。
-	local m = null;
-	while ((m = Entities.FindByClassname(m, "asw_marine")) != null)
-	{
-		if (m == null || !m.IsValid() || m.GetHealth() <= 0) { continue; }
-		local infested = false;
-		try { infested = m.IsInfested(); } catch (e) { infested = false; }
-		if (!infested) { continue; }
-		if (FindArmor(m) == null) { continue; }
-		try { m.CureInfestation(); } catch (e) {}
-		TrySetFloat(m, "m_fInfestedTime", 0.0);
 	}
 }
 
@@ -2257,7 +2201,7 @@ function StunGrenadeKillClass(pos, radius, cls)
 
 
 // ============================================================
-//  V45 电力护甲: 持续电击 + 70% 减伤
+//  V45 电力护甲: 持续电击 + 50% 减伤
 // ============================================================
 // 引擎原版只在 PrimaryAttack 那一瞬间调 ASWGameRules()->ShockNearbyAliens()
 // (asw_weapon_electrified_armor.cpp:94 -> asw_gamerules.cpp:6922-6983:
@@ -2318,7 +2262,7 @@ function ShockArmorZap(m)
 
 function TickShockArmor(now)
 {
-	// ── ① 监测 V45 被按下 (弹匣少一颗) -> 登记 12 秒持续电击窗口 ──
+	// ── ① 监测 V45 被按下 (弹匣少一颗) -> 登记 6 秒持续电击窗口 ──
 	local clipNow = {};
 	local w = null;
 	while ((w = Entities.FindByClassname(w, "asw_weapon_electrified_armor")) != null)
@@ -2365,13 +2309,12 @@ function TickShockArmor(now)
 		if (!(idx in g_shockArmor))
 		{
 			// 不再用 m_flElectrifiedArmorEndTime 反推"玩家是否主动开电甲"。
-			// 那个字段是多方共用的: 动力护甲为防寄生每拍把它续到 now+2, 眩晕雷写 now+6,
-			// 都不是"主动开 V45", 却会被阈值判成持续放电 —— 于是穿动力护甲 / 挨一颗眩晕雷
-			// 就白吃主动电击 + 70% 减伤 (多人混战时最明显)。
+			// 那个字段是多方共用的: 眩晕雷写 now+6, V45 本体也写 now+6,
+			// 都不是"主动开 V45"的可靠判据, 却会被阈值判成持续放电。
 			// 现在只有 ① (V45 弹匣真的少一颗) 才登记, 语义唯一:
-			//   动力护甲 -> 只有引擎的被动效果 (被近战打时反伤 20 + 击退、寄生立即治愈);
+			//   动力护甲 -> 不再续期该字段, 没有电弧/反伤/防寄生;
 			//   眩晕雷   -> 只有 6 秒防寄生 + 电弧视觉;
-			//   V45      -> 12 秒主动电击 + 70% 减伤。
+			//   V45      -> 6 秒主动电击 + 50% 减伤。
 			continue;
 		}
 		// marine 实体被引擎回收后 entindex 会复用给新队员, 旧记录会"传染"给对方。
@@ -3823,11 +3766,13 @@ function TickEnhancedWeapons(now)
 }
 
 // ============================================================
-//  增强电锯对门补伤
+//  增强电锯 / AVK 开镜对门补伤
 //  门 (asw_door) 不是 CBaseCombatCharacter, 伤害钩子 OnTakeDamage_Alive_Any
-//  收不到它, 所以手持标记电锯锯门时, 按门"实际掉血"再补 9 倍差额 (合计 x10)。
-//  只对购买/空投的标记电锯生效; 真实伤害仍由引擎结算, 这里只额外扣血,
-//  最低留 1 点让引擎的最后一击触发门的倒塌逻辑。
+//  收不到它, 只能按门"实际掉血"额外扣血。
+//  - 电锯: 手持标记电锯锯门时再补 4 份 (合计 5 倍), 最低留 1 点。
+//  - AVK: 引擎在门里主动扣掉 zoomed bonus (asw_door.cpp:1251-1256),
+//    开镜对门只吃 600; 这里检测开镜开火, 对视线对准的门补回 3400。
+//    腰射不补, 仍按 600 结算。
 // ============================================================
 function TickChainsawDoor()
 {
@@ -3849,11 +3794,10 @@ function TickChainsawDoor()
 			hit[idx] <- { ent = d, hp = hp, delta = last - hp };
 	}
 
-	if (hit.len() <= 0)
-		return;
-
-	// 找正在锯门的增强电锯玩家
+	// 找正在锯门的增强电锯玩家, 以及本帧开火的开镜 AVK 玩家
 	local saw = [];
+	local snipers = [];
+	local shotguns = [];
 	local p = null;
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
@@ -3861,16 +3805,75 @@ function TickChainsawDoor()
 		if (m == null || m.GetHealth() <= 0)
 			continue;
 		local w = TryGetEntity(m, "m_hActiveWeapon");
-		if (w == null || !w.IsValid() || w.GetClassname() != "asw_weapon_chainsaw")
+		if (w == null || !w.IsValid())
 			continue;
-		if (!(w.entindex() in g_tintWpn))
-			continue;
-		local buttons = TryGetInt(p, "m_nButtons", 0);
-		if ((buttons & 1) == 0)   // 1 = IN_ATTACK
-			continue;
-		saw.append(m.GetOrigin());
+		local cls = w.GetClassname();
+		if (cls == "asw_weapon_chainsaw")
+		{
+			if (!(w.entindex() in g_tintWpn))
+				continue;
+			local buttons = TryGetInt(p, "m_nButtons", 0);
+			if ((buttons & 1) == 0)   // 1 = IN_ATTACK
+				continue;
+			saw.append({ pos = m.GetOrigin(), marine = m });
+		}
+		else if (cls == "asw_weapon_sniper_rifle")
+		{
+			local clip = TryGetInt(w, "m_iClip1", -1);
+			local widx = w.entindex();
+			if (clip < 0)
+				continue;
+			local prev = (widx in g_sniperClip) ? g_sniperClip[widx] : clip;
+			g_sniperClip[widx] <- clip;
+			if (prev - clip != 1)          // 本帧没开火 (换弹/回填会让 clip 变大)
+				continue;
+			if (TryGetInt(w, "m_bZoomed", 0) == 0)
+				continue;                  // 腰射不补, 保持 600
+			local eye = m.GetOrigin() + Vector(0, 0, 64);
+			local ang = Vector(0, 0, 0);
+			try { ang = NetProps.GetPropVector(p, "m_angEyeAngles"); } catch (e) {}
+			local yaw = ang.y * 0.0174533;
+			local pitch = ang.x * 0.0174533;
+			snipers.append({ eye = eye, fwd = Vector(cos(yaw) * cos(pitch), sin(yaw) * cos(pitch), -sin(pitch)), marine = m });
+		}
+		else if (cls == "asw_weapon_combat_rifle")
+		{
+			// 22A4-2 下挂霰弹: 引擎对门把 DMG_BUCKSHOT 硬编码 x0.42 (asw_door.cpp:1230-1233),
+			// 而打虫由伤害钩子固定成 126/弹丸 -> 打门只有 GetWeaponDamage()*6*0.42。
+			// 这里只检测副弹匣 -1 (本帧打了霰弹), 开一个 0.3 秒补伤窗口;
+			// 具体补多少由 TickChainsawDoor 按门的实际掉血折算颗数, 不依赖视线夹角。
+			local clip2 = TryGetInt(w, "m_iClip2", -1);
+			local widx2 = w.entindex();
+			if (clip2 < 0)
+				continue;
+			local prev2 = (widx2 in g_crShotgunClip) ? g_crShotgunClip[widx2] : clip2;
+			g_crShotgunClip[widx2] <- clip2;
+			if (prev2 - clip2 != 1)
+				continue;
+			local eye2 = m.GetOrigin() + Vector(0, 0, 64);
+			local ang2 = Vector(0, 0, 0);
+			try { ang2 = NetProps.GetPropVector(p, "m_angEyeAngles"); } catch (e2) {}
+			local yaw2 = ang2.y * 0.0174533;
+			local pitch2 = ang2.x * 0.0174533;
+			shotguns.append({ eye = eye2, fwd = Vector(cos(yaw2) * cos(pitch2), sin(yaw2) * cos(pitch2), -sin(pitch2)) });
+			g_crShotgunPending = Time() + 0.3;   // 门血量变化可能晚一拍才被看到, 留 0.3 秒窗口
+			g_crShotgunOwner = m;
+		}
+		else if (cls == "asw_weapon_vindicator")
+		{
+			// M42 复仇者: 弹匣在 PO_INF_WEAPON 里被无限补满, clip1 看不出开火,
+			// 改用"手持该武器 + 按住开火键"判定。门吃 DMG_BUCKSHOT x0.42, 同样要补齐。
+			local buttons2 = TryGetInt(p, "m_nButtons", 0);
+			if ((buttons2 & 1) == 0)
+				continue;
+			g_vinPending = Time() + 0.4;
+			g_vinOwner = m;
+		}
 	}
-	if (saw.len() <= 0)
+	if (hit.len() <= 0)
+		return;
+	if (saw.len() <= 0 && snipers.len() <= 0 && shotguns.len() <= 0
+		&& Time() > g_crShotgunPending && Time() > g_vinPending)
 		return;
 
 	foreach (idx, it in hit)
@@ -3878,18 +3881,99 @@ function TickChainsawDoor()
 		if (it.hp <= 1)
 			continue;
 		local dpos = it.ent.GetOrigin();
-		local near = false;
-		foreach (pos in saw)
+		local extra = 0.0;
+		local useTakeDamage = false;
+		local tdOwner = null;
+		local tdType = 2;   // 2 = DMG_BULLET; AVK 补伤必须用 0 (见下)
+		foreach (s in saw)
 		{
-			if ((dpos - pos).Length() <= 160)
+			if ((dpos - s.pos).Length() <= 160)
 			{
-				near = true;
+				extra = it.delta * 4;   // 引擎已扣 1 份, 再补 4 份 = 合计 5 倍 (与 CHAINSAW_DAMAGE_MULT 一致)
+				// 走 TakeDamage 才会显示数字; 电锯本身打的就是 DMG_SLASH(4), 门不减免
+				tdType = 4;
+				tdOwner = s.marine;
+				useTakeDamage = true;
 				break;
 			}
 		}
-		if (!near)
+		if (extra <= 0.0 && snipers.len() > 0 && it.delta <= 650)
+		{
+			// 开镜 AVK 对门被引擎扣掉 3400; 用视线夹角排除"朝别处开枪"
+			foreach (s in snipers)
+			{
+				local toDoor = dpos - s.eye;
+				local dist = toDoor.Length();
+				if (dist > 1 && dist < 6000 && (toDoor.Dot(s.fwd) / dist) > 0.7)
+				{
+					extra = SNIPER_DOOR_BONUS;
+					// 必须用 DMG_GENERIC(0): 门的 DMG_BULLET 分支会对开镜狙击手
+					// 再扣一次 zoomed bonus (asw_door.cpp:1251-1256), 用 2 会把补伤清零。
+					tdType = 0;
+					tdOwner = s.marine;
+					useTakeDamage = true;
+					break;
+				}
+			}
+		}
+		if (extra <= 0.0 && g_crShotgunPending > 0.0 && Time() <= g_crShotgunPending)
+		{
+			// 下挂霰弹: 门对 DMG_BUCKSHOT 硬编码 x0.42 (asw_door.cpp:1230-1233), 每颗只掉
+			// floor(GetWeaponDamage()*6*0.42) = 75 (30 -> 180 -> 75.6, 整数截断)。
+			// 不依赖视线夹角 (门的 GetOrigin 是基部, 命中点常偏离), 直接用掉血折算命中颗数,
+			// 再把这一发补齐到 126/颗。14 颗全中: 1050 -> 1764。
+			local baseDmg = 30.0;
+			try { baseDmg = Convars.GetFloat("rd_combat_rifle_dmg_base"); } catch (eB) {}
+			if (baseDmg <= 0.0) { baseDmg = 30.0; }
+			local pelletDoor = floor(baseDmg * 6.0 * 0.42);   // 门每颗实际按整数截断 (75.6 -> 75)
+			if (pelletDoor < 1.0) { pelletDoor = 1.0; }
+			local pellets = (it.delta / pelletDoor).tointeger();
+			if (pellets >= 1 && pellets <= 14)
+			{
+				local target = pellets.tofloat() * COMBAT_RIFLE_SHOTGUN_PELLET_DMG;
+				if (target > it.delta)
+				{
+					extra = target - it.delta;
+					g_crShotgunPending = 0.0;   // 这一发只补一次
+					useTakeDamage = true;
+					tdOwner = g_crShotgunOwner;
+				}
+			}
+		}
+		if (extra <= 0.0 && g_vinPending > 0.0 && Time() <= g_vinPending)
+		{
+			// M42 复仇者: 每颗 raw = rd_vindicator_dmg_base (45), 门只吃 floor(45*0.42)=18;
+			// 按掉血折算命中颗数后补齐到 颗数 x 45, 与打虫一致。
+			local vinBase = 45.0;
+			try { vinBase = Convars.GetFloat("rd_vindicator_dmg_base"); } catch (eV1) {}
+			if (vinBase <= 0.0) { vinBase = 45.0; }
+			local vinPellet = floor(vinBase * 0.42);
+			if (vinPellet < 1.0) { vinPellet = 1.0; }
+			local vinCount = (it.delta / vinPellet).tointeger();
+			if (vinCount >= 1 && vinCount <= 16)
+			{
+				local vinTarget = vinCount.tofloat() * vinBase;
+				if (vinTarget > it.delta)
+				{
+					extra = vinTarget - it.delta;
+					g_vinPending = 0.0;
+					useTakeDamage = true;
+					tdOwner = g_vinOwner;
+				}
+			}
+		}
+		if (extra <= 0.0)
 			continue;
-		local hp = it.hp - it.delta * 9;
+		if (useTakeDamage)
+		{
+			// 必须走 TakeDamage: 引擎在 CASW_Door::OnTakeDamage 末尾调 UTIL_RD_HitConfirm
+			// (asw_door.cpp:1373) 才会给客户端发 RDHitConfirm -> 显示伤害数字。
+			// 直接写 m_iHealth 只改血量、不产生伤害事件, 数字会停在引擎那份 (1050)。
+			g_doorHp[idx] = it.hp - extra;
+			try { it.ent.TakeDamage(extra, tdType, tdOwner); } catch (eTD) {}
+			continue;
+		}
+		local hp = it.hp - extra;
 		if (hp < 1)
 			hp = 1;
 		try { NetProps.SetPropInt(it.ent, "m_iHealth", hp); } catch (e) {}
@@ -4002,6 +4086,32 @@ function TickPotatoAmmo(now)
 			local maxClip1 = 0;
 			local okClip1 = true;
 			try { maxClip1 = w.GetMaxClip1(); } catch (e1) { okClip1 = false; }
+			// AS:RD (INFESTED_DLL) 的 CBaseCombatWeapon::GetMaxClip1() 恒返回 0
+			// (basecombatweapon_shared.cpp:338-346), 武器 txt 也不再写 clip_size,
+			// 所以 0 不代表"没有弹匣"。只有需要无限弹匣的武器在这里换用
+			// GetMaxAmmo1() (= AmmoDef::MaxCarry, basecombatweapon_shared.cpp:2433-2443)
+			// 或 PO_AMMO_COUNT 的自定义上限; 其余武器维持原来的跳过行为, 弹药机制不变。
+			local bUnlimited = (cls in PO_INF_WEAPON) || cls == "asw_weapon_minigun";
+			if (okClip1 && maxClip1 < 1)
+			{
+				if (!bUnlimited)
+				{
+					continue;
+				}
+				if (cls in PO_AMMO_COUNT && cls != "asw_weapon_minigun")
+				{
+					maxClip1 = PO_AMMO_COUNT[cls];
+				}
+				else
+				{
+					try { maxClip1 = w.GetMaxAmmo1(); } catch (eCap) { maxClip1 = 0; }
+					if (cls == "asw_weapon_minigun")
+					{
+						// 加特林 Clip1/SetClip1 用半单位机制 (asw_weapon_minigun.cpp:629-660), 视觉 = 内部 x2
+						maxClip1 = maxClip1 * 2;
+					}
+				}
+			}
 			if (!okClip1 || maxClip1 < 1)
 			{
 				continue;
@@ -4033,6 +4143,15 @@ function TickPotatoAmmo(now)
 				continue;
 			}
 
+			// 加特林独立子弹不消耗: 不通过 PO_INF_WEAPON 表, 避免影响其他武器
+			if (cls == "asw_weapon_minigun")
+			{
+				if (w.Clip1() < maxClip1)
+				{
+					w.SetClip1(maxClip1);
+				}
+				continue;
+			}
 			if (cls in PO_INF_WEAPON)
 			{
 				if (w.Clip1() < maxClip1)
@@ -4084,8 +4203,8 @@ function TickPotatoAmmo(now)
 					//   35 式泵动霰弹枪 — 引擎给新枪的 m_iClip1 是原版 4 发, 本挑战把弹匣上限
 					//     提到 16 (PO_AMMO_COUNT), 不补的话只能靠逐发回填慢慢涨到 16;
 					//   V45 电力护甲 — 引擎按 asw_ammo_count_electrified_armor 给数量。挑战 txt 已把它
-					//     写成 4, 这里再兜一层: 万一 convar 没吃到 (或旧存档的装备表缓存), 初始就只有
-					//     引擎默认的 3 发, 要等回填才变 4 —— 用户要的是"一拿到就是 4"。
+					//     写成 3, 这里再兜一层: 万一 convar 没吃到 (或旧存档的装备表缓存), 数量会对不上,
+					//     首次拿到时直接补到 capClip(3) —— 用户要的是"一拿到就是 3"。
 					if ((cls == "asw_weapon_shotgun" || cls == "asw_weapon_electrified_armor") && w.Clip1() < capClip)
 					{
 						w.SetClip1(capClip);
@@ -4259,12 +4378,64 @@ function TickPdwFireRate(now)
 	}
 }
 
+// 22A5 重型突击步枪下挂 (SecondaryAttack -> m_bFastFire) 的冷却
+// 引擎 asw_weapon_heavy_rifle_shared.cpp:138 把 m_flNextSecondaryAttack 设为 curtime + 0.5s;
+// 22A4-2 战斗步枪下挂霰弹 (asw_weapon_combat_rifle_shared.cpp:231) 为 curtime + 1.0s。
+// 本挑战要求两者一致: 检测到副弹匣减少 (用掉一次下挂) 后, 把冷却拉到 1.0s。
+function TickHeavyRifleSecondary(now)
+{
+	local w = null;
+	while ((w = Entities.FindByClassname(w, "asw_weapon_heavy_rifle")) != null)
+	{
+		if (w == null || !w.IsValid())
+		{
+			continue;
+		}
+		local idx = w.entindex();
+		local clip2 = TryGetInt(w, "m_iClip2", -1);
+		if (clip2 < 0)
+		{
+			continue;
+		}
+		local prev = (idx in g_hrClip2) ? g_hrClip2[idx] : clip2;
+		if (clip2 < prev)
+		{
+			local cur = 0.0;
+			try { cur = NetProps.GetPropFloat(w, "m_flNextSecondaryAttack"); } catch (e) { cur = 0.0; }
+			local target = now + HEAVY_RIFLE_SECONDARY_INTERVAL;
+			if (cur < target)
+			{
+				TrySetFloat(w, "m_flNextSecondaryAttack", target);
+			}
+		}
+		g_hrClip2[idx] <- clip2;
+	}
+	// 清理已销毁武器的跟踪记录
+	local live = {};
+	local w2 = null;
+	while ((w2 = Entities.FindByClassname(w2, "asw_weapon_heavy_rifle")) != null)
+	{
+		if (w2 != null && w2.IsValid())
+		{
+			live[w2.entindex()] <- true;
+		}
+	}
+	foreach (idx, v in g_hrClip2)
+	{
+		if (!(idx in live))
+		{
+			delete g_hrClip2[idx];
+		}
+	}
+}
+
 // ============================================================
 //  HAS42 毁灭者射速 x2 (引擎无射速 convar, 只能钳制 m_flNextPrimaryAttack)
 //  原版 m_flFireRate = 0.2s (asw_equipment_list.cpp:386);
 //  弹匣减少视为开火, 每拍把 next 提前到 开火时刻 + 0.2/2 = 0.1s。
 //  换弹中 (弹匣 0) 不干预, 保持引擎换弹节奏。
 // ============================================================
+
 function TickDevastatorFireRate(now)
 {
 	if (DEVASTATOR_FIRE_MULT >= 0.999)
@@ -4981,7 +5152,7 @@ function CancelEscort()
 
 		// 已不是 VIP: 撤掉 VIP_SLOW_SPEED。必须显式恢复 —— TickPower 只对
 		// lvl > 0 的人调 ApplyPower, 强化等级为 0 的队员不会被自动纠正,
-		// 否则单人化/重新点名后他会一直保持 0.8 倍移速。
+		// 否则单人化/重新点名后他会一直保持 0.9 倍移速。
 		local speed = 1.0 + POWER_SPEED_STEP * GetPowerLevel(hVip);
 		if (FindArmor(hVip) != null && speed < ARMOR_SPEED_BONUS)
 		{
@@ -5496,6 +5667,10 @@ function ApplyPowerWarrior(m)
 
 function PickPowerWarrior(list)
 {
+	if (!POWER_WARRIOR_ENABLED)
+	{
+		return;   // 暂时禁用: 开局不再指定强化战士
+	}
 	if (g_powerWarrior != null && g_powerWarrior.IsValid())
 	{
 		return;   // 已指定过, 不重复
@@ -6426,7 +6601,7 @@ function MutateElite(a, t)
 	else if (t == 7)
 	{
 		// 暗影蚁狮: 血量 ANTGUARD_HP + 移速 x1.8 (C1 家族/C2 定制, m_flPlaybackRate 直接乘进 GetIdealSpeed)
-		// + 攻击固定 50 (伤害钩子按 g_antlions 改写); 体型略放大 + 青蓝染色便于辨识
+		// + 冲撞/近战封顶 60 (伤害钩子按 g_antlions 处理); 体型略放大 + 青蓝染色便于辨识
 		a.SetMaxHealth(ANTGUARD_HP);
 		a.SetHealth(ANTGUARD_HP);
 		TrySetModelScale(a, ANTGUARD_SCALE);
@@ -6474,7 +6649,7 @@ function MutateElite(a, t)
 	}
 	else if (t == RANGER_TYPE)
 	{
-		// 精英喷射虫: 血 300 / 体型 1.2 / 淡红; 伤害 x2.5 由伤害钩子处理。
+		// 精英喷射虫: 血 600 / 体型 1.2 / 淡红; 伤害 x2.5 由伤害钩子处理。
 		// 只换底材与属性, 攻击方式(远程抛射 asw_mortar_round)保持引擎原样。
 		a.SetMaxHealth(RANGER_HP);
 		a.SetHealth(RANGER_HP);
@@ -7672,8 +7847,8 @@ function TickBeaconDeploy(now)
 //   STALKER_ALPHA == 0 -> kRenderNone(10) 完全不渲染 (连阴影都没有)
 //   STALKER_ALPHA >  0 -> kRenderTransAlpha(4) + 半透明, 隐约可见轮廓
 // 显形由伤害钩子调 SetStalkerHidden(a, false) 触发, TickStalkers 到点后重新隐身。
-// 暗影蚁狮隐身: kRenderNone(10) 完全不可见; 受击时切回 0 显形, 到点再隐藏。
-// 不复用 SetStalkerHidden —— 后者在夜视镜开启时会强制显形, 而暗影蚁狮要求"只有受伤才显形"。
+// 暗影蚁狮隐身: kRenderNone(10) 完全不可见; 打中玩家或被玩家打中时切回显形, 到点再隐藏。
+// 不复用 SetStalkerHidden —— 后者在夜视镜开启时会强制显形, 而暗影蚁狮要求"只有打中玩家/受到伤害才显形"。
 // 暗影蚁狮渲染: 隐身 = kRenderNone(10) + alpha 0; 显形 = 半透明暗影。
 // 为什么不用染色: npc_antlionguard 的材质 (materials/models/antlion_guard/antlionguard.vmt)
 // 是 RDCharacter 着色器且**没有 $color2**, 引擎的 m_clrRender 根本不参与着色 ->
@@ -7696,7 +7871,7 @@ function SetShadowAntlionHidden(a, hidden)
 	try { EntFireByHandle(a, "Alpha", "" + ANTGUARD_REVEAL_ALPHA, 0, a, a); } catch (e) {}
 }
 
-// 暗影蚁狮: 受击显形 SHADOW_REVEAL_SECS 秒后恢复隐身 (主循环每帧检查, 做到"立刻")
+// 暗影蚁狮: 打中玩家或受到伤害后显形 SHADOW_REVEAL_SECS 秒, 超时恢复隐身 (主循环每帧检查, 做到"立刻")
 function TickShadowAntlion(now)
 {
 	if (g_antlions.len() == 0) { return; }
@@ -7705,7 +7880,7 @@ function TickShadowAntlion(now)
 	{
 		if (a == null || !a.IsValid() || a.GetHealth() <= 0) { continue; }
 		local rt = (idx in g_antlionReveal) ? g_antlionReveal[idx] : 0.0;
-		// 夜视开启 或 仍在受击显形窗口 -> 每帧补写显形 (防引擎复位 RenderMode)
+		// 夜视开启 或 仍在"打中玩家"显形窗口 -> 每帧补写显形 (防引擎复位 RenderMode)
 		if (nv || (rt > 0.0 && now < rt))
 		{
 			SetShadowAntlionHidden(a, false);
@@ -8241,6 +8416,64 @@ function IsSentryDamageSource(inflictor, attacker, weapon)
 	return false;
 }
 
+// 读某 marine 在 GRENADES 技能上已投入的点数 (含升级加点)
+// profile: 0=Sarge(槽2) 3=Crash(槽4) 4=Jaeger(槽2); 其余角色无 GRENADES 槽 -> 0
+// 数据: asw_game_resource 的 m_iSkillSlot0..4 网络数组 (asw_game_resource.cpp:35)
+//       marine 的 m_nMarineProfile (asw_marine.cpp:273)
+function GetMarineGrenadeSkillPoints(marine)
+{
+	if (marine == null || !marine.IsValid()) return 0;
+	local profile = -1;
+	try { profile = NetProps.GetPropInt(marine, "m_nMarineProfile"); } catch (e) { profile = -1; }
+	if (profile < 0) return 0;
+	local slot = -1;
+	if (profile == 0 || profile == 4) slot = 2;   // Sarge, Jaeger
+	else if (profile == 3) slot = 4;               // Crash
+	if (slot < 0) return 0;
+	local gr = null;
+	try { gr = Entities.FindByClassname(null, "asw_game_resource"); } catch (e) { gr = null; }
+	if (gr == null || !gr.IsValid()) return 0;
+	local pts = 0;
+	try { pts = NetProps.GetPropIntArray(gr, "m_iSkillSlot" + slot.tostring(), profile); } catch (e) { pts = 0; }
+	return pts;
+}
+
+// 榴弹发射器 / FG-01 手雷都走 GRENADE_CLUSTER_DMG 子技能, 每个手雷技能点 +10 伤害 (原版)。
+// 这里把"技能点加成"按角色放大, 基础伤害保持原版:
+//   Jaeger(profile 4) x2, Sarge(0) x1.5, Crash(3) x1.5, 其余 x1
+// 按伤害占比缩放, 自动带上距离衰减:
+//   damage = (base + bonus) * 衰减  ->  (base + bonus*mult) * 衰减
+// base: 榴弹发射器 = 装备表 80 (原版); FG-01 = rd_grenades_dmg_base 4000。
+EXPLOSIVE_BONUS_MULT <- { [0] = 1.5, [3] = 1.5, [4] = 2.0 };
+
+function GetMarineExplosiveBonusMult(marine)
+{
+	if (marine == null || !marine.IsValid()) return 1.0;
+	local profile = -1;
+	try { profile = NetProps.GetPropInt(marine, "m_nMarineProfile"); } catch (e) { profile = -1; }
+	if (profile in EXPLOSIVE_BONUS_MULT) return EXPLOSIVE_BONUS_MULT[profile];
+	return 1.0;
+}
+
+function AdjustExplosiveGrenadeDamage(inflictor, attacker, damage)
+{
+	if (damage <= 0) return damage;
+	if (inflictor == null || !inflictor.IsValid()) return damage;
+	local cw = null;
+	try { cw = NetProps.GetPropEntity(inflictor, "m_hCreatorWeapon"); } catch (e) { cw = null; }
+	if (cw == null || !cw.IsValid()) return damage;
+	local cwCls = "";
+	try { cwCls = cw.GetClassname(); } catch (e) { cwCls = ""; }
+	local fbase = 0.0;
+	if (cwCls == "asw_weapon_grenade_launcher") fbase = 80.0;        // 装备表基础 (原版)
+	else if (cwCls == "asw_weapon_grenades") fbase = 4000.0;         // rd_grenades_dmg_base
+	else return damage;
+	local pts = GetMarineGrenadeSkillPoints(attacker);
+	local bonus = 10.0 * pts.tofloat();
+	local mult = GetMarineExplosiveBonusMult(attacker);
+	if (bonus <= 0.0 || mult == 1.0) return damage;
+	return damage * (fbase + bonus * mult) / (fbase + bonus);
+}
 function IsPlayerSource(ent)
 {
 	if (ent == null || !ent.IsValid())
@@ -8348,6 +8581,8 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	{
 		return damage;
 	}
+	// 爆炸加成: 榴弹发射器 / FG-01 手雷按角色放大手雷技能点加成
+	damage = AdjustExplosiveGrenadeDamage(inflictor, attacker, damage);
 	// ── 诊断: 落到玩家身上的爆炸伤害一律打印来源 ──
 	// 用来实机核对"幽灵自爆虫爆炸瞬间掉 40 多血"到底来自哪条路径:
 	//   inflictor=asw_boomer_blob -> 引擎炮弹 (asw_boomer_blob.cpp:315)
@@ -8397,7 +8632,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		}
 	}
 	catch (e) {}
-	// 暗影蚁狮: 受击立刻显形 (到点由 TickShadowAntlion 恢复隐身)
+	// 暗影蚁狮: 受到伤害也显形 (与下面"打中玩家显形"并存, 共用同一个 1 秒窗口)
 	try
 	{
 		local avidx = victim.entindex();
@@ -8405,6 +8640,31 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		{
 			g_antlionReveal[avidx] = Time() + SHADOW_REVEAL_SECS;
 			SetShadowAntlionHidden(victim, false);
+		}
+	}
+	catch (eA0) {}
+	// 暗影蚁狮: 对玩家造成伤害后 SHADOW_REVEAL_SECS 秒内显形 (到点由 TickShadowAntlion 恢复隐身)
+	// 触发条件有两个: 它打到玩家, 或它自己受到伤害; 两种都会把显形窗口刷新到 1 秒。
+	try
+	{
+		local mcls = "";
+		try { mcls = victim.GetClassname(); } catch (eM0) { mcls = ""; }
+		if (mcls == "asw_marine" || mcls == "player")
+		{
+			local aei = -1;
+			try
+			{
+				if (attacker != null && attacker.IsValid())
+				{
+					aei = attacker.entindex();
+				}
+			}
+			catch (eM1) { aei = -1; }
+			if (aei >= 0 && (aei in g_antlions))
+			{
+				g_antlionReveal[aei] = Time() + SHADOW_REVEAL_SECS;
+				SetShadowAntlionHidden(attacker, false);
+			}
 		}
 	}
 	catch (eA) {}
@@ -8451,7 +8711,9 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 
 	// 22A4-2 战斗步枪副武器(下挂霰弹): 引擎硬编码每弹丸伤害 = GetWeaponDamage() * 6
 	// (asw_weapon_combat_rifle_shared.cpp:199), 没有 convar 可调。
-	// rd_combat_rifle_dmg_base 30 -> 180/弹丸, 仍然太高; 这里按"弹药名 + 发射武器"双判定钳到 29.3 (原 88 的 1/3)。
+	// rd_combat_rifle_dmg_base 30 -> 180/弹丸; 这里按"弹药名 + 发射武器"双判定钳到 126。
+	// 门不经过 OnTakeDamage_Alive_Any (asw_door 不是 CBaseCombatCharacter), 由 TickChainsawDoor
+	// 检测"下挂副弹匣 -1 + 视线对准门"后按比例补伤, 使门同样为 126/弹丸。
 	// ammoName 来自 CTakeDamageInfo::GetAmmoName() (takedamageinfo.cpp:141-148);
 	// FirePenetratingBullets 会 dmgInfo.SetAmmoType(info.m_iAmmoType) 且
 	// dmgInfo.SetWeapon(GetActiveASWWeapon()) (asw_marine_shared.cpp:1379-1380)。
@@ -8485,8 +8747,59 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	}
 	catch (e) {}
 
+	// 动力护甲免伤 (原插件 asrd_armor.sp:283-287 同款):
+	//   寄生吸血 DMG_INFEST=1<<25 (33554432)
+	//   火焰     DMG_BURN=1<<3 (8) / DMG_PLASMA=1<<24 (16777216)
+	// 火焰 DoT 常带 DMG_DIRECT(1<<28) 走 ASW_Ignite 持续伤害路径, 引擎
+	// ApplyPassiveArmorEffects 覆盖不到, 故在 VScript 钩子里直接归零。
+	// asw_fire.cpp:1185 确认自然火/燃烧地雷=DMG_BURN, 其它火=DMG_PLASMA。
+	local isMarine = false;
+	try { isMarine = (victim.GetClassname() == "asw_marine"); } catch (e) { isMarine = false; }
+
+	// ── 动力护甲减伤判定 ──────────────────────────────────
+	// 引擎 ApplyPassiveArmorEffects 在 VScript 钩子之前先扣层 (asw_marine.cpp:1996
+	// 再 1655 调 BaseClass), 钩子里直接读 m_iLayersMissing 拿到的是击后值。
+	// 故用 TickArmor 每拍同步的击前缓存 pre (已损失层数) 判定: pre<10 有层实受 40%,
+	// pre>=10 (0 层) 实受 100%。
+	// 引擎 ConVar 已设中性 (armor_scale=1, protection=0), 减伤全由这里接管。
+	local armorEnt = null;
+	local armorMul = 1.0;
+	if (isMarine)
+	{
+		armorEnt = FindArmor(victim);
+		if (armorEnt != null)
+		{
+			local vidx = victim.entindex();
+			local pre = (vidx in g_armorMissing) ? g_armorMissing[vidx] : TryGetInt(armorEnt, "m_iLayersMissing", ARMOR_LAYERS);
+			armorMul = (pre < ARMOR_LAYERS) ? ARMOR_HIT_SCALE : 1.0;
+			// 同步缓存到击后值, 保证同帧多击/下一击判定正确 (引擎每击扣 1 层, 上限层数)
+			g_armorMissing[vidx] <- (pre < ARMOR_LAYERS) ? (pre + 1) : ARMOR_LAYERS;
+		}
+	}
+
+	// ── V45 电力护甲减伤 50% ──────────────────────────────
+	// 只对"玩家主动使用 V45"生效 (g_shockArmor 只由 TickShockArmor ① 登记, 即弹匣真少一颗),
+	// 不认挑战自身为动力护甲/眩晕雷写的 now+2 / now+6 续期值 —— 那些只是引擎的被动判定。
+	// 与动力护甲层层叠加: 有层 40% x 50% = 20%, 无层 100% x 50% = 50%。
+	if (isMarine)
+	{
+		local vidx2 = victim.entindex();
+		if ((vidx2 in g_shockArmor) && Time() < g_shockArmor[vidx2])
+		{
+			armorMul = armorMul * SHOCK_ARMOR_DMG_SCALE;
+			// V45 激活期间对电甲虫完全免疫 (电甲虫 = g_zappers 里登记的电击精英, 底材 asw_drone)
+			if (attacker != null && attacker.IsValid())
+			{
+				local zidx = -1;
+				try { zidx = attacker.entindex(); } catch (e) { zidx = -1; }
+				if (zidx >= 0 && (zidx in g_zappers)) { return 0.0; }
+			}
+		}
+	}
+
 	// 梦魇虫:
 	//  ① 它攻击: 惊醒后对玩家固定 SLEEPER_MARINE_DMG(100), 对门/其它目标 SLEEPER_ATTACK_POWER(100);
+	//     玩家伤害再乘动力护甲/V45 减伤 (armorMul), 门等非玩家目标不受影响。
 	//     未惊醒时理论上不会攻击 (每帧清仇恨), 这里兜底把伤害归零。
 	//  ② 玩家打它: 累计伤害 >= SLEEPER_WAKE_DMG(500) -> 惊醒 + 红字广播。
 	//     (累计已移到本函数末尾 return 之前, 用放大后的最终伤害累计)
@@ -8504,12 +8817,12 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 				local svcls = "";
 				try { svcls = victim.GetClassname(); } catch (e2) { svcls = ""; }
 				local hit = (svcls == "asw_marine") ? SLEEPER_MARINE_DMG : SLEEPER_ATTACK_POWER;
-				return FinishDamage(victim, attacker, hit);
+				return FinishDamage(victim, attacker, hit * armorMul);
 			}
 			// 梦魇幼虫: 命中任何目标固定 SLEEPER_MINION_DMG(30)
 			if (saidx in g_sleeperMinions)
 			{
-				return FinishDamage(victim, attacker, SLEEPER_MINION_DMG);
+				return FinishDamage(victim, attacker, SLEEPER_MINION_DMG * armorMul);
 			}
 		}
 	}
@@ -8533,60 +8846,10 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	}
 	catch (e) {}
 
-	// 动力护甲免伤 (原插件 asrd_armor.sp:283-287 同款):
-	//   寄生吸血 DMG_INFEST=1<<25 (33554432)
-	//   火焰     DMG_BURN=1<<3 (8) / DMG_PLASMA=1<<24 (16777216)
-	// 火焰 DoT 常带 DMG_DIRECT(1<<28) 走 ASW_Ignite 持续伤害路径, 引擎
-	// ApplyPassiveArmorEffects 覆盖不到, 故在 VScript 钩子里直接归零。
-	// asw_fire.cpp:1185 确认自然火/燃烧地雷=DMG_BURN, 其它火=DMG_PLASMA。
-	local isMarine = false;
-	try { isMarine = (victim.GetClassname() == "asw_marine"); } catch (e) { isMarine = false; }
-
-	// ── 动力护甲减伤判定 ──────────────────────────────────
-	// 引擎 ApplyPassiveArmorEffects 在 VScript 钩子之前先扣层 (asw_marine.cpp:1996
-	// 再 1655 调 BaseClass), 钩子里直接读 m_iLayersMissing 拿到的是击后值。
-	// 故用 TickArmor 每拍同步的击前缓存 pre (已损失层数) 判定: pre<10 有层实受 50%,
-	// pre>=10 (0 层) 实受 100%。
-	// 引擎 ConVar 已设中性 (armor_scale=1, protection=0), 减伤全由这里接管。
-	local armorEnt = null;
-	local armorMul = 1.0;
-	if (isMarine)
-	{
-		armorEnt = FindArmor(victim);
-		if (armorEnt != null)
-		{
-			local vidx = victim.entindex();
-			local pre = (vidx in g_armorMissing) ? g_armorMissing[vidx] : TryGetInt(armorEnt, "m_iLayersMissing", ARMOR_LAYERS);
-			armorMul = (pre < ARMOR_LAYERS) ? ARMOR_HIT_SCALE : 1.0;
-			// 同步缓存到击后值, 保证同帧多击/下一击判定正确 (引擎每击扣 1 层, 上限层数)
-			g_armorMissing[vidx] <- (pre < ARMOR_LAYERS) ? (pre + 1) : ARMOR_LAYERS;
-		}
-	}
-
-	// ── V45 电力护甲减伤 70% ──────────────────────────────
-	// 只对"玩家主动使用 V45"生效 (g_shockArmor 只由 TickShockArmor ① 登记, 即弹匣真少一颗),
-	// 不认挑战自身为动力护甲/眩晕雷写的 now+2 / now+6 续期值 —— 那些只是引擎的被动判定。
-	// 与动力护甲层层叠加: 有层 50% x 30% = 15%, 无层 100% x 30% = 30%。
-	if (isMarine)
-	{
-		local vidx2 = victim.entindex();
-		if ((vidx2 in g_shockArmor) && Time() < g_shockArmor[vidx2])
-		{
-			armorMul = armorMul * SHOCK_ARMOR_DMG_SCALE;
-			// V45 激活期间对电甲虫完全免疫 (电甲虫 = g_zappers 里登记的电击精英, 底材 asw_drone)
-			if (attacker != null && attacker.IsValid())
-			{
-				local zidx = -1;
-				try { zidx = attacker.entindex(); } catch (e) { zidx = -1; }
-				if (zidx >= 0 && (zidx in g_zappers)) { return 0.0; }
-			}
-		}
-	}
-
-	// 动力护甲免伤 (火焰/寄生吸血/毒气手雷): 只要穿着护甲就免疫, 与层数无关
-	//   寄生吸血 DMG_INFEST  =1<<25 (33554432)
+	// 动力护甲免伤 (火焰/毒气手雷): 只要穿着护甲就免疫, 与层数无关
 	//   火焰     DMG_BURN    =1<<3  (8) / DMG_PLASMA=1<<24 (16777216)
 	//   毒气手雷 DMG_NERVEGAS=1<<16 (65536)
+	// 寄生吸血 (DMG_INFEST) 已恢复为正常伤害。
 	// 火焰 DoT 常带 DMG_DIRECT(1<<28) 走 ASW_Ignite 持续伤害路径, 引擎
 	// ApplyPassiveArmorEffects 覆盖不到, 故在 VScript 钩子里直接归零。
 	// asw_fire.cpp:1185 确认自然火/燃烧地雷=DMG_BURN, 其它火=DMG_PLASMA。
@@ -8596,7 +8859,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	// 的免伤列表同时含 asw_gas_grenade_projectile)。
 	if (armorEnt != null)
 	{
-		local immune = (damageType & (33554432 | 8 | 16777216 | 65536)) != 0;
+		local immune = (damageType & (8 | 16777216 | 65536)) != 0;
 		if (!immune)
 		{
 			try
@@ -8611,10 +8874,10 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		// L3a 重型护甲: 免疫收割者的崽 (asw_parasite_defanged) 的酸液接触伤害。
 		// 它的接触伤害是 DMG_ACID = 1<<20 = 1048576 (shareddefs.h:365;
 		// asw_parasite.cpp:1014 CalcDamageInfo 设的), 基准 asw_parasite_defanged_damage
-		// (脚本已设为 30) x 难度系数, 一口 30~78 (brutal 3 人局 72)。
+		// 已恢复原版基础值 15, 再乘引擎难度系数。
 		// 它不是近战 -> 引擎的被动电甲 (只认 DMG_SLASH|DMG_CLUB, asw_marine.cpp:1559)
 		// 那套 25% 减伤 + 反伤 20 完全不吃, 脚本的"3 次半伤"也挡不住高难度的一口,
-		// 所以这里对穿 L3a 的队员直接归零 (与火焰/寄生/毒气/小爆虫同一套免伤规则)。
+		// 所以这里对穿 L3a 的队员直接归零 (与火焰/毒气/小爆虫同一套免伤规则)。
 		if (!immune && (damageType & 1048576) != 0)
 		{
 			try
@@ -8785,7 +9048,7 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 	// 暗影蚁狮: 伤害数值由引擎原生 ConVar 给出 (EnsureAntlionConvars 下发)
 	//   冲撞 = ANTGUARD_CHARGE_DMG(80, 原版 20) / 近战 = ANTGUARD_MELEE_DMG(30, 原版 10)
 	// 引擎里冲撞与近战都打 DMG_CLUB(128), 钩子内无法区分, 所以这里不改写数值, 只把
-	// 护甲层/V45 减伤乘上去 (写死一个数会把 80 和 30 抹平成同一个值)。
+	// 引擎难度放大后的伤害封顶到 ANTGUARD_MAX_DMG(60), 再乘护甲层/V45 减伤。
 	if (attacker != null && attacker.IsValid())
 	{
 		try
@@ -8794,7 +9057,8 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 			{
 				if (((damageType & 4) != 0) || ((damageType & 128) != 0))
 				{
-					return FinishDamage(victim, attacker, damage * armorMul);
+					local dmg = (damage > ANTGUARD_MAX_DMG) ? ANTGUARD_MAX_DMG : damage;
+					return FinishDamage(victim, attacker, dmg * armorMul);
 				}
 			}
 		}
@@ -8929,18 +9193,6 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 				damage = damage * MINE_FIRE_MULT;
 		}
 		catch (e) {}
-	}
-
-	// 22A3-1 突击步枪下挂榴弹 (asw_rifle_grenade): convar 已把炮弹 m_flDamage 提到 2000,
-	// 但引擎 RadiusDamage 会按距离衰减, 这里把每个命中目标的伤害钳到 2000 (同能量球处理)。
-	// "抛射物类名 + 创建武器类名" 双判定: 炮塔榴弹也用 asw_rifle_grenade, 但它的
-	// m_hCreatorWeapon 是哨戒炮塔, 不会被误改。
-	if (inflictor != null && inflictor.IsValid() && inflictor.GetClassname() == "asw_rifle_grenade")
-	{
-		if (weapon != null && weapon.IsValid() && weapon.GetClassname() == "asw_weapon_rifle")
-		{
-			damage = RIFLE_GRENADE_DMG;
-		}
 	}
 
 	// 守望者下挂能量球 (prop_combine_ball, 见 asw_weapon_ar2_shared.cpp) 单发 10000
