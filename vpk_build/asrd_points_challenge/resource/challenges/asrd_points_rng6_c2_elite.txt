@@ -18,13 +18,20 @@
 		"rd_spawning_start_at_randomized_intervals"		"1"
 		"rd_biomass_ignite_from_explosions"		"1"
 
-		"rd_prespawn_scale"		"0"
-		"rm_prespawn_num_shieldbugs"	"0"
-		"rm_prespawn_num_rangers"	"0"
-		"rm_prespawn_num_mortars"	"0"
+		// ── RNG6 原版口径: 引擎层开局预刷 (PrespawnAliens) ──
+		// 原版工坊包 weapons_balancing_rng6.txt 的同款配置: 引擎在
+		// Director::OnMissionStarted() 里读 rd_prespawn_scale, 按 rm_prespawn_num_*
+		// 在随机 nav 节点 (离出生点 >1000) 撒一批休眠虫 (AOT_SpreadThenHibernate)。
+		// 未列出的类用引擎默认: drones=15 boomers=3 mortars=2 rangers=5。
+		// 这层与我们的脚本刷怪 (精英波 / RNG6 小潮 / Rng6ScatterAll) 互不干扰,
+		// 引擎预刷先执行, 脚本散布后执行。
+		"rd_prespawn_scale"		"1"
 		"rm_prespawn_num_biomass"	"0"
-		"rm_prespawn_num_boomers"	"0"
-		"rm_prespawn_num_uber_drones"	"0"
+		"rm_prespawn_num_shieldbugs"	"2"
+		"rm_prespawn_num_harvesters"	"1"
+		"rm_prespawn_num_shamans"	"3"
+		"rm_prespawn_num_uber_drones"	"1"
+		"rm_prespawn_num_parasites"	"4"
 		"asw_horde_override"		"1"
 		// 刷怪距离与 ASBI 一致 (引擎默认 800~1500; 之前是 1200~2000 为精英波留视野外距离)
 		"asw_horde_min_distance"	"800"

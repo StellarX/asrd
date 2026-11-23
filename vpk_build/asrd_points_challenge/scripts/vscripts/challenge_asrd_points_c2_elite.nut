@@ -172,10 +172,11 @@ BUZZER_POISON_SECS       <- 1.0;     // asw_buzzer_poison_duration (原版默认
 KNOCK_CHANCE          <- 0.45;    // 命中玩家时的撞倒概率 (0 = 关闭该机制)
 KNOCK_COOLDOWN        <- 4.0;     // 同一玩家两次被撞倒的最小间隔 (秒), 防止被围殴永久倒地
 STALKER_HP            <- 250;     // 潜猎虫血量 (其余属性同普通爪虫)
-// 潜猎虫隐身: 0 = 完全不可见 (kRenderNone=10, 连阴影都没有, 最贴近"完全隐身"),
-// 1~60 = 半透明轮廓 (kRenderTransAlpha=4, 隐约能看出形体), 推荐 20 左右
+// 潜猎虫隐身与暗影蚁狮完全一致: 隐身 = kRenderNone(10) + alpha 0 (完全不可见);
+// 显形 = kRenderTransAlpha(4) + ANTGUARD_REVEAL_ALPHA (半透明暗影);
+// 触发 = 打中玩家 或 自己受到伤害 -> 显形 SHADOW_REVEAL_SECS (1 秒), 到点立刻恢复隐身。
+// STALKER_ALPHA: 0 = 完全不可见; 1~60 = 改用 kRenderTransAlpha(4) + 该 alpha 的朦胧轮廓
 STALKER_ALPHA         <- 0;
-STALKER_REVEAL_SECS   <- 2.0;     // 被打中后显形时长 (秒), 超时重新隐身
 TRACKER_HP            <- 250;     // 追踪虫血量
 TRACKER_SPEED_MULT    <- 1.7;     // 追踪虫移速倍率 (C1 家族/C2 定制; x1.4 基准 = 实际 2.38)
 TRACKER_DMG_MULT      <- 2.0;     // 追踪虫攻击力倍数 (近战伤害, 走 OnTakeDamage_Alive_Any 钩子)
@@ -280,27 +281,22 @@ SLEEPER_SENTRY_Z_TOL     <- 120.0;  // 高度差超过该值视为不同楼层, 
 //       会盖掉黑色; 若想保留纯黑外观, 把下面开关改回 false (只靠 0 速原地静止)。
 SLEEPER_HARD_FREEZE    <- true;
 
-// ── 梦魇虫 BGM (惊醒后循环播放: 一首播完 -> 静默 2 秒 -> 随机换下一首) ──
-// 全部用游戏自带音乐, 不需要任何额外音频文件:
-//   这 5 条 soundscript 定义在 scripts/level_sounds_rd_music.txt, 该文件已挂在
-//   game_sounds_manifest.txt:40, 游戏启动就注册好; mp3 本体在
-//   reactivedrop/sound/music/ 里, 每个玩家本地都有 -> 联机不用下发音频。
-// 发声走 worldspawn 的 EmitSoundTable + StopSound, 不新建任何实体:
-//   这几条 soundscript 本身是 CHAN_STATIC + SNDLVL_NONE (静态、不衰减、全图可闻),
-//   用 ambient_generic 反而踩坑 —— 带 NOT_LOOPING(32) 时 m_fActive 恒为 false,
-//   "StopSound" 输入判 m_fActive 直接空转, 停不掉 (只能 Kill, 而 Kill 不保证停声)。
-//   直接对实体调 StopSound(名字) 是发 SND_STOP, 按名字精确匹配, 没有这个问题。
+// ── 精英 BGM (有音源时循环播放: 一首播完 -> 静默 2 秒 -> 换下一首) ──
+// 只用两首"实测能被本引擎播放"的游戏自带音乐, 不需要任何额外音频文件 (联机也不用下发):
+//   music/hl1_song10.mp3 (104.5 秒) / music/hl1_song17.mp3 (124.0 秒)
+// 发声通道与官方地图音乐完全一致: 生成 ambient_generic 实体
+//   (Spawn 时引擎自己 PrecacheScriptSound; 之后 UTIL_EmitAmbientSound 发声),
+// 不依赖脚本侧 EmitSoundTable / jukebox / preload_file。
+// 停止必须先发 StopSound 输入: 循环静态音是独立通道, 只 Kill 实体不会静音。
 SLEEPER_BGM_ENABLED  <- true;   // 总开关
 SLEEPER_BGM_GAP      <- 2.0;    // 两首之间的静默间隔 (秒)
 SLEEPER_BGM_VOLUME   <- 1.0;    // 音量倍率 0.0~1.0 (1.0 = 原音量, 嫌吵就调 0.6 左右)
 SLEEPER_BGM_DELAY    <- 0.0;    // 0 = 惊醒(攻击行为触发)当帧立刻起播, 不等发怒动作
+SLEEPER_BGM_GRACE    <- 10.0;   // 音源全部消失后再播这么久才停 (避免虫子秒死 -> 音乐刚起就停)
 SLEEPER_BGM_SONGS <- [
-	// soundscript 名 / 时长(秒, 按 mp3 帧数实算) / 对应文件
-	{ name = "tilarus.YanaurusBattleMusic",     dur = 78.0  },   // vlvx_song11
-	{ name = "tilarus.AreaBattleMusic01",       dur = 146.5 },   // parking_battle
-	{ name = "Reduction04.Trainbattle",         dur = 104.6 },   // hl1_song10
-	{ name = "tilarus.CatwalksBattleMusic",     dur = 73.1  },   // hl2_song12_long
-	{ name = "Paranoia.HighTensionBattleMusic", dur = 103.5 }    // hl2_song20_submix0
+	// name = 游戏自带音频路径 (客户端本地都有); dur = 时长(秒)
+	{ name = "music/hl1_song10.mp3", dur = 104.5 },
+	{ name = "music/hl1_song17.mp3", dur = 124.0 }
 ];
 
 // 精英种类索引 (每波同一种, 波次随机不重复):
@@ -898,7 +894,6 @@ g_beaconTarget <- {};       // 信标投掷物 entindex -> 目标点 (同步已�
 g_knockCd      <- {};       // 玩家陆战队 entindex -> 下次允许被撞倒的时刻 (防围殴锁死)
 g_brawlersAt   <- 0.0;      // 武斗虫 / 重甲虫实体表清理节流
 g_stalkers     <- {};       // 潜猎虫 entindex -> { ent = 实体句柄, revealAt = 显形截止时刻 }
-g_stalkersAt   <- 0.0;      // 潜猎虫隐身穿插检查节流
 g_tintWpn      <- {};       // 需每拍重涂染色的实体 entindex -> {r,g,b} (增强武器)
 g_sentryEnh    <- {};       // 哨戒塔底座 entindex -> true (弹药已 x4 增强)
 g_sentryFire   <- {};       // 哨戒塔炮口 entindex -> 上次压缩后的 m_fNextFireTime (射速 x2 用)
@@ -931,10 +926,13 @@ g_sleeperMinions <- {};     // 梦魇幼虫 entindex -> ent (召唤出的小虫,
 g_sleeperAt    <- 0.0;      // 下次刷新时刻 (独立计时, 与精英波无关)
 g_bgmOn        <- false;    // BGM 轨道是否在跑 (场上有活着的梦魇虫)
 g_bgmCleaned   <- false;    // 本局是否已做过"跨局 BGM 清场" (脚本重建后自动为 false)
-g_bgmSong      <- "";       // 当前曲子的 soundscript 名 (空串 = 正处于两首之间的间隔)
+g_bgmSong      <- "";       // 当前曲子的音频路径 (空串 = 正处于两首之间的间隔)
+g_bgmAmb       <- null;     // 当前发声的 ambient_generic 实体 (换曲/停止时 StopSound + Kill)
 g_bgmEndAt     <- 0.0;      // 当前这首该切掉的时刻
 g_bgmPlayAt    <- 0.0;      // 该起播的时刻
 g_bgmLastIdx   <- -1;       // 上一首索引 (随机时避免连续重复同一首)
+g_bgmHasSrc    <- false;    // 上一帧是否存在 BGM 音源 (用于判定“音源刚出现”的拐点)
+g_bgmNoSrcAt   <- 0.0;      // 音源全部消失的时刻 (0 = 当前有音源)
 g_balls        <- {};       // 能量球 prop_combine_ball entindex -> 上一拍位置 (爆炸时给门补足伤害)
 g_rockets      <- {};       // 黏弹火箭 asw_rocket entindex -> 上一拍位置
 g_railClip     <- {};       // 导轨步枪 entindex -> 上一拍弹匣数 (检测开火)
@@ -1129,6 +1127,7 @@ function CleanupOnMissionEnd()
 	g_vipFxAt = {};
 	g_vipFxName = "";
 	g_bgmCleaned = false;   // 同图重试时, 下一局首帧再清一次音轨
+	g_bgmHasSrc = false;
 	g_armorHinted = {};
 	g_regenAccum  = {};
 	g_armorMissing = {};
@@ -1221,7 +1220,9 @@ HINTS <- [
 	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
 	["梦魇虫和潜猎虫具备隐身能力，携带夜视镜以应对", "Nightmare aliens and stalkers can turn invisible; carry night vision to counter them"],
 	["被泰坦自爆虫踹一脚会变得不幸！", "Getting kicked by a Titan Boomer will ruin your day!"],
-	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"]
+	["完整挑战指南：https://juejin.cn/spost/7707116602840924223", "Full challenge guide: https://juejin.cn/spost/7707116602840924223"],
+	// 第三项是权重 (默认 1): 这条要 2 倍出现概率
+	["挑战指南：http://47.108.217.196/idea/1185", "Challenge guide: http://47.108.217.196/idea/1185", 2]
 ];
 
 function TickHints(now)
@@ -1236,7 +1237,24 @@ function TickHints(now)
 		return;
 	}
 	g_hintNext = now + HINT_INTERVAL;
-	local idx = RandomInt(0, HINTS.len() - 1);
+	// 按权重抽: 数组第三项是权重, 没写的默认 1 (当前"挑战指南"链接权重 2)
+	local total = 0;
+	foreach (h in HINTS)
+	{
+		total += (h.len() > 2) ? h[2] : 1;
+	}
+	local pick = RandomInt(0, total - 1);
+	local idx = 0;
+	local acc = 0;
+	for (local i = 0; i < HINTS.len(); i++)
+	{
+		acc += (HINTS[i].len() > 2) ? HINTS[i][2] : 1;
+		if (pick < acc)
+		{
+			idx = i;
+			break;
+		}
+	}
 	if (idx == g_hintLastIdx)
 	{
 		idx = (idx + 1) % HINTS.len();      // 与上一条相同则顺移一位
@@ -2798,15 +2816,26 @@ function TickSleeperSpawn(now)
 // ============================================================
 //  梦魇虫 BGM
 // ============================================================
-// 发声源用 worldspawn: 这几首 soundscript 都是 CHAN_STATIC + SNDLVL_NONE,
-// 静态音本来就不衰减也不跟随实体, 用哪个实体发都一样; 用 worldspawn 就不用
-// 自己造实体, 也绕开了 ambient_generic "带 NOT_LOOPING 时 m_fActive 恒 false,
-// 导致 StopSound 输入失效" 那个坑 —— 这里直接调实体方法 StopSound(名字)。
+// 发声位置用 worldspawn: ambient_generic 设了 spawnflags=1 (全图可闻), 位置本身不影响听感。
 function SleeperBgmSpeaker()
 {
 	local ws = null;
 	try { ws = Entities.FindByClassname(null, "worldspawn"); } catch (e) { ws = null; }
 	return ws;
+}
+
+// 停止当前 ambient_generic。
+// 只 Kill 实体不足以停声 (循环静态音是独立通道), 必须先发 StopSound 输入
+// (InputStopSound -> ToggleSound -> SendSound(SND_STOP)), 再延迟 Kill 掉实体。
+function SleeperBgmKillAmb()
+{
+	local amb = g_bgmAmb;
+	if (amb != null && amb.IsValid())
+	{
+		try { EntFireByHandle(amb, "StopSound", "", 0, null, null); } catch (e) {}
+		try { EntFireByHandle(amb, "Kill", "", 0.2, null, null); } catch (e2) {}
+	}
+	g_bgmAmb = null;
 }
 
 function SleeperBgmStopSong()
@@ -2815,32 +2844,31 @@ function SleeperBgmStopSong()
 	{
 		return;
 	}
-	local ws = SleeperBgmSpeaker();
-	if (ws != null)
-	{
-		// 必须按"正在播的那个名字"停: 服务端下发的静态音是按 soundscript 名匹配的
-		try { ws.StopSound(g_bgmSong); } catch (e) {}
-	}
+	printl("[BGM] 停曲 " + g_bgmSong);
+	SleeperBgmKillAmb();
 	g_bgmSong = "";
 }
 
-// 跨局清场: 按名字把整个曲库逐个 StopSound, 不依赖 g_bgmSong。
-// 脚本作用域重建后 g_bgmSong 会变回 "", 只停"当前记录的那首"会漏掉上一局的孤儿静态音;
-// CHAN_STATIC 的音乐长达 73~146 秒, 足以一路响到下一局。
+// 跨局/收尾清场: 先停当前句柄, 再按名字清掉可能残留的孤儿实体
+// (脚本作用域重建后 g_bgmAmb 会变回 null, 只清句柄会漏掉上一局留下的 ambient_generic)。
 function SleeperBgmStopAllSongs()
 {
-	local ws = SleeperBgmSpeaker();
-	if (ws != null)
+	if (g_bgmSong != "")
 	{
-		foreach (i, song in SLEEPER_BGM_SONGS)
-		{
-			try { ws.StopSound(song.name); } catch (e) {}
-		}
+		printl("[BGM] 全停 " + g_bgmSong);
+	}
+	SleeperBgmKillAmb();
+	local e = null;
+	while ((e = Entities.FindByName(e, "asrd_bgm_amb")) != null)
+	{
+		try { EntFireByHandle(e, "StopSound", "", 0, null, null); } catch (e2) {}
+		try { EntFireByHandle(e, "Kill", "", 0.2, null, null); } catch (e3) {}
 	}
 	g_bgmSong = "";
 	g_bgmOn = false;
 	g_bgmPlayAt = 0.0;
 	g_bgmEndAt = 0.0;
+	g_bgmNoSrcAt = 0.0;
 }
 
 function SleeperBgmStopAll()
@@ -2876,16 +2904,40 @@ function SleeperBgmPlayNext(now)
 	}
 	local song = SLEEPER_BGM_SONGS[i].name;
 	local dur  = SLEEPER_BGM_SONGS[i].dur;
-	local ws = SleeperBgmSpeaker();
-	if (ws == null)
+	// ambient_generic: 与官方地图音乐同一条通道。
+	// health = 音量 (0~10, 10 = 满), radius = 0 (无衰减), spawnflags = 1 (全图可闻 + 默认循环)。
+	SleeperBgmKillAmb();
+	local amb = null;
+	local bgmErr = null;
+	try
 	{
-		g_bgmPlayAt = now + 5.0;   // 拿不到世界实体就退避 5 秒再试, 别每帧刷
+		amb = Entities.CreateByClassname("ambient_generic");
+		if (amb != null)
+		{
+			local ws = SleeperBgmSpeaker();
+			if (ws != null) { amb.SetOrigin(ws.GetOrigin()); }
+			amb.__KeyValueFromString("message", song);
+			amb.__KeyValueFromInt("health", 10);
+			amb.__KeyValueFromFloat("radius", 0.0);
+			amb.__KeyValueFromInt("spawnflags", 1);
+			amb.__KeyValueFromInt("pitch", 100);
+			amb.__KeyValueFromInt("pitchstart", 100);
+			amb.__KeyValueFromInt("pitchrun", 100);
+			amb.SetName("asrd_bgm_amb");
+			amb.Spawn();
+			amb.Activate();
+		}
+	}
+	catch (err) { bgmErr = err; }
+	if (bgmErr != null || amb == null)
+	{
+		// 起播失败不要标记"在播": 否则整首歌时长内都不会再尝试。
+		ErrOnce("bgmamb", "BGM ambient_generic 生成失败(" + song + "): " + bgmErr);
+		g_bgmPlayAt = now + 1.0;
 		return;
 	}
-	// 兜底: soundscript 已随 game_sounds_manifest.txt:40 加载, 这行只是保险
-	try { ws.PrecacheSoundScript(song); } catch (err) {}
-	// soundlevel 0 = SNDLVL_NONE (不衰减, 全图可闻); channel 走 soundscript 里的 CHAN_STATIC
-	try { ws.EmitSoundTable(song, { soundlevel = 0, volume = SLEEPER_BGM_VOLUME }); } catch (err) {}
+	g_bgmAmb = amb;
+	printl("[BGM] 起播 idx=" + i + " " + song);
 	g_bgmSong = song;
 	g_bgmLastIdx = i;
 	g_bgmEndAt = now + dur;
@@ -2931,8 +2983,12 @@ function TickSleeperBgm(now)
 	{
 		if (now >= g_bgmEndAt)
 		{
+			// 先 StopMusic, 等 SLEEPER_BGM_GAP(2 秒) 再起下一首。
+			// jukebox 内部换曲是 StopTrack(淡出 fadeInTime) + 1 秒后起播; 若 FadeInTime >= 1 秒,
+			// 旧音的销毁时刻会和新音起播撞在同一帧, 把新音一起停掉 (实测周期性丢歌)。
+			// 这里改成外部停 + 足够长的间隔, 保证新音起播时旧 patch 早已销毁。
 			SleeperBgmStopSong();
-			g_bgmPlayAt = now + SLEEPER_BGM_GAP;   // 静默 2 秒再换下一首
+			g_bgmPlayAt = now + SLEEPER_BGM_GAP;
 		}
 		return;
 	}
@@ -2942,10 +2998,10 @@ function TickSleeperBgm(now)
 	}
 }
 
-// 共享 BGM 音源: "已惊醒且存活的梦魇虫" 与 "场上有存活的暗影蚁狮" 任一成立就继续播。
-// 两类怪共用同一条 g_bgmOn 轨道, 谁最后死谁负责停, 不会中途断歌, 也不会叠两首。
+// 共享 BGM 音源: "已惊醒且存活的梦魇虫" / "场上有存活的暗影蚁狮" / "场上有存活的潜猎虫" 任一成立就继续播。
+// 三类怪共用同一条 g_bgmOn 轨道, 谁最后死谁负责停, 不会中途断歌, 也不会叠两首。
 // 场上是否「仅剩 VIP」: 至少 1 名存活 VIP, 且没有任何存活的保镖 (与 TickVipBurst 同口径)。
-// 作为共享 BGM 的第三个音源; 与梦魇虫 / 暗影蚁狮共用同一条轨道, 不会叠歌。
+// 作为共享 BGM 的第四个音源; 与梦魇虫 / 暗影蚁狮 / 潜猎虫共用同一条轨道, 不会叠歌。
 function VipAloneNow()
 {
 	if (g_escortDone || g_escorts.len() == 0) { return false; }
@@ -2973,6 +3029,12 @@ function BgmHasSource()
 	foreach (idx, a in g_antlions)
 	{
 		if (a != null && a.IsValid() && a.GetHealth() > 0) { return true; }
+	}
+	foreach (sidx, srec in g_stalkers)
+	{
+		if (!("ent" in srec)) { continue; }
+		local s = srec.ent;
+		if (s != null && s.IsValid() && s.GetHealth() > 0) { return true; }
 	}
 	foreach (bidx, brec in g_sleepers)
 	{
@@ -3002,13 +3064,36 @@ function TickSharedBgm(now)
 		}
 		return;
 	}
+	// 任意音源在场 (存活的暗影蚁狮 / 存活的潜猎虫 / 已惊醒的梦魇虫 / 保镖全灭只剩 VIP) 都算"应该有 BGM"。
+	// 旧实现只在 !g_bgmOn 时认 VipAloneNow(), 暗影蚁狮仅靠刷新那一帧调一次 StartSleeperBgm;
+	// 那一次被退避 / "已经在播" 挡掉后, 之后场上还有多少暗影蚁狮都不会再起播。
+	local src = BgmHasSource();
+	// 记录"音源全部消失"的起始时刻: 音乐要再撑 SLEEPER_BGM_GRACE 秒才停。
+	// 否则潜猎虫这类 250 血的虫一旦在音乐刚起的同一两秒内被打死, 就会"起了个音就停", 听感上等于没播。
+	if (src)
+	{
+		g_bgmNoSrcAt = 0.0;
+	}
+	else if (g_bgmNoSrcAt <= 0.0)
+	{
+		g_bgmNoSrcAt = now;
+	}
+	// 音源刚出现 (拐点): 清掉上一轮留下的退避时刻, 保证当场起播, 不空等曲间间隙 / 重试退避
+	if (src && !g_bgmHasSrc && g_bgmSong == "")
+	{
+		g_bgmPlayAt = 0.0;
+		StartSleeperBgm(now);
+	}
+	g_bgmHasSrc = src;
 	if (!g_bgmOn)
 	{
-		// 场上仅剩 VIP (保镖全灭): 随机起播同一套战斗 BGM
-		if (VipAloneNow()) { StartSleeperBgm(now); }
+		if (src) { StartSleeperBgm(now); }
 		return;
 	}
-	if (!BgmHasSource()) { SleeperBgmStopAll(); }
+	if (!src && g_bgmNoSrcAt > 0.0 && (now - g_bgmNoSrcAt) >= SLEEPER_BGM_GRACE)
+	{
+		SleeperBgmStopAll();
+	}
 }
 
 // ============================================================
@@ -4062,19 +4147,23 @@ function TickPotatoAmmo(now)
 				{
 					continue;
 				}
-				if (cls in PO_AMMO_COUNT && cls != "asw_weapon_minigun")
+				if (cls in PO_AMMO_COUNT)
 				{
+					// 加特林: m_iClip1 是半单位且是 8bit 网络属性 (SendPropIntWithMinusOneFlag, 上限 254),
+					// 必须用 PO_AMMO_COUNT 的 250 (视觉 500 发), 不能再 x2 -> 会溢出到客户端,
+					// 表现为客户端弹匣数错乱、有开火预告却没真正出弹。
 					maxClip1 = PO_AMMO_COUNT[cls];
 				}
 				else
 				{
 					try { maxClip1 = w.GetMaxAmmo1(); } catch (eCap) { maxClip1 = 0; }
-					if (cls == "asw_weapon_minigun")
-					{
-						// 加特林 Clip1/SetClip1 用半单位机制 (asw_weapon_minigun.cpp:629-660), 视觉 = 内部 x2
-						maxClip1 = maxClip1 * 2;
-					}
 				}
+			}
+			// m_iClip1 是 SendPropIntWithMinusOneFlag(8): 可表示 -1..254。超过 254 会溢出,
+			// 客户端拿到的弹匣数与服务器不一致 (表现: 有开火动作/声音却没子弹)。
+			if (maxClip1 > 254)
+			{
+				maxClip1 = 254;
 			}
 			if (!okClip1 || maxClip1 < 1)
 			{
@@ -4113,6 +4202,39 @@ function TickPotatoAmmo(now)
 				if (w.Clip1() < maxClip1)
 				{
 					w.SetClip1(maxClip1);
+				}
+				// 防"卡壳": 引擎 PrimaryAttack 里
+				//   fireRate = m_flFireRate / MAX(spin, threshold)          (asw_weapon_minigun.cpp:213)
+				// 转速掉到 0.01 附近时这值会被放大到好几秒; 而 ItemPostFrame 只有在
+				//   m_flNextPrimaryAttack <= curtime                        (asw_weapon_shared.cpp:447)
+				// 时才会再调 PrimaryAttack, 一次跳进未来就会长时间"有声音没子弹"(弹匣还是满的)。
+				// 这里按住开火时把转速钉回 1.0, 并把异常遥远的攻击时刻拉回当前。
+				local cmd = null;
+				try { cmd = m.GetCommander(); } catch (eCmd) { cmd = null; }
+				local holding = false;
+				if (cmd != null && cmd.IsValid())
+				{
+					try { holding = (NetProps.GetPropInt(cmd, "m_nButtons") & 1) != 0; } catch (eBtn) { holding = false; }
+				}
+				if (holding)
+				{
+					local reloading = false;
+					try { reloading = NetProps.GetPropInt(w, "m_bInReload") != 0; } catch (eRel) { reloading = false; }
+					if (!reloading)
+					{
+						local spin = 0.0;
+						try { spin = NetProps.GetPropFloat(w, "m_flSpinRate"); } catch (eSp) { spin = 0.0; }
+						if (spin < 0.99)
+						{
+							try { NetProps.SetPropFloat(w, "m_flSpinRate", 1.0); } catch (eSp2) {}
+						}
+						local nxt = 0.0;
+						try { nxt = NetProps.GetPropFloat(w, "m_flNextPrimaryAttack"); } catch (eNp) { nxt = 0.0; }
+						if (nxt > now + 0.35)
+						{
+							try { NetProps.SetPropFloat(w, "m_flNextPrimaryAttack", now); } catch (eNp2) {}
+						}
+					}
 				}
 				continue;
 			}
@@ -6572,13 +6694,15 @@ function MutateElite(a, t)
 	}
 	else if (t == 6)
 	{
-		// 潜猎虫: 普通爪虫底材 + STALKER_HP + 完全隐身 (受击显形 2 秒), 追杀 VIP
+		// 潜猎虫: 普通爪虫底材 + STALKER_HP + 完全隐身 (打中玩家/受击显形 1 秒, 与暗影蚁狮一致), 追杀 VIP
 		a.SetMaxHealth(STALKER_HP);
 		a.SetHealth(STALKER_HP);
 		local sidx = a.entindex();
 		g_stalkers[sidx] <- { ent = a, revealAt = 0.0 };
 		g_vipHunters[sidx] <- true;
 		SetStalkerHidden(a, true);
+		// 刷新即随机起播共享 BGM (曲目与梦魇虫 / 暗影蚁狮一致; 已在播则不打断当前这首)
+		StartSleeperBgm(Time());
 	}
 	else if (t == 7)
 	{
@@ -7660,6 +7784,7 @@ function NightVisionOn()
 function RefreshInvisRender()
 {
 	local t = Time();
+	local nv = NightVisionOn();
 	foreach (idx, rec in g_sleepers)
 	{
 		local a = rec.ent;
@@ -7675,8 +7800,9 @@ function RefreshInvisRender()
 		{
 			continue;
 		}
-		// revealAt > now = 正处在"受击显形"窗口内
-		SetStalkerHidden(a, !(rec.revealAt > 0.0 && t < rec.revealAt));
+		// 夜视开启 或 revealAt > now (正处在"打中玩家/受击显形"窗口内) -> 半透明暗影显形
+		local show = nv || (rec.revealAt > 0.0 && t < rec.revealAt);
+		SetStalkerHidden(a, !show, show);
 	}
 }
 
@@ -8134,9 +8260,10 @@ function TickBeaconDeploy(now)
 // 潜猎虫隐身: m_nRenderMode 是 SendProp (baseentity.cpp:617), 可直接写。
 //   STALKER_ALPHA == 0 -> kRenderNone(10) 完全不渲染 (连阴影都没有)
 //   STALKER_ALPHA >  0 -> kRenderTransAlpha(4) + 半透明, 隐约可见轮廓
-// 显形由伤害钩子调 SetStalkerHidden(a, false) 触发, TickStalkers 到点后重新隐身。
-// 暗影蚁狮隐身: kRenderNone(10) 完全不可见; 打中玩家或被玩家打中时切回显形, 到点再隐藏。
-// 不复用 SetStalkerHidden —— 后者在夜视镜开启时会强制显形, 而暗影蚁狮要求"只有打中玩家/受到伤害才显形"。
+// 显形规则与暗影蚁狮完全一致: 打中玩家 或 自己受到伤害 -> 显形 SHADOW_REVEAL_SECS 秒,
+// TickStalkers 每帧检查, 到点立刻恢复隐身; 夜视镜开启期间强制显形。
+// semi = true 时用 ANTGUARD_REVEAL_ALPHA 的半透明暗影外观 (潜猎虫显形用);
+// 梦魇虫复用本函数做隐身循环, 走 semi = false 的不透明外观, 互不影响。
 // 暗影蚁狮渲染: 隐身 = kRenderNone(10) + alpha 0; 显形 = 半透明暗影。
 // 为什么不用染色: npc_antlionguard 的材质 (materials/models/antlion_guard/antlionguard.vmt)
 // 是 RDCharacter 着色器且**没有 $color2**, 引擎的 m_clrRender 根本不参与着色 ->
@@ -8179,7 +8306,7 @@ function TickShadowAntlion(now)
 	}
 }
 
-function SetStalkerHidden(a, hidden)
+function SetStalkerHidden(a, hidden, semi = false)
 {
 	if (a == null || !a.IsValid())
 	{
@@ -8205,6 +8332,12 @@ function SetStalkerHidden(a, hidden)
 			alpha = (STALKER_ALPHA < 1) ? 1 : ((STALKER_ALPHA > 255) ? 255 : STALKER_ALPHA);
 		}
 	}
+	else if (semi)
+	{
+		// 与暗影蚁狮完全一致: 显形 = kRenderTransAlpha(4) + ANTGUARD_REVEAL_ALPHA (半透明暗影)
+		mode = 4;
+		alpha = ANTGUARD_REVEAL_ALPHA;
+	}
 	try { NetProps.SetPropInt(a, "m_nRenderMode", mode); }
 	catch (e)
 	{
@@ -8223,11 +8356,7 @@ function TickStalkers(now)
 	{
 		return;
 	}
-	if (now < g_stalkersAt)
-	{
-		return;
-	}
-	g_stalkersAt = now + 0.2;
+	local nv = NightVisionOn();   // 夜视镜开启: 隐身一律失效, 全部按半透明暗影显形
 	local del = [];
 	foreach (idx, rec in g_stalkers)
 	{
@@ -8237,12 +8366,17 @@ function TickStalkers(now)
 			del.append(idx);
 			continue;
 		}
-		// 显形时间到 -> 重新隐身
-		if (rec.revealAt > 0.0 && now >= rec.revealAt)
+		// 与 TickShadowAntlion 同款: 夜视开启 或 仍在"打中玩家/受到伤害"的显形窗口内 -> 每帧补写显形
+		if (nv || (rec.revealAt > 0.0 && now < rec.revealAt))
+		{
+			SetStalkerHidden(a, false, true);
+			continue;
+		}
+		if (rec.revealAt > 0.0)
 		{
 			rec.revealAt = 0.0;
-			SetStalkerHidden(a, true);
 		}
+		SetStalkerHidden(a, true);
 	}
 	foreach (idx in del)
 	{
@@ -9022,18 +9156,44 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		}
 	}
 
-	// 潜猎虫被打中 -> 立刻显形 STALKER_REVEAL_SECS 秒, TickStalkers 到点后重新隐身。
+	// 潜猎虫显形规则与暗影蚁狮完全一致 (共用 SHADOW_REVEAL_SECS 窗口 + 半透明暗影外观):
+	//   1) 它自己受到伤害 -> 显形
+	//   2) 它打到玩家       -> 显形
 	// 放在最前面: 即使这一击最终被护甲/免疫归零, 挨打就该露个脸 (否则打不着也看不见)
 	try
 	{
 		local svidx = victim.entindex();
 		if (svidx in g_stalkers)
 		{
-			SetStalkerHidden(victim, false);
-			g_stalkers[svidx].revealAt = Time() + STALKER_REVEAL_SECS;
+			SetStalkerHidden(victim, false, true);
+			g_stalkers[svidx].revealAt = Time() + SHADOW_REVEAL_SECS;
 		}
 	}
 	catch (e) {}
+	// 潜猎虫打中玩家: 同样显形 (与上面"受到伤害"共用同一个 1 秒窗口)
+	try
+	{
+		local smcls = "";
+		try { smcls = victim.GetClassname(); } catch (eMS0) { smcls = ""; }
+		if (smcls == "asw_marine" || smcls == "player")
+		{
+			local sei = -1;
+			try
+			{
+				if (attacker != null && attacker.IsValid())
+				{
+					sei = attacker.entindex();
+				}
+			}
+			catch (eMS1) { sei = -1; }
+			if (sei >= 0 && (sei in g_stalkers))
+			{
+				SetStalkerHidden(attacker, false, true);
+				g_stalkers[sei].revealAt = Time() + SHADOW_REVEAL_SECS;
+			}
+		}
+	}
+	catch (eMS2) {}
 
 	// 动力护甲免伤 (原插件 asrd_armor.sp:283-287 同款):
 	//   寄生吸血 DMG_INFEST=1<<25 (33554432)
