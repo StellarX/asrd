@@ -9978,8 +9978,7 @@ function ShowHelp(hPlayer)
 	ReplyBN(hPlayer, "　　1增强型电锯 2守望者脉冲步枪 3增强黏弹发射器",
 		"    1 Enhanced Chainsaw  2 Warden Pulse Rifle  3 Enhanced Flechette Launcher");
 	ReplyBN(hPlayer, "#5 弹药掉落 (100)", "#5 Ammo drop (100)");
-	ReplyBN(hPlayer, "#points 查询积分 | 血量低于30自动开力场护盾 (全队120秒冷却)",
-		"#points check points | auto force shield below 30 HP (120s team cooldown)");
+	ReplyBN(hPlayer, "#points 查询积分", "#points check points");
 }
 
 // ============================================================
