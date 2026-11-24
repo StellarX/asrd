@@ -1,7 +1,7 @@
 "CHALLENGE"
 {
 	"name"	"Swarm RNG6 C2 Elite WB Hordes"
-	"description"	"【无 VIP 版】基于 EscortVIP RNG6 C2 Elite WB Hordes：不设护送对象，不存在「VIP 阵亡即任务失败」的规则，任务按引擎原生规则判定（全灭/超时/目标失败才判负）；VIP 血量 0.8 倍、保镖全灭爆发、脚下辨识特效、滑倒、击倒奖惩全部移除。其余完全一致：开局随机散布爆桶/箱堆/岩石/虫群 + 概率封路 + 运行时随机小潮；击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援；C2 刷怪量（猛攻波间隔 15~30 秒），精英改为高刷（每 10~15 秒一波）；普通异形（不含精英）移速与攻击力对齐官方 ASBI。 No-VIP build based on EscortVIP RNG6 C2 Elite WB Hordes: there is no escort target and no 'VIP death fails the mission'; the mission result follows engine defaults. VIP-specific rules (0.8x max HP, last-stand burst, ground marker FX, slipping, knockdown penalties) are all removed. Everything else is identical: RNG6 random scatter/path blocking/mini-hordes, team-shared points shop, C2 spawn count with elite waves every 10-15 seconds, and normal aliens aligned with the official ASBI challenge."
+	"description"	"【无 VIP 版】基于 EscortVIP RNG6 C2 Elite WB Hordes：不设护送对象，不存在「VIP 阵亡即任务失败」的规则，任务按引擎原生规则判定（全灭/超时/目标失败才判负）；VIP 血量 0.8 倍、保镖全灭爆发、脚下辨识特效、滑倒、击倒奖惩全部移除。其余完全一致：开局随机散布爆桶/箱堆/岩石/虫群 + 概率封路 + 运行时随机小潮；击杀虫族获得全队共享积分，可购买强化、武器、护甲等支援（核弹暂时关闭）；C2 刷怪量（猛攻波间隔 15~30 秒），精英改为高刷（每 10~15 秒一波）；普通异形（不含精英）移速与攻击力对齐官方 ASBI。 No-VIP build based on EscortVIP RNG6 C2 Elite WB Hordes: there is no escort target and no 'VIP death fails the mission'; the mission result follows engine defaults. VIP-specific rules (0.8x max HP, last-stand burst, ground marker FX, slipping, knockdown penalties) are all removed. Everything else is identical: RNG6 random scatter/path blocking/mini-hordes, team-shared points shop, C2 spawn count with elite waves every 10-15 seconds, and normal aliens aligned with the official ASBI challenge."
 	"icon"	"vgui/challenges/asrd_points"
 
 	"convars"

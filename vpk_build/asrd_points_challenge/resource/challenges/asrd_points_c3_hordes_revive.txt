@@ -1,7 +1,7 @@
 "CHALLENGE"
 {
 	"name"	"EscortVIP C3 WB Hordes Revive"
-	"description"	"护送要员：随机多名要员，要员最大血量 0.8 倍，保镖全灭后要员回满并提升至原生血量 2 倍，倒地流血可被救援，任意要员阵亡则任务失败；非护送队员倒地直接阵亡。精英怪高刷版：每 5~15 秒刷新一波精英。击杀虫族获得全队共享积分，可购买强化、核弹、武器、护甲等支援。C3 刷怪量。 EscortVIP: random VIPs with 0.8x max HP (2x native max HP and full heal when all escorts fall); a downed VIP bleeds out and can be revived, and if any VIP dies the mission fails. Non-VIP marines die instantly when downed. Hordes variant: an elite wave spawns every 5-15 seconds. Kill aliens to earn a team-shared point pool, then spend it on upgrades, nukes, weapons and armor. C3 spawn rate."
+	"description"	"护送要员：随机多名要员，要员最大血量 0.8 倍，保镖全灭后要员回满并提升至原生血量 2 倍，倒地流血可被救援，任意要员阵亡则任务失败；非护送队员倒地直接阵亡。精英怪高刷版：每 5~15 秒刷新一波精英。击杀虫族获得全队共享积分，可购买强化、武器、护甲等支援（核弹暂时关闭）。C3 刷怪量。 EscortVIP: random VIPs with 0.8x max HP (2x native max HP and full heal when all escorts fall); a downed VIP bleeds out and can be revived, and if any VIP dies the mission fails. Non-VIP marines die instantly when downed. Hordes variant: an elite wave spawns every 5-15 seconds. Kill aliens to earn a team-shared point pool, then spend it on upgrades, weapons and armor (nuke temporarily disabled). C3 spawn rate."
 	"icon"	"vgui/challenges/asrd_points"
 
 	"convars"

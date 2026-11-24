@@ -19,7 +19,7 @@
 //  命令:
 //    #buy           显示帮助
 //    #buy 1 / #1    全队强化等级 +1        (500)
-//    #buy 2 / #2    战术核弹 (全图)        (500, 60s 冷却)
+//    #buy 2 / #2    战术核弹 (已暂时禁用)
 //    #buy 3 [0/1]   哨戒塔箱 0=机枪 1=炮塔 (300)
 //    #buy 4 [1-4]   武器                   (300)
 //    #buy 5         弹药掉落               (100)
@@ -1214,14 +1214,14 @@ HINTS <- [
 	["EC-02 眩晕手雷能解除寄生感染，并短暂防寄生", "EC-02 stun grenades cure infestation and block it briefly"],
 	["夜视仪能看见隐身虫族", "Night vision reveals cloaked aliens"],
 	["夜视仪开启期间会自动轰炸视野内的目标", "Night vision also auto-bombards targets in your view"],
-	["输入 #2 呼叫战术核弹", "Type #2 to call a tactical nuke"],
+	// [核弹暂时禁用] 小贴士已移除
 	["输入 #buy 查看全部支援武器与道具", "Type #buy to see all support weapons and gear"],
 	["输入 #1 花积分提升全队等级", "Type #1 to spend points on team upgrades"],
 	["使用神射手步枪可有效对付重型虫族", "The AVK-36 Marksman Rifle is effective against heavy aliens"],
 	["夜视镜轰炸效果优先针对隐身虫族和精英怪", "Night vision bombardment prioritizes cloaked aliens and elites"],
 	["守望者步枪下挂可对付超重型虫族，但也可能对友军造成致命一击", "The pulse rifle underbarrel energy ball stops super-heavy aliens, but can be lethal to friendlies"],
 	["喜欢近战？带上拳套和增强型电锯", "Prefer melee? Bring the power fists and the enhanced chainsaw"],
-	["战术核弹冷却时间 60 秒", "The tactical nuke has a 60-second cooldown"],
+	// [核弹暂时禁用] 小贴士已移除
 	["强化等级可提升移速、视野、近战、血量", "Upgrade levels boost speed, camera distance, melee damage and max health"],
 	["使用肾上腺素短暂提升移速", "Adrenaline briefly boosts movement speed for the whole team"],
 	["医疗信标已增强，可有效治愈大范围友军", "The heal beacon is enhanced and heals friendlies over a large area"],
@@ -3628,6 +3628,12 @@ function SpawnExplosion(pos)
 
 function BuyNuke(hPlayer)
 {
+	// [临时禁用] 核弹支援已取消 (2026-11-23): 呼叫核弹会瞬间生成大量实体,
+	// 疑似触发引擎 EHANDLE 查表空指针崩溃。保留全部代码便于以后恢复。
+	ReplyBN(hPlayer, "核弹支援暂时关闭", "Nuke support is temporarily disabled");
+	return;
+
+	// 以下为保留的原始实现 (不会执行):
 	local now = Time();
 	if (g_nukeAt > 0)
 	{
@@ -9965,7 +9971,7 @@ function ShowHelp(hPlayer)
 		"Points: " + g_points + "  |  type #buy <category> [index] to buy");
 	ReplyBN(hPlayer, "#1 全队强化 +1 (" + COST_POWER + ")",
 		"#1 Team upgrade +1 (" + COST_POWER + ")");
-	ReplyBN(hPlayer, "#2 强化核弹 (" + COST_NUKE + ")", "#2 Enhanced nuke (" + COST_NUKE + ")");
+	// [核弹暂时禁用] #2 帮助已移除
 	ReplyBN(hPlayer, "#3 [0/1] 哨戒塔箱 (300):", "#3 [0/1] Sentry box (300):");
 	ReplyBN(hPlayer, "　　0机枪 1炮塔", "    0 machine gun  1 cannon");
 	ReplyBN(hPlayer, "#4 [1-3] 武器 (300):", "#4 [1-3] Weapons (300):");
@@ -9986,7 +9992,7 @@ function ShowHelp(hPlayer)
 function SpawnBuyHelpObjectives()
 {
 	local d1 = "#buy 1 全队强化+1级 (" + COST_POWER + "分) Team upgrade +1 level (" + COST_POWER + "pts)\n"
-		+ "#buy 2 战术核弹 (" + COST_NUKE + "分, 冷却" + NUKE_COOLDOWN.tointeger() + "秒) Tactical nuke (" + COST_NUKE + "pts, " + NUKE_COOLDOWN.tointeger() + "s cooldown)";
+		+ "";  // [核弹暂时禁用] #buy 2 帮助已移除
 	local d2 = "#buy 3 0/1 哨戒塔箱 (" + COST_SENTRY + "分): 0机枪 1炮塔 Sentry box (" + COST_SENTRY + "pts): 0 machine gun, 1 cannon\n"
 		+ "#buy 4 1 增强型电锯 (" + COST_WEAPON + "分) Enhanced Chainsaw (" + COST_WEAPON + "pts)\n"
 		+ "#buy 4 2 守望者脉冲步枪 (" + COST_WEAPON + "分) Warden Pulse Rifle (" + COST_WEAPON + "pts)";

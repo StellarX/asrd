@@ -1,8 +1,8 @@
 # EscortVIP 挑战指南
 
-> 适用版本：`asrd_points_challenge.vpk` 内全部 8 个挑战版本（其中 `Swarm RNG6 C2 Elite WB Hordes`、`Swarm C2 Elite WB Hordes` 为无护送变体，`Swarm C2 Elite WB Hordes Revive` 为无护送 + 倒地可复活变体）。
+> 适用版本：`asrd_points_challenge.vpk` 内全部 9 个挑战版本（其中 `Swarm RNG6 C2 Elite WB Hordes`、`Swarm C2 Elite WB Hordes` 为无护送变体，`Swarm RNG6 C2 Elite WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive` 为无护送 + 倒地可复活变体）。
 > 线上版（掘金）：https://juejin.cn/spost/7707116602840924223
-> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3_hordes.nut` 为基准）、八份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。八套脚本共用同一套逻辑，差异只在常量、注释头与五个开关：**精英波间隔**（现存 7 个正式版均为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（`C3 WB Hordes Revive` 与 `Swarm C2 Elite WB Hordes Revive` 把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地队员可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C2 Elite WB Hordes` 与 RNG6 版把普通异形移速对齐官方 ASBI，见 5.5；C3 两版保持引擎默认 1.0）；**精英倍率**（C2 三只精英单独调低，见 5.5）；**护送总开关**（`Swarm RNG6 C2 Elite WB Hordes`、`Swarm C2 Elite WB Hordes` 把 `ESCORT_ENABLED` 置为 `false`，整套要员护送关闭，见下方版本表）。梦魇虫（见 4.9）在八个版本里逻辑相同。
+> 本文数据全部来自挑战脚本常量与逻辑（`challenge_asrd_points_c3_hordes.nut` 为基准）、九份 `resource/challenges/*.txt` 的 convar 配置以及各版本 `challenge_asrd_points_*.nut` 的差异。九套脚本共用同一套逻辑，差异只在常量、注释头与五个开关：**精英波间隔**（现存 8 个正式版均为 10~15 秒；任务节点期间统一 5 秒）；**倒地机制**（`C3 WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive` 与 `Swarm RNG6 C2 Elite WB Hordes Revive` 把 `ESCORT_REVIVE_MODE` 设为 `true`，倒地队员可被扶起、不再被脚本补刀，见 2.3，配置上是 `rd_allow_revive 1`）；**普通怪移速**（`C2 Elite WB Hordes` 与 RNG6 版把普通异形移速对齐官方 ASBI，见 5.5；C3 两版保持引擎默认 1.0）；**精英倍率**（C2 三只精英单独调低，见 5.5）；**护送总开关**（`Swarm RNG6 C2 Elite WB Hordes`、`Swarm C2 Elite WB Hordes` 把 `ESCORT_ENABLED` 置为 `false`，整套要员护送关闭，见下方版本表）。梦魇虫（见 4.9）在九个版本里逻辑相同。
 
 ---
 
@@ -20,7 +20,7 @@
 | **WB** | Weapons Balancing（武器平衡） | 全局：弱武器伤害上调（步枪/霰弹/手枪等），强化道具数值；所有版本共有 | 全部（除 Test） |
 | **Hordes** | 精英波高频 | 精英波间隔从基准 **20~40 秒**收紧到 **10~15 秒**（任务节点期间都加速到 5 秒）。**当前保留的正式版本全部是 Hordes 档**，所以这个后缀已不再区分版本 | 全部（除 Test） |
 | **Elite** | 普通异形按 ASBI 精英难度对齐 | 普通怪移速/攻击力对齐官方 ASBI（`ASBI_SPEED_ONLY` / `ASBI_NORMAL_DAMAGE`），不是"多刷精英"；另带独有的寄生爪虫波次（见 5.5 / 4.17） | C2 Elite / RNG6 C2 Elite / Swarm C2 Elite |
-| **Revive** | 倒地可扶起 | `ESCORT_REVIVE_MODE true` + `rd_allow_revive 1`：VIP/保镖倒地后流血期间队友可扶起，不再立即补刀阵亡（见 2.3） | C3 Hordes Revive / Swarm C2 Elite WB Hordes Revive |
+| **Revive** | 倒地可扶起 | `ESCORT_REVIVE_MODE true` + `rd_allow_revive 1`：VIP/保镖倒地后流血期间队友可扶起，不再立即补刀阵亡（见 2.3） | C3 Hordes Revive / Swarm C2 Elite WB Hordes Revive / Swarm RNG6 C2 Elite WB Hordes Revive |
 | **RNG6** | 叠加 RNG6 三项随机特性 | 开局随机散布物件/虫群、概率封路、运行时随机小潮（详见 `RNG6_随机特性分析.md`）；另加**引擎层开局预刷**（普通爪虫 15 / 萨满 3 / 喷射虫 5 等，见 5.1b） | RNG6 C2 Elite / Swarm RNG6 C2 Elite |
 
 **组合示例**：`EscortVIP C2 Elite WB Hordes` = C2 刷怪量 ×2 + 武器平衡 + 精英波 10~15 秒 + 普通怪对齐 ASBI（不是只刷精英）；`EscortVIP C3 WB Hordes Revive` = C3 刷怪量 ×3 + 武器平衡 + 精英波 10~15 秒 + 倒地可扶起。
@@ -34,16 +34,17 @@
 | Swarm C2 Elite WB Hordes Revive | `rd_carnage_scale 2` | 开启（`rd_allow_revive 1`） | **C2 Elite 的无护送 + 倒地可复活变体**：`ESCORT_ENABLED false` + `ESCORT_REVIVE_MODE true`，无 VIP 机制与上一行完全一致；差别只有队员血量归零后**进入倒地、可被队友扶起**（脚本 `TickDownedRule` 不再对倒地队员补刀），其余刷怪、RNG、积分购买均与上一行相同 |
 | **EscortVIP RNG6 C2 Elite WB Hordes** | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **在 C2 Elite 基础上叠加 RNG6 三项随机特性**：开局一次性随机散布（爆桶 / 辐射桶 / 木箱 / 纸箱 / 岩石 / 虫群 / 火 / 蛋 / 生物质）、地图固定坐标 60% 概率封路 + 全图 30% 门上锁、每 20~45 秒 `asw_alien_horde 7` + 2088 复合 11 类随机小潮（drone 小潮关闭）。**另有引擎层开局预刷**（`rd_prespawn_scale 1`）：普通爪虫 15 / 萨满 3 / 喷射虫 5 / 寄生虫 4 / 自爆虫 3 / 炮浆虫 2 / 盾虫 2 / 收割者 1 / 精英爪虫 1，散落在离出生点 1000 单位外的休眠位置（见 5.1b）。峰值虫量明显更高 |
 | Swarm RNG6 C2 Elite WB Hordes | `rd_carnage_scale 2` | 关闭（`rd_allow_revive 0`） | **RNG6 C2 Elite 的无护送变体**：`ESCORT_ENABLED false`，不点名 VIP、不因 VIP 阵亡判负、无 VIP 血量 0.8 倍 / 爆发 / 辨识特效 / 滑倒 / 击倒奖惩，任务按引擎原生规则判定（全灭/超时/目标失败才判负）；刷怪、RNG6 随机（含引擎层开局预刷）与积分购买与上一行完全一致 |
+| Swarm RNG6 C2 Elite WB Hordes Revive | `rd_carnage_scale 2` | 开启（`rd_allow_revive 1`） | **RNG6 C2 Elite 的无护送 + 倒地可复活变体**：`ESCORT_ENABLED false` + `ESCORT_REVIVE_MODE true`，无 VIP 机制与上一行完全一致；差别只有队员血量归零后**进入倒地、可被队友扶起**（脚本 `TickDownedRule` 不再对倒地队员补刀），其余 RNG6 随机、刷怪与积分购买均与上一行相同 |
 | EscortVIP C3 WB Hordes | `rd_carnage_scale 3` | 关闭（`rd_allow_revive 0`） | C3 标准虫量，精英波间隔 10~15 秒 |
 | EscortVIP C3 WB Hordes Revive | `rd_carnage_scale 3` | 开启（`rd_allow_revive 1`） | C3 标准虫量，精英波 10~15 秒，倒地保镖可被扶起 |
 | EscortVIP Test (Fist Damage) | — | — | 拳套伤害测试版 |
 核心循环：**击杀虫族 → 全队共享积分 → 用积分买强化/火力 → 保住护送目标走完关卡**。
 
-八个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行。
+九个版本都额外带一条**独立的梦魇虫刷新轨**（**每 120~240 秒随机刷 1 只**；场上可以同时存在多只，见 4.9 / 5.1），与引擎 horde、定向精英波并行。
 
 ### 消息语言（中英双语）
 
-挑战介绍与**所有**游戏内提示（全服播报、私聊、`#buy` 帮助、任务详情购买说明、核弹倒计时红字）都是双语：
+挑战介绍与**所有**游戏内提示（全服播报、私聊、`#buy` 帮助、任务详情购买说明）都是双语：
 **中文在前，空一格，紧跟英文**。
 
 - 例：`检测到泰坦自爆虫！ Titan Boomer detected!`
@@ -101,14 +102,14 @@
 |---|---|---|
 | C3 Hordes 系列 | 直接阵亡 → **任务失败** | 直接阵亡 |
 | C3 revive / revive / Hordes revive | 进入倒地流血，可被救援 | **进入倒地，可被扶起（倒地仍算存活）** |
-| Swarm C2 Elite WB Hordes Revive（无护送目标） | —（不设 VIP） | **进入倒地，可被扶起（倒地仍算存活）** |
+| Swarm C2 Elite WB Hordes Revive / Swarm RNG6 C2 Elite WB Hordes Revive（均无护送目标） | —（不设 VIP） | **进入倒地，可被扶起（倒地仍算存活）** |
 
 - 任意一名护送目标彻底阵亡 → **任务失败**（阵亡后延迟 5 秒才结算，留出提示时间），并**从 5 条调侃文案里随机广播一条**（取代原来的“任务失败！别灰心，再接再厉。”；超时/全灭/objective 失败仍用原文案）。
 - 其他原因导致的失败（超时、全队阵亡、objective 失败等引擎判负）同样广播这句鼓励语；两条失败路径共用去重标志，只播报一次。
 - 任务正常完成时广播胜利消息，并走统一的任务收尾流程（清理自定义实体、停止主循环）。
 - 单人模式下（见 2.4）这两条结局文案都不会播报。
 
-### 2.3.1 击倒奖惩（仅 `C3 WB Hordes Revive`；`Swarm C2 Elite WB Hordes Revive` 无护送目标，不触发）
+### 2.3.1 击倒奖惩（仅 `C3 WB Hordes Revive`；两个 Swarm Revive 版无护送目标，不触发）
 
 - **友军伤害击倒 VIP → 扣 200 积分**（全队积分池，不足 200 则扣到 0 为止）：
   - 判定依据是"把 VIP 血量打到 0 的那一击"的来源——先被队友蹭一下、随后被虫打倒的情况**不会**误判；
@@ -118,7 +119,7 @@
   - 只看击倒来源是否为虫族，扶起者是谁都行（积分为全队共享池）；
   - 判定走引擎的 `marine_revived` 游戏事件（扶起动作完成时 fire），不再依赖轮询 `m_bKnockedOut`——后者在"倒地后极短时间被扶起"时会漏检；`TickEscort` 的轮询保留为兜底，两条路径共用同一张待结算表，**同一次倒地只加一次分**；
   - 触发时广播：`护送对象 某某 被队友扶起，奖励积分 100`。
-- `rd_allow_revive 1` 且存在护送目标的版本（`C3 WB Hordes Revive`）有上述击倒奖惩；`Swarm C2 Elite WB Hordes Revive` 虽同样开启倒地，但不点名 VIP、`g_escorts` 为空，击倒奖惩不会触发；其余版本（`rd_allow_revive 0`）不存在击倒：VIP 血量归零即彻底阵亡 → 任务失败，无扣分环节。
+- `rd_allow_revive 1` 且存在护送目标的版本（`C3 WB Hordes Revive`）有上述击倒奖惩；`Swarm C2 Elite WB Hordes Revive`、`Swarm RNG6 C2 Elite WB Hordes Revive` 虽同样开启倒地，但不点名 VIP、`g_escorts` 为空，击倒奖惩不会触发；其余版本（`rd_allow_revive 0`）不存在击倒：VIP 血量归零即彻底阵亡 → 任务失败，无扣分环节。
 
 ### 2.4 单人模式（无 VIP）
 
@@ -133,7 +134,7 @@
 
 ### 2.5 概率滑倒（娱乐效果）
 
-> **仅 revive 模式保留**：非 revive 模式已整体关闭此效果（`TickVipSlip()` 开头 `if (!ESCORT_REVIVE_MODE) return`，`ESCORT_REVIVE_MODE` 仅在 `C3 WB Hordes Revive` 与 `Swarm C2 Elite WB Hordes Revive` 为 `true`）。以下描述只适用于有护送目标的 revive 版本——`Swarm C2 Elite WB Hordes Revive` 没有 VIP，`g_escorts` 为空，滑倒同样不会触发。
+> **仅 revive 模式保留**：非 revive 模式已整体关闭此效果（`TickVipSlip()` 开头 `if (!ESCORT_REVIVE_MODE) return`，`ESCORT_REVIVE_MODE` 仅在 `C3 WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive` 与 `Swarm RNG6 C2 Elite WB Hordes Revive` 为 `true`）。以下描述只适用于有护送目标的 revive 版本——两个 Swarm Revive 版没有 VIP，`g_escorts` 为空，滑倒同样不会触发。
 
 - 每 **120 ~ 300 秒**随机挑 **1 名存活且未倒地的** 护送目标滑倒。
 - 触发时：`Knockdown` + 前冲 700 / 上抛 300 的速度，并播报“`某玩家` 滑倒了！！！”。
@@ -185,12 +186,12 @@
 | 命令 | 价格 | 内容 |
 |---|---|---|
 | `#1` | 300 | 全队强化 +1 级（VIP 除外） |
-| `#2` | 500 | 战术核弹（全图，60 秒冷却） |
+| ~~`#2`~~ | — | **战术核弹（已暂时关闭，2026-11-23）** |
 | `#3 0/1` | 300 | 哨戒塔箱：0 机枪塔 / 1 炮塔 |
 | `#4 1~3` | 300 | 武器：1增强型电锯 2守望者脉冲步枪 3增强黏弹（AVK-36 神射手步枪、导轨步枪均已改为开局可携带，不再出售，见 3.7） |
 | `#5` | 100 | 弹药掉落 |
 
-**游戏小贴士（随机广播）**：任务进行中每 **20 秒**随机全服播报一条双语小贴士（`HINT_INTERVAL`，**22 条**轮换、不连续重复；其中「挑战指南」链接条目权重 **2**，出现概率是其它条目的 2 倍）——涵盖眩晕手雷防寄生、夜视反隐与自动轰炸及其目标优先级、`#2` 核弹（冷却 60 秒）、`#buy` / `#1` 升级指令、武器克制（神射手步枪 / 守望者下挂 / 拳套 / 电锯）、蜂窝与智能炸弹每发 200、强化等级与肾上腺素、医疗信标范围、L3a 护甲三层 / 减伤 60% / 移速回血、梦魇虫机制等要点，另有一条指向本文的线上链接（https://juejin.cn/spost/7707116602840924223）；即使不看帮助，新手也能慢慢记住玩法。
+**游戏小贴士（随机广播）**：任务进行中每 **20 秒**随机全服播报一条双语小贴士（`HINT_INTERVAL`，**22 条**轮换、不连续重复；其中「挑战指南」链接条目权重 **2**，出现概率是其它条目的 2 倍）——涵盖眩晕手雷防寄生、夜视反隐与自动轰炸及其目标优先级（`#2` 核弹已禁用）、`#buy` / `#1` 升级指令、武器克制（神射手步枪 / 守望者下挂 / 拳套 / 电锯）、蜂窝与智能炸弹每发 200、强化等级与肾上腺素、医疗信标范围、L3a 护甲三层 / 减伤 60% / 移速回血、梦魇虫机制等要点，另有一条指向本文的线上链接（https://juejin.cn/spost/7707116602840924223）；即使不看帮助，新手也能慢慢记住玩法。
 
 **完整小贴士清单（22 条，顺序与脚本 `HINTS` 数组一致，游戏内每 20 秒按权重随机播一条）**：
 
@@ -199,14 +200,14 @@
 | 1 | EC-02 眩晕手雷能解除寄生感染，并短暂防寄生 | EC-02 stun grenades cure infestation and block it briefly |
 | 2 | 夜视仪能看见隐身虫族 | Night vision reveals cloaked aliens |
 | 3 | 夜视仪开启期间会自动轰炸视野内的目标 | Night vision also auto-bombards targets in your view |
-| 4 | 输入 #2 呼叫战术核弹 | Type #2 to call a tactical nuke |
+| 4 | ~~输入 #2 呼叫战术核弹~~（已禁用） | ~~Type #2 to call a tactical nuke~~ (disabled) |
 | 5 | 输入 #buy 查看全部支援武器与道具 | Type #buy to see all support weapons and gear |
 | 6 | 输入 #1 花积分提升全队等级 | Type #1 to spend points on team upgrades |
 | 7 | 使用神射手步枪可有效对付重型虫族 | The AVK-36 Marksman Rifle is effective against heavy aliens |
 | 8 | 夜视镜轰炸效果优先针对隐身虫族和精英怪 | Night vision bombardment prioritizes cloaked aliens and elites |
 | 9 | 守望者步枪下挂可对付超重型虫族，但也可能对友军造成致命一击 | The pulse rifle underbarrel energy ball stops super-heavy aliens, but can be lethal to friendlies |
 | 10 | 喜欢近战？带上拳套和增强型电锯 | Prefer melee? Bring the power fists and the enhanced chainsaw |
-| 11 | 战术核弹冷却时间 60 秒 | The tactical nuke has a 60-second cooldown |
+| 11 | ~~战术核弹冷却时间 60 秒~~（已禁用） | ~~The tactical nuke has a 60-second cooldown~~ (disabled) |
 | 12 | 强化等级可提升移速、视野、近战、血量 | Upgrade levels boost speed, camera distance, melee damage and max health |
 | 13 | 使用肾上腺素短暂提升移速 | Adrenaline briefly boosts movement speed for the whole team |
 | 14 | 医疗信标已增强，可有效治愈大范围友军 | The heal beacon is enhanced and heals friendlies over a large area |
@@ -230,11 +231,10 @@
 - 视角相机距离 +15（`asw_cam_marine_dist`，全队共享，412 起）
 - 近战伤害倍率：Lv1 `×1`（无额外加成）/ Lv2 `×2` / Lv3 `×4` / Lv4 `×8` / Lv5 `×16`
 
-### 3.4 战术核弹（#2）
+### 3.4 战术核弹（#2）— 已暂时关闭
 
-- 3 秒延迟后对全图虫族造成 999,999 伤害。
-- 全队共享 60 秒冷却。
-- 覆盖虫卵、寄生虫、自爆虫炮弹、Boss 类等清单内全部异形。
+> **2026-11-23 起核弹支援暂时取消**（全部 9 个版本）。调用 `#2` / `#buy 2` 只会收到「核弹支援暂时关闭」提示，不扣积分、不产生任何实体。
+> 原因：实测呼叫核弹后服务器崩溃（转储 `srcds_console_crash_2026_11_23T13_20_55C0.mdmp`）。核弹会一次性生成 `env_explosion` 实体并批量击杀场上全部虫族，疑似把实体表推到高位，触发引擎 `server.dll + 0x275B45` 处「实体句柄查表缺 NULL 检查」的引擎级 bug。代码完整保留在 `BuyNuke()` 内（函数入口直接 return），便于后续定位或恢复。
 
 ### 3.5 哨戒塔增强（#3）
 
@@ -732,7 +732,7 @@
 - **与脚本刷怪的关系**：引擎预刷在 `Director::OnMissionStarted()`（`asw_gamerules.cpp:2888`）执行，脚本 `OnMissionStart`（`:2971`）在**之后**才跑 `Rng6ScatterAll()` —— 两者并存、互不干扰。
 - **不占 horde 配额**：休眠虫不计入 `m_nAwakeAliens`（`asw_spawn_manager.cpp:105-116` 的 `OnAlienWokeUp`/`OnAlienSleeping`），只有醒了才计数，所以不会压制引擎 horde 的触发。
 - **会被我们的 ASBI 对齐规则覆盖**：预刷虫和普通虫走同一套逻辑，`TickAsbiNormalSpeed()` 会把它们的 `m_fSpeedScale` 改到 ASBI 倍速（原版用 `asw_alien_speed_scale_insane` 全局生效，行为一致）。
-- **其余版本没有这一层**：`C2 Elite` / `Swarm C2 Elite` 系列（含 Revive） / `C3 Hordes` / `C3 Hordes Revive` / `Test` 的 `rd_prespawn_scale` 为 **0**，开局不预刷。
+- **其余版本没有这一层**：`C2 Elite` / `Swarm C2 Elite` / `Swarm RNG6 C2 Elite` 系列（含各自 Revive） / `C3 Hordes` / `C3 Hordes Revive` / `Test` 的 `rd_prespawn_scale` 为 **0**，开局不预刷。
 
 ### 5.2 任务节点加速
 
@@ -844,7 +844,7 @@
 | convar | 值 | 作用 |
 |---|---|---|
 | `rd_carnage_scale` | 3 / 5 | 引擎刷怪量（C3 Hordes 系列） |
-| `rd_allow_revive` | 0 / 1 | 是否允许倒地（`C3 WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive` 为 1；其余为 0） |
+| `rd_allow_revive` | 0 / 1 | 是否允许倒地（`C3 WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive`、`Swarm RNG6 C2 Elite WB Hordes Revive` 为 1；其余为 0） |
 | `rd_ar2_dmg_base` | 200 | 守望者脉冲步枪单发基础伤害（覆盖装备表默认；原 88） |
 | `sk_plr_dmg_ar2` | 200 | 玩家实体开火时的 AR2 弹药表回退值（含对虫卵） |
 | `asw_skill_accuracy_ar2_dmg_base` / `_step` | 0 / 0 | 去掉 AR2 精度技能 0~10 的加成浮动（默认 step=2），保证恒定 200 |
@@ -928,7 +928,7 @@
 | VIP 爆发（2.6） | `ESCORT_HP_RATIO` | 0.8 | 开局 VIP 最大血量 = 原生 × 0.8；爆发后 = 原生 × 2 |
 | | `VIP_BURST_HP_MULT` / `VIP_BURST_SPEED` | 2.0 / 1.2 | 保镖全灭后最大血量提升至原生 ×2 并补满、移速 ×1.2 |
 | | `VIP_SLOW_SPEED` | 0.9 | 护送期 VIP 移速 = 本人原生 0.9 倍（`m_fSpeedScale` 是 `MaxSpeed()` 的乘数，各角色移速加成因比例保留）；爆发后改回 `VIP_BURST_SPEED 1.2` |
-| | `ESCORT_REVIVE_MODE` | false / true | 两个 revive 版为 true（`C3 WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive`）：倒地队员算存活、可被扶起；无护送目标时只影响补刀判定 |
+| | `ESCORT_REVIVE_MODE` | false / true | 三个 revive 版为 true（`C3 WB Hordes Revive`、`Swarm C2 Elite WB Hordes Revive`、`Swarm RNG6 C2 Elite WB Hordes Revive`）：倒地队员算存活、可被扶起；无护送目标时只影响补刀判定 |
 | 肾上腺素（3.7.2） | `STIM_SPEED_MULT` / `STIM_MAX_START_AGE` | 1.5 / 30.0 | 全队存活队员移速 ×1.5；30 秒是"注射时间戳有效期"上限，用于挡住跨局残留，不是持续时间。实际持续时间跟随引擎 `m_flStimEndTime`（`asw_skill_drugs_base 5` / `_step 0.8`，即原版时长） |
 | EC-02 清寄生（3.7.1） | `STUN_CURE_RADIUS` / `STUN_ARMOR_SECS` / `STUN_PARASITE_DMG` | 280 / 6.0 / 9999 | 读不到 `m_DmgRadius` 时的回退半径 / 临时防寄生时长 / 电死寄生虫的伤害 |
 | X-33 增益（3.7.3） | `X33_DAMAGE_MULT` / `X33_AOE_RADIUS` | 2.0 / 120 | 历史留档常量（`TickX33Buff` 已停用，实机走 convar `rd_damage_buff_scale=3.0`）；云半径回退值 120 |
@@ -981,7 +981,7 @@
 5. **泰坦自爆虫的 3 秒炮弹**：看到大片炮弹落地不要急着往前踩，先清路或绕开爆炸半径（240）。
 6. **重甲虫不要恋战**：5000 血 + 1.5 倍体型 + 半速，近战 50 点，撞人还有 45% 概率倒地，绕过去推任务比硬打划算。
 7. **潜猎虫靠听**：完全隐身没有任何视觉提示，只有它打中你、或你打中它才显形 1 秒（半透明暗影）；注意脚步声并扫射试探，优先集火免得它贴到 VIP 身上。
-8. **积分优先级建议**：前期 `#1` 强化（视野 + 血 + 移速）→ 中期带好护甲 → 后期 `#3` 哨戒塔 + `#2` 核弹解场。
+8. **积分优先级建议**：前期 `#1` 强化（视野 + 血 + 移速）→ 中期带好护甲 → 后期 `#3` 哨戒塔解场（`#2` 核弹已暂时关闭）。
 9. **哨戒塔弹药无限**：`#3` 放一座就能一直打，但塔的击杀不计分，别指望靠塔刷分。
 10. **梦魇虫别手贱**：它独立刷新（**每 120~240 秒随机 1 只**，场上可以同时存在多只），未惊醒时不攻击、原地静止（被完全冻结，外观带冰霜），但累计吃到 **500** 点伤害就会惊醒 —— 解冻、恢复 1.1 倍移速、每下 **100** 伤害（重甲/V45 可减伤），先显形 10 秒后进入「隐身 2 秒 / 显形 5 秒」循环且挨打不显形。绕开最省事；真要打就集中火力一轮带走 30000 血，别用低伤害武器一点点蹭到惊醒阈值。**血量跌破 10000（约三分之一）后它会每 3 秒召 3~6 只梦魇幼虫**（100 血、0.9 体型、1.3 移速、纯黑、免硬直、不隐身、每下 30 伤害），清不过来会被围死 —— 要么在 10000 以上一口气打穿，要么提前准备好 AoE。
 11. **烈焰爪虫别踩火线**：喷火器和燃烧地雷对它无效，应换其它武器集火；它的路径火焰会残留 3 秒，被咬或踩火后按原版规则持续燃烧，可用冰雷、医疗救助或等待自然熄灭。
