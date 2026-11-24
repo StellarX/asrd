@@ -143,6 +143,11 @@
 		"asw_ammo_count_ar2_grenade"	"10"
 		"sk_max_ar2"	"400"	// 守望者共 2 个弹匣: 弹匣 200 + 备弹 200, 携带上限同步压到 400 防止弹药箱补回
 		"asw_ammo_count_flechette"	"60"
+		// EC-02 眩晕手雷 / 冰冻手雷: 携带 7 个 (脚本 PO_AMMO_COUNT 同步 7, 每颗 15 秒回填)
+		"asw_ammo_count_stun_grenades"		"7"
+		"asw_ammo_count_freeze_grenades"	"7"
+		// 火焰喷射器: 单匣 200 发 (引擎默认 80; 备弹池 sk_max_asw_f 仍为 400)
+		"asw_ammo_count_flamer"		"200"
 
 		// 守望者脉冲步枪单发伤害: 基础伤害走 rd_ar2_dmg_base (默认 0, 0 时 GetWeaponDamage 为 0,
 		// 引用代码会回退到 getammo 伤害), GetWeaponDamage() = rd_ar2_dmg_base + 精度技能加成
@@ -203,22 +208,22 @@
 		"asw_skill_grenades_clusters_base"	"1"
 		"asw_skill_grenades_clusters_step"	"0"
 
-		// ── TG-05 毒气手雷 (asw_weapon_gas_grenades) 每秒伤害 500 ──
+		// ── TG-05 毒气手雷 (asw_weapon_gas_grenades) 每秒伤害 300 ──
 		// 伤害 = asw_gas_grenade_damage / asw_gas_grenade_damage_interval
 		// (asw_weapon_gas_grenades_shared.cpp:27-28, 默认 20 / 0.3s = 66.7 DPS)。
-		// interval 保持 0.3 不变, damage 20 -> 150 即 500 DPS。两个 convar 都带 FCVAR_REPLICATED,
+		// interval 保持 0.3 不变, damage 20 -> 90 即 300 DPS。两个 convar 都带 FCVAR_REPLICATED,
 		// 挑战里写入能实机生效。
-		"asw_gas_grenade_damage"		"150"
+		"asw_gas_grenade_damage"		"90"
 
-		// ── IAF 电磁哨戒线圈 (asw_tesla_trap) 每次电击 44 / 携带 8 / 半径 x2 ──
+		// ── IAF 电磁哨戒线圈 (asw_tesla_trap) 每次电击 60 / 携带 10 / 半径 x2 ──
 		// rd_tesla_trap_dmg 默认 5 (asw_tesla_trap.cpp:89), Spawn 时写进 m_flDamage (:173),
 		// 之后每次放电 / 连锁都用该值 (:646 / :737)。
 		// 注意: 这个 convar 只有 FCVAR_CHEAT、没有 FCVAR_REPLICATED, 挑战里写入后在实机上
 		// 不生效 (实测仍是 5); 所以脚本 TickLandmines() 每 0.5 秒还会兜底把 m_flDamage
-		// 写成 44、m_flRadius 从原版 200 写成 400 (两者都是 SendProp, NetProps 可写)。
-		"rd_tesla_trap_dmg"			"44"
+		// 写成 60、m_flRadius 从原版 200 写成 400 (两者都是 SendProp, NetProps 可写)。
+		"rd_tesla_trap_dmg"			"60"
 		// 携带数量: 装备表 ammo1/ammo2 都指向它 (asw_equipment_list.cpp:669), 引擎默认 3
-		"asw_ammo_count_tesla_trap"		"8"
+		"asw_ammo_count_tesla_trap"		"10"
 
 		// ── V45 电力护甲 (asw_weapon_electrified_armor) 初始携带 3 ──
 		// 数量上限来自 asw_ammo_count_electrified_armor (asw_equipment_list.cpp:139, 引擎默认 3),
@@ -234,9 +239,9 @@
 		// 两者共用同一套火箭伤害: CASW_Rocket::Create(fGrenadeDamage, ...) 的
 		// fGrenadeDamage = 技能值 (GRENADES, GRENADE_HORNET_DMG)
 		// (asw_weapon_hornet_barrage.cpp:176-184)。Smart_Bomb 继承 Hornet_Barrage,
-		// 只重写发射数/间隔 (asw_weapon_smart_bomb.h:16-27), 所以这一处两件都是 200。
+		// 只重写发射数/间隔 (asw_weapon_smart_bomb.h:16-27), 所以这一处两件都是 300。
 		// hornet_dmg 默认 base=50/step=1 (asw_marine_skills.cpp:271), step 写 0 去浮动。
-		"asw_skill_grenades_hornet_dmg_base"	"200"
+		"asw_skill_grenades_hornet_dmg_base"	"300"
 		"asw_skill_grenades_hornet_dmg_step"	"0"
 		// 携带数量 (装备表 ammo1/ammo2 都指向这两个 convar,
 		// asw_equipment_list.cpp:636-639 / :736-739)
@@ -252,7 +257,7 @@
 		// m_flPower 的上限就是 asw_night_vision_duration (asw_weapon_night_vision.cpp:61/:176),
 		// 开启时每秒 -1 / 关闭时每秒 +1.4 (:230-252), 满电可用 60 秒。
 		// 解禁见 rd_weapons_extra_allowed (15 = 夜视 已从黑名单移除)。
-		"asw_night_vision_duration"		"40"
+		"asw_night_vision_duration"		"60"
 
 		// ── PS50 斗牛犬手枪 (asw_weapon_deagle) 伤害 ──
 		// 单发 300: asw_weapon_deagle_shared.cpp:103-106 重写 GetWeaponBaseDamageOverride()
@@ -337,10 +342,10 @@
 		"asw_skill_accuracy_prifle_dmg_base"	"0"
 		"asw_skill_accuracy_prifle_dmg_step"	"0"
 
-		// ── 火焰喷射器 (asw_weapon_flamer) 单发 6 (原版 2 x3) ──
+		// ── 火焰喷射器 (asw_weapon_flamer) 单发 30 (原版 2 x3, 本挑战 x15) ──
 		// (asw_weapon_flamer_shared.cpp:452-456)。火焰每颗粒子的直伤都取自这里,
 		// 持续燃烧 DoT 走 asw_fire 的独立数值, 不在此处。
-		"rd_flamer_dmg_base"			"6"
+		"rd_flamer_dmg_base"			"30"
 		"asw_skill_accuracy_flamer_dmg_base"	"0"
 		"asw_skill_accuracy_flamer_dmg_step"	"0"
 

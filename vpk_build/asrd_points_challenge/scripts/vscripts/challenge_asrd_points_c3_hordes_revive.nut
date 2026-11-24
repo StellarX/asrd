@@ -131,7 +131,7 @@ RUSH_WINDOW_SECONDS    <- 15.0;  // 事件型节点 (按钮/焊接门) 触发的
 //  OnGameEvent_button_area_used / door_welded / door_unwelded 事件开窗口。
 //  门的 m_eDoorState 非 SendProp, VScript 读不到"正在开门", 故纯等待用事件窗口近似。
 ELITE_HP              <- 300;     // 电甲虫血量
-RED_GIANT_HP          <- 1800;    // 武斗虫血量
+RED_GIANT_HP          <- 1500;    // 武斗虫血量
 BLUE_GIANT_HP         <- 5000;    // 重甲虫血量
 BLUE_GIANT_SPEED_MULT <- 0.5;     // 重甲虫移速倍率 (m_fSpeedScale, 原速 50%)
 BLUE_GIANT_SCALE      <- 1.5;     // 重甲虫体型倍数
@@ -143,11 +143,11 @@ BRAWLER_SCALE         <- 1.2;     // 武斗虫体型倍数 (沿用原红巨爪�
 // CASW_Drone_Advanced::RunTask 按 ConVar asw_drone_attack_speed(1.25) 重写
 // (asw_drone_advanced.cpp:1315-1318), 脚本逐帧抢写既不可靠, 也会和引擎打架, 已放弃。
 BRAWLER_DMG_MULT      <- 1.5;     // 武斗虫近战伤害倍数 (1.0 = 原版)
-DORMANT_BRAWLER_HP       <- 2300.0;  // 休眠武斗虫血量 (武斗虫 RED_GIANT_HP=1200 -> 2300)
+DORMANT_BRAWLER_HP       <- 2300.0;  // 休眠武斗虫血量 (武斗虫 RED_GIANT_HP=1500 -> 2300)
 DORMANT_BRAWLER_WAKE_DMG <- 300.0;   // 累计受到玩家伤害 >= 该值才唤醒
 DORMANT_BRAWLER_TYPE     <- 9;       // 休眠武斗虫索引 (普通版 9 / C3 Beta 10)
 FLAME_CLAW_TYPE          <- 10;      // 烈焰爪虫索引 (普通版 10 / C3 Beta 11)
-FLAME_CLAW_HP            <- 1200;    // 烈焰爪虫血量
+FLAME_CLAW_HP            <- 600;     // 烈焰爪虫血量
 FLAME_CLAW_SCALE         <- 1.2;     // 烈焰爪虫体型
 FLAME_CLAW_DMG           <- 30.0;    // 烈焰爪虫近战固定伤害
 FLAME_CLAW_SPEED_MULT    <- 1.3;     // 烈焰爪虫脚本移速倍率 (m_fSpeedScale)
@@ -158,7 +158,7 @@ FLAME_TRAIL_MIN_INTERVAL <- 0.1;     // 残留火生成节流 (秒)
 // 大型蚊蜂 (asw_buzzer 底材): 原版血 30 / 接触伤害 15(按间隔累计) / 最大速度 300。
 // 电击免疫: 伤害钩子归零 DMG_SHOCK; 生成前写 teslable=0, 电击不触发 ElectroStun(硬直+减速)。
 BUZZER_TYPE              <- 11;      // 大型蚊蜂索引 (普通版 11 / C3 Beta 12)
-BUZZER_HP                <- 250;     // 血量
+BUZZER_HP                <- 150;     // 血量
 BUZZER_SCALE             <- 1.8;     // 体型倍数
 BUZZER_DMG_MULT          <- 3.0;     // 近战伤害倍数
 BUZZER_SPEED_MULT        <- 2.0;     // 移速倍率 (ManhackMaxSpeed = 300 x 该值)
@@ -171,13 +171,13 @@ BUZZER_POISON_SECS       <- 1.0;     // asw_buzzer_poison_duration (原版默认
 // VIP 滑倒那种"滑很远"是额外 SetVelocity(700) 造成的, 这里不给。
 KNOCK_CHANCE          <- 0.45;    // 命中玩家时的撞倒概率 (0 = 关闭该机制)
 KNOCK_COOLDOWN        <- 4.0;     // 同一玩家两次被撞倒的最小间隔 (秒), 防止被围殴永久倒地
-STALKER_HP            <- 250;     // 潜猎虫血量 (其余属性同普通爪虫)
+STALKER_HP            <- 150;     // 潜猎虫血量 (其余属性同普通爪虫)
 // 潜猎虫隐身与暗影蚁狮完全一致: 隐身 = kRenderNone(10) + alpha 0 (完全不可见);
 // 显形 = kRenderTransAlpha(4) + ANTGUARD_REVEAL_ALPHA (半透明暗影);
 // 触发 = 打中玩家 或 自己受到伤害 -> 显形 SHADOW_REVEAL_SECS (1 秒), 到点立刻恢复隐身。
 // STALKER_ALPHA: 0 = 完全不可见; 1~60 = 改用 kRenderTransAlpha(4) + 该 alpha 的朦胧轮廓
 STALKER_ALPHA         <- 0;
-TRACKER_HP            <- 250;     // 追踪虫血量
+TRACKER_HP            <- 150;     // 追踪虫血量
 TRACKER_SPEED_MULT    <- 2.0;     // 追踪虫移速倍率 (m_fSpeedScale, 原版 2 倍)
 TRACKER_DMG_MULT      <- 2.0;     // 追踪虫攻击力倍数 (近战伤害, 走 OnTakeDamage_Alive_Any 钩子)
 STALKER_DMG_MULT      <- 1.2;     // 潜猎虫攻击力倍数 (近战伤害 = 普通爪虫 x1.2, 走同钩子)
@@ -231,7 +231,7 @@ HARVESTER_WAVE_MAX     <- 3;
 // 想再偏蓝一点用 "0 220 255"; 想更偏绿用 "0 255 200"
 TRACKER_TINT          <- "0 255 255";
 // ── 梦魇虫 (第 8 种精英, 独立刷新且可多只并存, 测试期固定 30s / 正式 120~240s 随机) ──
-SLEEPER_HP             <- 30000;   // 血量
+SLEEPER_HP             <- 15000;   // 血量 (幼虫召唤阈值 SLEEPER_MINION_HP_GATE 不变)
 SLEEPER_SPEED_MULT     <- 1.1;     // 惊醒后移速: 普通虫 1.1 倍 (m_fSpeedScale)
 SLEEPER_DORMANT_SPEED  <- 0.0;     // 未惊醒时移速 0 -> 原地静止, 不跟随玩家
 SLEEPER_SCALE          <- 1.3;     // 体型: 普通虫 1.3 倍
@@ -485,11 +485,11 @@ HEAVY_WAVE_MAX        <- 5;       // 重甲虫波数量上限
 // 人数口径 = CountPlayers(): 占 marine resource 席位或当前控制 marine 才算"正在游戏",
 // 旁观等待者、bot 都不算 (见 CountPlayers 注释)。每波生成时实时读取,
 // 中途有人加入 / 退出, 下一波立即按新人数生效。
-SPAWN_SCALE_LOW_MAX_PLAYERS  <- 3;    // <= 6 人  -> 1.0 倍 (与 4~6 人相同, 不再减半)
-SPAWN_SCALE_MID_MAX_PLAYERS  <- 6;    // > 6 人   -> 1.5 倍
-SPAWN_SCALE_LOW              <- 1.0;
+SPAWN_SCALE_LOW_MAX_PLAYERS  <- 3;    // <= 3 人  -> 0.6 倍
+SPAWN_SCALE_MID_MAX_PLAYERS  <- 6;    // 4~6 人   -> 1.0 倍
+SPAWN_SCALE_LOW              <- 0.6;
 SPAWN_SCALE_MID              <- 1.0;
-SPAWN_SCALE_HIGH             <- 1.5;
+SPAWN_SCALE_HIGH             <- 1.5;   // > 6 人  -> 1.5 倍
 BOOMER_SCALE          <- 2.0;     // 自爆虫体型倍数
 BOOMER_HP             <- 8000;    // 自定义精英自爆虫血量 (仅脚本 MutateElite 变异体, 不改原版 asw_boomer_health)
 BOOMER_MELEE_DMG      <- 200.0;   // 精英自爆虫脚踢固定伤害 (原版 sk_asw_boomer_melee_damage 4~6)
@@ -580,7 +580,7 @@ SHOCK_ARMOR_DMG_SCALE<- 0.5;    // 期间的伤害减免: 实受 50% (= 减免 5
 SHOCK_ARMOR_DURATION <- 6.0;    // 主动电击/减伤窗口 (秒); txt 同步设 asw_electrified_armor_duration=6
 
 // ── 夜视镜 (asw_weapon_night_vision) 强化 ──
-// ① 时长 40 秒由 txt 的 asw_night_vision_duration=40 实现 (引擎默认 20)。
+// ① 时长 60 秒由 txt 的 asw_night_vision_duration=60 实现 (引擎默认 20)。
 // ② 开启期间梦魇虫 / 潜猎虫的隐身对全队失效 (渲染是服务器端状态, 恢复渲染即全员可见);
 //    关掉夜视镜 (或电量耗尽自动关) 后隐身立即恢复 —— 见 SetStalkerHidden。
 //    是否"开启中"读 SendPropBool m_bVisionActive (asw_weapon_night_vision.cpp:26/33)。
@@ -642,13 +642,14 @@ PO_REGEN_INTERVAL <- {
 };
 // 单弹匣武器的弹匣上限覆盖 (照搬 Potato 的 ammoCount)
 PO_AMMO_COUNT <- {
-	asw_weapon_mines = 3, asw_weapon_electrified_armor = 3, asw_weapon_freeze_grenades = 5,
-	asw_weapon_grenades = 5, asw_weapon_laser_mines = 3, asw_weapon_tesla_trap = 8,
+	asw_weapon_mines = 3, asw_weapon_electrified_armor = 3, asw_weapon_freeze_grenades = 7,
+	asw_weapon_stun_grenades = 7,
+	asw_weapon_grenades = 5, asw_weapon_laser_mines = 3, asw_weapon_tesla_trap = 10,
 	asw_weapon_hornet_barrage = 4, asw_weapon_smart_bomb = 2,
 	asw_weapon_medkit = 5, asw_weapon_heal_grenade = 6,
 	asw_weapon_gas_grenades = 3, asw_weapon_stim = 3, asw_weapon_buff_grenade = 3,
 	asw_weapon_medical_satchel = 30, asw_weapon_sentry = 2105, asw_weapon_devastator = 150,
-	asw_weapon_pistol = 300, asw_weapon_flamer = 70, asw_weapon_grenade_launcher = 6,
+	asw_weapon_pistol = 300, asw_weapon_flamer = 200, asw_weapon_grenade_launcher = 6,
 	asw_weapon_shotgun = 32, asw_weapon_mining_laser = 33, asw_weapon_fire_extinguisher = 140,
 	// 加特林: 弹匣上限 250 弹匣单位。它与 S23A 共用 asw_ammo_count_autogun(250),
 	// 且每发子弹只消耗 0.5 弹匣单位 (asw_weapon_minigun.cpp:223-233 半子弹机制),
@@ -670,7 +671,7 @@ PO_UND_COUNT <- {
 };
 // 开火后多久才开始回填 (照搬 Potato 的 regenDelay; 表内没有的武器默认 5 秒)
 PO_REGEN_DELAY <- {
-	asw_weapon_mines = 0, asw_weapon_electrified_armor = 0, asw_weapon_freeze_grenades = 0,
+	asw_weapon_mines = 0, asw_weapon_electrified_armor = 0, asw_weapon_freeze_grenades = 0, asw_weapon_stun_grenades = 0,
 	asw_weapon_grenades = 0, asw_weapon_laser_mines = 0, asw_weapon_tesla_trap = 0,
 	asw_weapon_hornet_barrage = 0, asw_weapon_smart_bomb = 0,
 	asw_weapon_heal_grenade = 0, asw_weapon_gas_grenades = 0,
@@ -686,9 +687,12 @@ PO_SINGLE_CLIP_PENALTY <- 0.55;   // 单弹匣武器弹匣容量惩罚
 PO_NOCLIP_PENALTY      <- 4;      // 弹匣数低于该值时套用上面的惩罚
 // 精确"每发恢复秒数"覆盖。表里的 PO_REGEN_INTERVAL 是"补满整匣的总秒数",
 // 每发间隔 = 总秒数 / maxAmmo, 弹匣容量一变间隔就漂; 这几件装备要求固定的每发秒数,
-// 所以在这里写死 (FG-01 手雷 15 秒/颗、MTD6 智能炸弹 30 秒/个、线圈与蜂窝各 15 秒/个)。
+// 所以在这里写死 (FG-01 手雷 15 秒/颗、MTD6 智能炸弹 30 秒/个、线圈与蜂窝各 15 秒/个、
+// 冰冻手雷与 EC-02 眩晕手雷各 15 秒/颗)。
 PO_REGEN_PERSHOT <- {
 	asw_weapon_tesla_trap     = 15.0,
+	asw_weapon_freeze_grenades = 15.0,   // 冰冻手雷: 15 秒/颗
+	asw_weapon_stun_grenades   = 15.0,   // EC-02 眩晕手雷: 15 秒/颗
 	asw_weapon_hornet_barrage = 15.0,
 	asw_weapon_grenades      = 15.0,   // FG-01 手雷: 15 秒/颗 (与 PO_REGEN_INTERVAL 的 75 = 15x5 同口径)
 	asw_weapon_smart_bomb    = 30.0,   // MTD6 智能炸弹: 30 秒/个 (与 PO_REGEN_INTERVAL 的 60 = 30x2 同口径)
@@ -707,7 +711,7 @@ PO_REGEN_PERSHOT <- {
 //     SendPropFloat), NetProps 可写 -> 每 0.5 秒钳一次;
 //   · 跳雷的 m_flDamage 是 datamap 字段 (BEGIN_DATADESC 里 DEFINE_FIELD), 脚本改不到,
 //     只能在伤害钩子里按起爆者类名放大 (见 OnTakeDamage_Alive_Any)。
-TESLA_DMG            <- 44.0;    // 每次放电伤害 (原版 5)
+TESLA_DMG            <- 60.0;    // 每次放电伤害 (原版 5)
 TESLA_RADIUS         <- 400.0;   // 作用半径, 原版 m_flRadius 200 的两倍
 TESLA_TICK           <- 0.5;     // 钳制间隔 (秒)
 LASER_MINE_DMG_MULT  <- 60.0;    // 跳雷兜底倍率: 默认 100 -> 6000 (convar 由 EnsureLaserMineConvars 下发, 此处兜底)
@@ -1181,7 +1185,7 @@ HINTS <- [
 	["强化等级可提升移速、视野、近战、血量", "Upgrade levels boost speed, camera distance, melee damage and max health"],
 	["使用肾上腺素短暂提升移速", "Adrenaline briefly boosts movement speed for the whole team"],
 	["医疗信标已增强，可有效治愈大范围友军", "The heal beacon is enhanced and heals friendlies over a large area"],
-	["蜂窝和智能炸弹每枚伤害 200", "Hornet Barrage and Smart Bomb rockets deal 200 damage each"],
+	["蜂窝和智能炸弹每枚伤害 300", "Hornet Barrage and Smart Bomb rockets deal 300 damage each"],
 	["L3a 重型护甲 3 层，消耗 1 层减伤 60%，8 秒后恢复", "L3a heavy armor has 3 layers; losing one cuts damage by 60%, and it regenerates after 8 seconds"],
 	["穿戴 L3a 动力护甲可提升移速和回血速度", "Wearing L3a powered armor boosts movement speed and health regeneration"],
 	["梦魇虫受到 500 点伤害后会开始攻击玩家", "The nightmare alien starts attacking players after taking 500 damage"],
@@ -2764,9 +2768,9 @@ function TickSleeperSpawn(now)
 	{
 		return;
 	}
-	// freezable=0: 冰雷的 FreezeAliensInRadius -> CASW_Inhabitable_NPC::Freeze()
-	// 第一行就是 `if (!m_bFreezable) return;` (asw_inhabitable_npc.cpp:876) -> 完全免冰
-	local a = SpawnAlien("asw_drone", pos, { flinchable = "0", freezable = "0" });
+	// 2026-11-24: 不再写 freezable=0 —— m_bFreezable 默认 true (asw_inhabitable_npc.cpp:170),
+	// 冰雷的 FreezeAliensInRadius -> Freeze() 现在能冻住梦魇虫 (惊醒后同样有效)。
+	local a = SpawnAlien("asw_drone", pos, { flinchable = "0", teslable = "0" });
 	if (a == null)
 	{
 		return;
@@ -6378,7 +6382,7 @@ function SpawnEliteDirect(t)
 	}
 	else if (t == 1)  // 武斗虫: 必须生成前写 flinchable=0 (免硬直)
 	{
-		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
+		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0", teslable = "0" });
 	}
 	else if (t == BUZZER_TYPE)  // 大型蚊蜂: 生成前写 teslable=0 (电击不硬直/不减速)
 	{
@@ -6386,7 +6390,7 @@ function SpawnEliteDirect(t)
 	}
 	else if (t == DORMANT_BRAWLER_TYPE)  // 休眠武斗虫: 底材同武斗虫, 免硬直
 	{
-		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0" });
+		a = SpawnAlien("asw_drone_uber", pos, { flinchable = "0", teslable = "0" });
 	}
 	else if (t == 7)  // 暗影蚁狮 (HL2 系 NPC, 已注册为 npc_antlionguard_normal)
 	{
@@ -6543,7 +6547,7 @@ function TickMutate()
 					rKilled[ridx] <- true;
 					local rpos = ra.GetOrigin();
 					try { EntFireByHandle(ra, "Kill", "", 0, null, null); } catch (e) {}
-					local nr = SpawnAlien("asw_drone_uber", rpos, { flinchable = "0" });
+					local nr = SpawnAlien("asw_drone_uber", rpos, { flinchable = "0", teslable = "0" });
 					if (nr != null)
 					{
 						MutateElite(nr, 1);
@@ -7907,6 +7911,16 @@ function SetShadowAntlionHidden(a, hidden)
 	try { EntFireByHandle(a, "Alpha", "" + ANTGUARD_REVEAL_ALPHA, 0, a, a); } catch (e) {}
 }
 
+// 是否处于冻结状态: 冰雷 Freeze() 会写 m_flFrozen=1, 之后随时间衰减/到期归 0
+// (baseanimating.h:447 是 CNetworkVar + SendPropFloat, VScript 可读)。
+// 冻结期间强制显形, 解冻当帧恢复隐身 —— 完全跟随冻结状态, 不是固定 1 秒窗口。
+function FrozenNow(ent)
+{
+	local f = 0.0;
+	try { f = NetProps.GetPropFloat(ent, "m_flFrozen"); } catch (e) { f = 0.0; }
+	return f > 0.01;
+}
+
 // 暗影蚁狮: 打中玩家或受到伤害后显形 SHADOW_REVEAL_SECS 秒, 超时恢复隐身 (主循环每帧检查, 做到"立刻")
 function TickShadowAntlion(now)
 {
@@ -7916,8 +7930,8 @@ function TickShadowAntlion(now)
 	{
 		if (a == null || !a.IsValid() || a.GetHealth() <= 0) { continue; }
 		local rt = (idx in g_antlionReveal) ? g_antlionReveal[idx] : 0.0;
-		// 夜视开启 或 仍在"打中玩家"显形窗口 -> 每帧补写显形 (防引擎复位 RenderMode)
-		if (nv || (rt > 0.0 && now < rt))
+		// 夜视开启 / 仍在"打中玩家"显形窗口 / 正被冰雷冻住 -> 每帧补写显形 (防引擎复位 RenderMode)
+		if (nv || (rt > 0.0 && now < rt) || FrozenNow(a))
 		{
 			SetShadowAntlionHidden(a, false);
 			continue;
@@ -7987,8 +8001,9 @@ function TickStalkers(now)
 			del.append(idx);
 			continue;
 		}
-		// 与 TickShadowAntlion 同款: 夜视开启 或 仍在"打中玩家/受到伤害"的显形窗口内 -> 每帧补写显形
-		if (nv || (rec.revealAt > 0.0 && now < rec.revealAt))
+		// 与 TickShadowAntlion 同款: 夜视开启 / 仍在"打中玩家/受到伤害"的显形窗口内 /
+		// 正被冰雷冻住 -> 每帧补写显形; 解冻当帧立刻恢复隐身 (不额外计时)
+		if (nv || (rec.revealAt > 0.0 && now < rec.revealAt) || FrozenNow(a))
 		{
 			SetStalkerHidden(a, false, true);
 			continue;
@@ -8666,9 +8681,11 @@ function OnTakeDamage_Alive_Any(victim, inflictor, attacker, weapon, damage, dam
 		}
 		if ((damageType & (8 | 16777216)) != 0)
 		{
-			if ((fividx in g_flameElites) || (fividx in g_brawlers) ||
-				(fividx in g_dormants) || (fividx in g_antlions) ||
-				(fividx in g_sleepers))
+			// 2026-11-24: 暗影蚁狮 / 武斗虫 / 休眠武斗虫 / 梦魇虫 均已移出火焰免疫名单。
+			// 火焰对它们正常造成伤害并按引擎原版规则点燃; 暗影蚁狮还会因此触发显形,
+			// 休眠武斗虫与梦魇虫的火焰伤害计入各自的唤醒累计。
+			// 目前只剩烈焰爪虫 (g_flameElites) 免疫火焰。
+			if (fividx in g_flameElites)
 			{
 				return 0.0;
 			}
